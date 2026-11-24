@@ -142,6 +142,25 @@ export const bn = {
     structuredResultsTitle: "স্ট্রাকচার্ড ফলাফল ফরম্যাটিং (Win-Margin Matrix)",
     structuredResultsSubtitle: "টুর্নামেন্টের সব ধরনের জয়, টাই, সুপার ওভার ও ওয়াকওভার ফলাফল স্বয়ংক্রিয়ভাবে বাংলায় প্রস্তুত হয়",
   },
+  auth: {
+    signInWithGoogle: "Google দিয়ে লগইন করুন",
+    signOut: "লগআউট",
+    loginRequired: "লগইন করা আবশ্যক",
+    organizerPanel: "আয়োজক প্যানেল",
+    unauthorizedStaff: "আপনার এই টুর্নামেন্ট পরিচালনা করার অনুমতি নেই",
+    forbiddenOwnerOnly: "এই পরিবর্তনটি শুধুমাত্র প্রধান আয়োজক (Owner) করতে পারেন",
+    inactiveStaff: "আপনার আয়োজক অ্যাকাউন্টের কার্যকারিতা স্থগিত করা হয়েছে",
+  },
+  webview: {
+    bannerTitle: "ফেসবুক/হোয়াটসঅ্যাপে গুগল লগইন সমস্যা হতে পারে",
+    bannerDescription: "স্বাচ্ছন্দ্যে লগইন ও টুর্নামেন্ট পরিচালনা করতে ক্রোম (Chrome) ব্রাউজারে খুলুন।",
+    openInChrome: "Chrome ব্রাউজারে খুলুন",
+    copyLink: "লিঙ্ক কপি করুন",
+    copied: "লিঙ্ক কপি হয়েছে!",
+  },
+  rateLimit: {
+    tooManyRequests: "খুব বেশি অনুরোধ পাঠানো হয়েছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।",
+  },
 } as const;
 
 export type TranslationKey = typeof bn;

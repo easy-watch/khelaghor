@@ -1,0 +1,141 @@
+/**
+ * In-memory sliding-window rate limiter for Khelaghor.
+ * Protects against phone enumeration, bot spam on public registrations,
+ * and DDoS on captain squad submissions.
+ */
+
+export interface RateLimitConfig {
+  /** Maximum number of requests allowed within the window */
+  limit: number;
+  /** Window duration in milliseconds */
+  windowMs: number;
+}
+
+export interface RateLimitResult {
+  success: boolean;
+  limit: number;
+  remaining: number;
+  resetMs: number;
+  headers: Record<string, string>;
+}
+
+export class SlidingWindowRateLimiter {
+  private requests: Map<string, number[]> = new Map();
+  private lastPrunedAt: number = Date.now();
+  private readonly pruneIntervalMs: number = 60_000; // Prune inactive keys every minute
+
+  /**
+   * Evaluates a rate limit check for a given identifier within a sliding window.
+   */
+  check(key: string, config: RateLimitConfig): RateLimitResult {
+    const now = Date.now();
+    this.maybePrune(now);
+
+    const windowStart = now - config.windowMs;
+    const timestamps = this.requests.get(key) || [];
+
+    // Filter out timestamps outside the active rolling window
+    const validTimestamps = timestamps.filter((t) => t > windowStart);
+
+    if (validTimestamps.length >= config.limit) {
+      // Exceeded limit
+      const oldestInWindow = validTimestamps[0];
+      const resetMs = Math.max(0, oldestInWindow + config.windowMs - now);
+      const retryAfterSec = Math.ceil(resetMs / 1000);
+
+      this.requests.set(key, validTimestamps);
+
+      return {
+        success: false,
+        limit: config.limit,
+        remaining: 0,
+        resetMs,
+        headers: {
+          "X-RateLimit-Limit": config.limit.toString(),
+          "X-RateLimit-Remaining": "0",
+          "X-RateLimit-Reset": Math.ceil((now + resetMs) / 1000).toString(),
+          "Retry-After": retryAfterSec.toString(),
+        },
+      };
+    }
+
+    // Allowed request: add current timestamp
+    validTimestamps.push(now);
+    this.requests.set(key, validTimestamps);
+
+    const remaining = config.limit - validTimestamps.length;
+    const oldestInWindow = validTimestamps[0];
+    const resetMs = Math.max(0, oldestInWindow + config.windowMs - now);
+
+    return {
+      success: true,
+      limit: config.limit,
+      remaining,
+      resetMs,
+      headers: {
+        "X-RateLimit-Limit": config.limit.toString(),
+        "X-RateLimit-Remaining": remaining.toString(),
+        "X-RateLimit-Reset": Math.ceil((now + resetMs) / 1000).toString(),
+      },
+    };
+  }
+
+  /**
+   * Resets rate limit for a specific key (useful for tests or admin override).
+   */
+  reset(key: string): void {
+    this.requests.delete(key);
+  }
+
+  /**
+   * Clears all stored rate limit history.
+   */
+  clear(): void {
+    this.requests.clear();
+  }
+
+  private maybePrune(now: number): void {
+    if (now - this.lastPrunedAt < this.pruneIntervalMs) {
+      return;
+    }
+    this.lastPrunedAt = now;
+
+    // Remove keys where all timestamps are older than 1 hour
+    const maxRetention = 3_600_000;
+    for (const [key, timestamps] of this.requests.entries()) {
+      const active = timestamps.filter((t) => t > now - maxRetention);
+      if (active.length === 0) {
+        this.requests.delete(key);
+      } else {
+        this.requests.set(key, active);
+      }
+    }
+  }
+}
+
+// Global singleton instance
+export const rateLimiter = new SlidingWindowRateLimiter();
+
+// Standard rate-limit policy presets
+export const RATE_LIMIT_PRESETS = {
+  /** Phone lookup: 5 requests per 10 minutes (blocks phone enumeration attacks) */
+  PHONE_LOOKUP: {
+    limit: 5,
+    windowMs: 10 * 60 * 1000,
+  },
+  /** Captain squad submit: 10 requests per 15 minutes (generous for edits, stops floods) */
+  CAPTAIN_SQUAD_SUBMIT: {
+    limit: 10,
+    windowMs: 15 * 60 * 1000,
+  },
+  /** Public team registration: 3 registrations per hour per IP (blocks spam) */
+  PUBLIC_REGISTRATION: {
+    limit: 3,
+    windowMs: 60 * 60 * 1000,
+  },
+  /** Profile passport lookups: 30 requests per minute */
+  PROFILE_LOOKUP: {
+    limit: 30,
+    windowMs: 60 * 1000,
+  },
+} as const;
