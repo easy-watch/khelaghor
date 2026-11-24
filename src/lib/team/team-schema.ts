@@ -57,8 +57,29 @@ export const UpdateTeamStatusSchema = z.object({
   squadLocked: z.boolean().optional(),
 });
 
+export const IndividualPlayerJoinSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "খেলোয়াড়ের নাম কমপক্ষে ২ অক্ষরের হতে হবে")
+    .max(60, "নাম সর্বোচ্চ ৬০ অক্ষর"),
+  playingRole: PlayingRoleSchema.default("ALL_ROUNDER"),
+  area: z.string().trim().max(60).optional().nullable(),
+  jerseyNo: z.preprocess(
+    (val) =>
+      val === "" || val === null || val === undefined ? undefined : Number(val),
+    z.number().int().min(0).max(999).optional().nullable()
+  ),
+  battingStyle: z.string().trim().max(30).optional().nullable(),
+  bowlingStyle: z.string().trim().max(30).optional().nullable(),
+  isMinor: z.boolean().default(false),
+  khelaghorId: z.string().trim().max(20).optional().nullable(),
+});
+
 export type BulkAddTeamsInput = z.infer<typeof BulkAddTeamsSchema>;
 export type CaptainPlayerItem = z.infer<typeof CaptainPlayerItemSchema>;
 export type CaptainSquadSubmitInput = z.infer<typeof CaptainSquadSubmitSchema>;
 export type PublicTeamRegisterInput = z.infer<typeof PublicTeamRegisterSchema>;
 export type UpdateTeamStatusInput = z.infer<typeof UpdateTeamStatusSchema>;
+export type IndividualPlayerJoinInput = z.infer<typeof IndividualPlayerJoinSchema>;
+

@@ -11,6 +11,7 @@ import {
   BulkAddTeamsSchema,
   CaptainSquadSubmitSchema,
   PublicTeamRegisterSchema,
+  IndividualPlayerJoinSchema,
 } from "./team-schema";
 
 export class TeamServiceError extends Error {
@@ -870,3 +871,407 @@ export async function getTournamentTeams(
 
   return teams;
 }
+
+export interface TeamJoinDetails {
+  team: {
+    id: string;
+    name: string;
+    shortName: string;
+    joinCode: string;
+    themeColor: string | null;
+    captainName: string | null;
+    registrationOpen: boolean;
+    squadLocked: boolean;
+  };
+  tournament: {
+    id: string;
+    name: string;
+    slug: string;
+    venue: string | null;
+    pitchType: string;
+    status: string;
+    rulesJson: unknown;
+  };
+  squad: Array<{
+    id: string;
+    jerseyNo: number | null;
+    isCaptain: boolean;
+    player: {
+      id: string;
+      name: string;
+      khelaghorId: string;
+      photoUrl: string | null;
+      playingRole: string;
+      isMinor: boolean;
+      hidePhotoPublicly: boolean;
+    };
+  }>;
+  isLocked: boolean;
+  maxPlayers: number;
+}
+
+/**
+ * Retrieves public team invite details for /join/[joinCode].
+ * Strictly returns 404 for soft-deleted teams/tournaments or DRAFT/ARCHIVED tournaments.
+ */
+export async function getTeamJoinDetails(
+  joinCode: string
+): Promise<TeamJoinDetails> {
+  const team = await db.tournamentTeam.findUnique({
+    where: { joinCode },
+    include: {
+      tournament: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          venue: true,
+          pitchType: true,
+          status: true,
+          rulesJson: true,
+          deletedAt: true,
+        },
+      },
+      squad: {
+        where: { isActive: true },
+        include: {
+          player: {
+            select: {
+              id: true,
+              name: true,
+              khelaghorId: true,
+              photoUrl: true,
+              playingRole: true,
+              isMinor: true,
+              hidePhotoPublicly: true,
+              deletedAt: true,
+            },
+          },
+        },
+        orderBy: [{ isCaptain: "desc" }, { createdAt: "asc" }],
+      },
+      matchesAsTeamA: {
+        where: { status: { in: ["LIVE", "COMPLETED"] }, deletedAt: null },
+        select: { id: true },
+      },
+      matchesAsTeamB: {
+        where: { status: { in: ["LIVE", "COMPLETED"] }, deletedAt: null },
+        select: { id: true },
+      },
+    },
+  });
+
+  if (
+    !team ||
+    team.deletedAt !== null ||
+    !team.tournament ||
+    team.tournament.deletedAt !== null ||
+    team.tournament.status === "DRAFT" ||
+    team.tournament.status === "ARCHIVED"
+  ) {
+    throw new TeamServiceError(bn.playerJoin.teamNotFound, 404, "TEAM_NOT_FOUND");
+  }
+
+  const hasStartedMatch =
+    team.matchesAsTeamA.length > 0 || team.matchesAsTeamB.length > 0;
+  const isLocked = team.squadLocked || hasStartedMatch;
+
+  const rules = team.tournament.rulesJson as { playersPerTeam?: number } | null;
+  const maxPlayers = rules?.playersPerTeam ?? 9;
+
+  // Filter out any soft-deleted squad players
+  const activeSquad = team.squad.filter((s) => s.player.deletedAt === null);
+
+  return {
+    team: {
+      id: team.id,
+      name: team.name,
+      shortName: team.shortName,
+      joinCode: team.joinCode,
+      themeColor: team.themeColor,
+      captainName: team.captainName,
+      registrationOpen: team.registrationOpen,
+      squadLocked: team.squadLocked,
+    },
+    tournament: {
+      id: team.tournament.id,
+      name: team.tournament.name,
+      slug: team.tournament.slug,
+      venue: team.tournament.venue,
+      pitchType: String(team.tournament.pitchType),
+      status: String(team.tournament.status),
+      rulesJson: team.tournament.rulesJson,
+    },
+    squad: activeSquad,
+    isLocked,
+    maxPlayers,
+  };
+}
+
+/**
+ * Handles individual player self-onboarding via /join/[joinCode].
+ * Supports 1-Tap Join for returning logged-in players with existing profiles,
+ * Khelaghor ID lookups, and 30-second quick signups for new players.
+ */
+export async function joinTeamAsPlayer({
+  joinCode,
+  rawInput,
+  userId,
+  clientIp,
+}: {
+  joinCode: string;
+  rawInput: unknown;
+  userId?: string | null;
+  clientIp: string;
+}) {
+  // 1. Sliding-window rate limit check
+  const rl = rateLimiter.check(
+    `player-join:${clientIp}`,
+    RATE_LIMIT_PRESETS.PUBLIC_REGISTRATION
+  );
+  if (!rl.success) {
+    throw new TeamServiceError(
+      bn.rateLimit.tooManyRequests,
+      429,
+      "RATE_LIMITED"
+    );
+  }
+
+  // 2. Validate input schema
+  const parsed = IndividualPlayerJoinSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0];
+    throw new TeamServiceError(
+      firstIssue?.message || "Invalid player data",
+      400,
+      "VALIDATION_ERROR"
+    );
+  }
+
+  const {
+    name,
+    playingRole,
+    area,
+    jerseyNo,
+    battingStyle,
+    bowlingStyle,
+    isMinor,
+    khelaghorId,
+  } = parsed.data;
+
+  // 3. Fetch team and verify state
+  const details = await getTeamJoinDetails(joinCode);
+  if (details.isLocked) {
+    throw new TeamServiceError(
+      bn.playerJoin.squadLocked,
+      400,
+      "SQUAD_LOCKED"
+    );
+  }
+
+  if (!details.team.registrationOpen) {
+    throw new TeamServiceError(
+      bn.playerJoin.squadLocked,
+      400,
+      "REGISTRATION_CLOSED"
+    );
+  }
+
+  if (details.squad.length >= details.maxPlayers) {
+    throw new TeamServiceError(
+      bn.playerJoin.squadFull,
+      400,
+      "SQUAD_FULL"
+    );
+  }
+
+  const tournamentId = details.tournament.id;
+  const teamId = details.team.id;
+
+  // 4. Case A: Logged-in user with an existing Player profile (1-Tap Join)
+  if (userId) {
+    const existingUserPlayer = await db.player.findUnique({
+      where: { userId },
+    });
+
+    if (existingUserPlayer && existingUserPlayer.deletedAt === null) {
+      // Check if already in this team
+      if (details.squad.some((s) => s.player.id === existingUserPlayer.id)) {
+        throw new TeamServiceError(
+          bn.playerJoin.alreadyInSquad,
+          400,
+          "ALREADY_IN_TEAM"
+        );
+      }
+
+      // Check if enrolled in another team in this tournament
+      const otherEnrollment = await db.squadMember.findFirst({
+        where: {
+          tournamentId,
+          playerId: existingUserPlayer.id,
+          teamId: { not: teamId },
+          isActive: true,
+        },
+      });
+
+      if (otherEnrollment) {
+        throw new TeamServiceError(
+          bn.playerJoin.duplicateInTournament,
+          400,
+          "DUPLICATE_PLAYER_IN_TOURNAMENT"
+        );
+      }
+
+      const member = await db.squadMember.create({
+        data: {
+          tournamentId,
+          teamId,
+          playerId: existingUserPlayer.id,
+          jerseyNo: jerseyNo ?? null,
+          joinedVia: "INVITE_LINK",
+          isApproved: true,
+        },
+      });
+
+      return {
+        success: true,
+        memberId: member.id,
+        player: {
+          id: existingUserPlayer.id,
+          name: existingUserPlayer.name,
+          khelaghorId: existingUserPlayer.khelaghorId,
+        },
+        team: {
+          id: details.team.id,
+          name: details.team.name,
+        },
+      };
+    }
+  }
+
+  // 5. Case B: Returning player provided an existing Khelaghor ID
+  if (khelaghorId) {
+    const parsedId = parseKhelaghorId(khelaghorId);
+    if (!parsedId) {
+      throw new TeamServiceError(
+        bn.squad.playerLookupFailed,
+        400,
+        "INVALID_KHELAGHOR_ID"
+      );
+    }
+
+    const existingPlayer = await db.player.findUnique({
+      where: { khelaghorId: khelaghorId.toUpperCase() },
+    });
+
+    if (!existingPlayer || existingPlayer.deletedAt !== null) {
+      throw new TeamServiceError(
+        bn.squad.playerLookupFailed,
+        404,
+        "PLAYER_NOT_FOUND"
+      );
+    }
+
+    if (details.squad.some((s) => s.player.id === existingPlayer.id)) {
+      throw new TeamServiceError(
+        bn.playerJoin.alreadyInSquad,
+        400,
+        "ALREADY_IN_TEAM"
+      );
+    }
+
+    const otherEnrollment = await db.squadMember.findFirst({
+      where: {
+        tournamentId,
+        playerId: existingPlayer.id,
+        teamId: { not: teamId },
+        isActive: true,
+      },
+    });
+
+    if (otherEnrollment) {
+      throw new TeamServiceError(
+        bn.playerJoin.duplicateInTournament,
+        400,
+        "DUPLICATE_PLAYER_IN_TOURNAMENT"
+      );
+    }
+
+    const member = await db.squadMember.create({
+      data: {
+        tournamentId,
+        teamId,
+        playerId: existingPlayer.id,
+        jerseyNo: jerseyNo ?? null,
+        joinedVia: "INVITE_LINK",
+        isApproved: true,
+      },
+    });
+
+    return {
+      success: true,
+      memberId: member.id,
+      player: {
+        id: existingPlayer.id,
+        name: existingPlayer.name,
+        khelaghorId: existingPlayer.khelaghorId,
+      },
+      team: {
+        id: details.team.id,
+        name: details.team.name,
+      },
+    };
+  }
+
+  // 6. Case C: New player profile registration (Shadow profile or linked to user)
+  return await db.$transaction(async (tx) => {
+    const tempId = `TEMP-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const newPlayer = await tx.player.create({
+      data: {
+        name,
+        area: area || null,
+        playingRole,
+        battingStyle: battingStyle || null,
+        bowlingStyle: bowlingStyle || null,
+        isMinor,
+        hidePhotoPublicly: isMinor,
+        khelaghorId: tempId,
+        userId: userId || null,
+        isClaimed: Boolean(userId),
+        isPublic: true,
+      },
+    });
+
+    const finalKhelaghorId = generateKhelaghorId(newPlayer.seqNo);
+    await tx.player.update({
+      where: { id: newPlayer.id },
+      data: { khelaghorId: finalKhelaghorId },
+    });
+
+    const member = await tx.squadMember.create({
+      data: {
+        tournamentId,
+        teamId,
+        playerId: newPlayer.id,
+        jerseyNo: jerseyNo ?? null,
+        joinedVia: "INVITE_LINK",
+        isApproved: true,
+      },
+    });
+
+    return {
+      success: true,
+      memberId: member.id,
+      player: {
+        id: newPlayer.id,
+        name: newPlayer.name,
+        khelaghorId: finalKhelaghorId,
+      },
+      team: {
+        id: details.team.id,
+        name: details.team.name,
+      },
+    };
+  });
+}
+

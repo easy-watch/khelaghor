@@ -85,7 +85,7 @@
 ---
 
 ## Phase 5 (v1.2): Individual Player Self-Onboarding & Permanent Passport Layer (4 Tasks)
-- [ ] **5.1 Individual Player Invite Flow (`/join/[joinCode]`) + Full WebView Fallback:** Mobile Bangla join page with full WebView fallback (`intent://` Android Chrome redirect + magic-link/organizer-assisted fallback), 1-Tap Join for returning logged-in players, and 30-second signup for new players.
+- [x] **5.1 Individual Player Invite Flow (`/join/[joinCode]`) + Full WebView Fallback:** Mobile Bangla join page with full WebView fallback (`intent://` Android Chrome redirect + magic-link/organizer-assisted fallback), 1-Tap Join for returning logged-in players, and 30-second signup for new players.
   - *Done Criteria:* Returning player joins in 1 tap with zero re-entry; opening `/join/[joinCode]` inside Facebook/WhatsApp WebView guides player into Chrome or completes fallback join.
 - [ ] **5.2 Client-Side Photo Crop & R2 Upload:** Browser 1:1 square cropper + WebP compression (`80–120 KB`) uploading directly to Cloudflare R2 via authenticated presigned URL, with shield fallback avatar when skipped or U18-hidden.
   - *Done Criteria:* 5 MB phone photo compresses to <=120 KB WebP in browser and uploads cleanly on 3G.
