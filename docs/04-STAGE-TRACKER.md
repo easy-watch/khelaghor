@@ -14,7 +14,7 @@
 ---
 
 ## Phase 1: Day-1 Pilot Foundation & Early Spikes (5 Tasks)
-- [ ] **1.1 Project Bootstrap & Bangla Utilities:** Initialize Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui + Sentry (free tier) + `manifest.json` + subsetted `Hind Siliguri` (`font-display: swap`) + `src/lib/i18n/bn.ts` + `src/lib/format/bangla.ts` (Bangla digits `০-৯`, `Asia/Dhaka` dates, structured win-margin formatter).
+- [x] **1.1 Project Bootstrap & Bangla Utilities:** Initialize Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui + Sentry (free tier) + `manifest.json` + subsetted `Hind Siliguri` (`font-display: swap`) + `src/lib/i18n/bn.ts` + `src/lib/format/bangla.ts` (Bangla digits `০-৯`, `Asia/Dhaka` dates, structured win-margin formatter).
   - *Done Criteria:* `npm run build` passes; sample Bangla page renders digits, `Asia/Dhaka` date, and crisp font on 3G throttling with zero hardcoded JSX strings.
 - [ ] **1.2 Database, Prisma `$extends`, Split Zod Rules & Security Helpers:** Implement `prisma/schema.prisma` from `docs/02-SCHEMA.md`, run `npx prisma validate` first, build Prisma `$extends` soft-delete client (noting manual `deletedAt: null` required for nested/aggregate queries), export `TournamentRulesBaseSchema` (defaults: 9 players, 8 overs) + refined `TournamentRulesSchema` (`superRefine` + `migrateTournamentRules`), HMAC-SHA256 phone helper, typable `KG-1042K` check-char generator, and Bangla seed script (24-team Knockout sample).
   - *Done Criteria:* `npx prisma validate` and initial migration succeed; unit tests pass for `.partial()` on `TournamentRulesBaseSchema` and invalid bowler-quota rejection on `TournamentRulesSchema`; seed creates 1 Knockout tournament with sample teams, players, and matches.

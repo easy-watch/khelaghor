@@ -1,0 +1,19 @@
+{
+  "name": "খেলাঘর — গ্রামীণ ক্রিকেট টুর্নামেন্ট",
+  "short_name": "খেলাঘর",
+  "description": "বাংলাদেশের তৃণমূল ক্রিকেট টুর্নামেন্ট পরিচালনার আধুনিক বাংলা প্ল্যাটফর্ম",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#16a34a",
+  "lang": "bn",
+  "dir": "ltr",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
