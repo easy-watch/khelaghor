@@ -1,0 +1,81 @@
+{
+  "name": "Golden Fixture 3: Append-Only UNDO Chain Across Over Boundary, Wicket Fall & Bowler Change",
+  "rules": {
+    "schemaVersion": 1,
+    "playersPerTeam": 9,
+    "oversPerInnings": 8,
+    "ballsPerOver": 6,
+    "lastManStands": true,
+    "wideRuns": 1,
+    "wideRebowl": true,
+    "noBallRuns": 1,
+    "noBallRebowl": true,
+    "maxOversPerBowler": 2,
+    "pointsWin": 2,
+    "pointsTie": 1,
+    "pointsAbandoned": 1,
+    "pointsLoss": 0,
+    "tiebreakOrder": ["POINTS", "NRR", "HEAD_TO_HEAD", "LOTTERY"]
+  },
+  "lineup": [
+    { "playerId": "p1", "teamId": "team-a", "playerName": "Opener 1" },
+    { "playerId": "p2", "teamId": "team-a", "playerName": "Opener 2" },
+    { "playerId": "p3", "teamId": "team-a", "playerName": "One Down" },
+    { "playerId": "bw1", "teamId": "team-b", "playerName": "Bowler 1" },
+    { "playerId": "bw2", "teamId": "team-b", "playerName": "Bowler 2" }
+  ],
+  "prefixEvents": [
+    { "clientUuid": "f3-init", "eventKind": "INNINGS_START", "sequenceNo": 1, "inningsNo": 1, "battingTeamId": "team-a", "bowlingTeamId": "team-b", "strikerId": "p1", "nonStrikerId": "p2", "bowlerId": "bw1" },
+    { "clientUuid": "f3-o1b1", "eventKind": "BALL", "sequenceNo": 2, "runsOffBat": 1, "runsRan": 1 },
+    { "clientUuid": "f3-o1b2", "eventKind": "BALL", "sequenceNo": 3, "runsOffBat": 4, "runsRan": 0 },
+    { "clientUuid": "f3-o1b3", "eventKind": "BALL", "sequenceNo": 4, "runsOffBat": 0, "runsRan": 0 },
+    { "clientUuid": "f3-o1b4", "eventKind": "BALL", "sequenceNo": 5, "runsOffBat": 2, "runsRan": 2 },
+    { "clientUuid": "f3-o1b5", "eventKind": "BALL", "sequenceNo": 6, "runsOffBat": 1, "runsRan": 1 }
+  ],
+  "overAndWicketEvents": [
+    { "clientUuid": "f3-o1b6", "eventKind": "BALL", "sequenceNo": 7, "runsOffBat": 1, "runsRan": 1 },
+    { "clientUuid": "f3-chg2", "eventKind": "BOWLER_CHANGE", "sequenceNo": 8, "incomingPlayerId": "bw2" },
+    { "clientUuid": "f3-o2b1", "eventKind": "BALL", "sequenceNo": 9, "runsOffBat": 0, "runsRan": 0, "isWicket": true, "wicketType": "BOWLED", "outPlayerId": "p1" },
+    { "clientUuid": "f3-in3", "eventKind": "BATTER_IN", "sequenceNo": 10, "incomingPlayerId": "p3" },
+    { "clientUuid": "f3-o2b2", "eventKind": "BALL", "sequenceNo": 11, "runsOffBat": 6, "runsRan": 0 }
+  ],
+  "undoChainEvents": [
+    { "clientUuid": "f3-u1", "eventKind": "UNDO", "sequenceNo": 12, "targetClientUuid": "f3-o2b2" },
+    { "clientUuid": "f3-u2", "eventKind": "UNDO", "sequenceNo": 13, "targetClientUuid": "f3-in3" },
+    { "clientUuid": "f3-u3", "eventKind": "UNDO", "sequenceNo": 14, "targetClientUuid": "f3-o2b1" },
+    { "clientUuid": "f3-u4", "eventKind": "UNDO", "sequenceNo": 15, "targetClientUuid": "f3-chg2" },
+    { "clientUuid": "f3-u5", "eventKind": "UNDO", "sequenceNo": 16, "targetClientUuid": "f3-o1b6" }
+  ],
+  "redoAndContinueEvents": [
+    { "clientUuid": "f3-u6-redo-o1b6", "eventKind": "UNDO", "sequenceNo": 17, "targetClientUuid": "f3-u5" },
+    { "clientUuid": "f3-chg2b", "eventKind": "BOWLER_CHANGE", "sequenceNo": 18, "incomingPlayerId": "bw2" },
+    { "clientUuid": "f3-o2b1b", "eventKind": "BALL", "sequenceNo": 19, "runsOffBat": 4, "runsRan": 0 }
+  ],
+  "expected": {
+    "afterUndoChain": {
+      "runs": 8,
+      "wickets": 0,
+      "legalBalls": 5,
+      "oversFormatted": "0.5",
+      "currentStrikerId": "p1",
+      "currentNonStrikerId": "p2",
+      "currentBowlerId": "bw1",
+      "needsBowlerChange": false,
+      "fallOfWicketsCount": 0,
+      "totalEventCount": 16,
+      "activeEventCount": 6
+    },
+    "afterRedoAndContinue": {
+      "runs": 13,
+      "wickets": 0,
+      "legalBalls": 7,
+      "oversFormatted": "1.1",
+      "currentStrikerId": "p1",
+      "currentNonStrikerId": "p2",
+      "currentBowlerId": "bw2",
+      "needsBowlerChange": false,
+      "totalEventCount": 19,
+      "activeEventCount": 9
+    }
+  }
+}

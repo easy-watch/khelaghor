@@ -1,0 +1,125 @@
+{
+  "name": "Golden Fixture 5: Tie / Super Over / All-Out Transition & RETIRED (Hurt Return vs Out) Flow",
+  "rules": {
+    "schemaVersion": 1,
+    "playersPerTeam": 5,
+    "oversPerInnings": 2,
+    "ballsPerOver": 6,
+    "lastManStands": false,
+    "wideRuns": 1,
+    "wideRebowl": true,
+    "noBallRuns": 1,
+    "noBallRebowl": true,
+    "maxOversPerBowler": 1,
+    "pointsWin": 2,
+    "pointsTie": 1,
+    "pointsAbandoned": 1,
+    "pointsLoss": 0,
+    "tiebreakOrder": ["POINTS", "NRR", "HEAD_TO_HEAD", "LOTTERY"]
+  },
+  "context": {
+    "teamAId": "team-alpha",
+    "teamBId": "team-beta",
+    "tossWonByTeamId": "team-alpha",
+    "tossDecision": "BAT"
+  },
+  "lineup": [
+    { "playerId": "a1", "teamId": "team-alpha", "playerName": "Alpha 1" },
+    { "playerId": "a2", "teamId": "team-alpha", "playerName": "Alpha 2" },
+    { "playerId": "a3", "teamId": "team-alpha", "playerName": "Alpha 3" },
+    { "playerId": "a4", "teamId": "team-alpha", "playerName": "Alpha 4" },
+    { "playerId": "a5", "teamId": "team-alpha", "playerName": "Alpha 5" },
+    { "playerId": "b1", "teamId": "team-beta", "playerName": "Beta 1" },
+    { "playerId": "b2", "teamId": "team-beta", "playerName": "Beta 2" },
+    { "playerId": "b3", "teamId": "team-beta", "playerName": "Beta 3" },
+    { "playerId": "b4", "teamId": "team-beta", "playerName": "Beta 4" },
+    { "playerId": "b5", "teamId": "team-beta", "playerName": "Beta 5" }
+  ],
+  "regularMatchEvents": [
+    { "clientUuid": "f5-ms", "eventKind": "MATCH_START", "sequenceNo": 1, "teamAId": "team-alpha", "teamBId": "team-beta", "tossWonByTeamId": "team-alpha", "tossDecision": "BAT" },
+    { "clientUuid": "f5-i1-start", "eventKind": "INNINGS_START", "sequenceNo": 2, "inningsNo": 1, "strikerId": "a1", "nonStrikerId": "a2", "bowlerId": "b4" },
+
+    { "clientUuid": "f5-i1-o1b1", "eventKind": "BALL", "sequenceNo": 3, "inningsNo": 1, "runsOffBat": 4, "runsRan": 0 },
+    { "clientUuid": "f5-i1-o1b2", "eventKind": "BALL", "sequenceNo": 4, "inningsNo": 1, "runsOffBat": 1, "runsRan": 1 },
+    { "clientUuid": "f5-i1-ret-hurt", "eventKind": "RETIRED", "sequenceNo": 5, "inningsNo": 1, "outgoingPlayerId": "a1", "incomingPlayerId": "a3", "retiredReason": "HURT" },
+    { "clientUuid": "f5-i1-o1b3", "eventKind": "BALL", "sequenceNo": 6, "inningsNo": 1, "runsOffBat": 6, "runsRan": 0 },
+    { "clientUuid": "f5-i1-o1b4", "eventKind": "BALL", "sequenceNo": 7, "inningsNo": 1, "runsOffBat": 0, "runsRan": 0, "isWicket": true, "wicketType": "BOWLED", "outPlayerId": "a2" },
+    { "clientUuid": "f5-i1-a4in", "eventKind": "BATTER_IN", "sequenceNo": 8, "inningsNo": 1, "incomingPlayerId": "a4" },
+    { "clientUuid": "f5-i1-o1b5", "eventKind": "BALL", "sequenceNo": 9, "inningsNo": 1, "runsOffBat": 2, "runsRan": 2 },
+    { "clientUuid": "f5-i1-o1b6", "eventKind": "BALL", "sequenceNo": 10, "inningsNo": 1, "runsOffBat": 1, "runsRan": 1 },
+
+    { "clientUuid": "f5-i1-b5chg", "eventKind": "BOWLER_CHANGE", "sequenceNo": 11, "inningsNo": 1, "incomingPlayerId": "b5" },
+    { "clientUuid": "f5-i1-ret-out", "eventKind": "RETIRED", "sequenceNo": 12, "inningsNo": 1, "outgoingPlayerId": "a4", "incomingPlayerId": "a5", "retiredReason": "OUT" },
+    { "clientUuid": "f5-i1-o2b1", "eventKind": "BALL", "sequenceNo": 13, "inningsNo": 1, "runsOffBat": 1, "runsRan": 1 },
+    { "clientUuid": "f5-i1-o2b2", "eventKind": "BALL", "sequenceNo": 14, "inningsNo": 1, "runsOffBat": 0, "runsRan": 0, "isWicket": true, "wicketType": "CAUGHT", "outPlayerId": "a3", "fielderId": "b1" },
+    { "clientUuid": "f5-i1-a1ret", "eventKind": "BATTER_IN", "sequenceNo": 15, "inningsNo": 1, "incomingPlayerId": "a1" },
+    { "clientUuid": "f5-i1-o2b3", "eventKind": "BALL", "sequenceNo": 16, "inningsNo": 1, "runsOffBat": 4, "runsRan": 0 },
+    { "clientUuid": "f5-i1-o2b4", "eventKind": "BALL", "sequenceNo": 17, "inningsNo": 1, "runsOffBat": 1, "runsRan": 1 },
+    { "clientUuid": "f5-i1-o2b5", "eventKind": "BALL", "sequenceNo": 18, "inningsNo": 1, "runsOffBat": 0, "runsRan": 0, "isWicket": true, "wicketType": "BOWLED", "outPlayerId": "a5" },
+
+    { "clientUuid": "f5-i2-start", "eventKind": "INNINGS_START", "sequenceNo": 19, "inningsNo": 2, "strikerId": "b1", "nonStrikerId": "b2", "bowlerId": "a4" },
+    { "clientUuid": "f5-i2-o1b1", "eventKind": "BALL", "sequenceNo": 20, "inningsNo": 2, "runsOffBat": 6, "runsRan": 0 },
+    { "clientUuid": "f5-i2-o1b2", "eventKind": "BALL", "sequenceNo": 21, "inningsNo": 2, "runsOffBat": 1, "runsRan": 1 },
+    { "clientUuid": "f5-i2-o1b3", "eventKind": "BALL", "sequenceNo": 22, "inningsNo": 2, "runsOffBat": 4, "runsRan": 0 },
+    { "clientUuid": "f5-i2-o1b4", "eventKind": "BALL", "sequenceNo": 23, "inningsNo": 2, "runsOffBat": 0, "runsRan": 0 },
+    { "clientUuid": "f5-i2-o1b5", "eventKind": "BALL", "sequenceNo": 24, "inningsNo": 2, "runsOffBat": 1, "runsRan": 1 },
+    { "clientUuid": "f5-i2-o1b6", "eventKind": "BALL", "sequenceNo": 25, "inningsNo": 2, "runsOffBat": 2, "runsRan": 2 },
+
+    { "clientUuid": "f5-i2-a5chg", "eventKind": "BOWLER_CHANGE", "sequenceNo": 26, "inningsNo": 2, "incomingPlayerId": "a5" },
+    { "clientUuid": "f5-i2-o2b1", "eventKind": "BALL", "sequenceNo": 27, "inningsNo": 2, "runsOffBat": 4, "runsRan": 0 },
+    { "clientUuid": "f5-i2-o2b2", "eventKind": "BALL", "sequenceNo": 28, "inningsNo": 2, "runsOffBat": 1, "runsRan": 1 },
+    { "clientUuid": "f5-i2-o2b3", "eventKind": "BALL", "sequenceNo": 29, "inningsNo": 2, "runsOffBat": 1, "runsRan": 1 },
+    { "clientUuid": "f5-i2-o2b4", "eventKind": "BALL", "sequenceNo": 30, "inningsNo": 2, "runsOffBat": 0, "runsRan": 0, "isWicket": true, "wicketType": "BOWLED", "outPlayerId": "b2" },
+    { "clientUuid": "f5-i2-b3in", "eventKind": "BATTER_IN", "sequenceNo": 31, "inningsNo": 2, "incomingPlayerId": "b3" },
+    { "clientUuid": "f5-i2-o2b5", "eventKind": "BALL", "sequenceNo": 32, "inningsNo": 2, "runsOffBat": 0, "runsRan": 0, "isWicket": true, "wicketType": "BOWLED", "outPlayerId": "b3" },
+    { "clientUuid": "f5-i2-b4in", "eventKind": "BATTER_IN", "sequenceNo": 33, "inningsNo": 2, "incomingPlayerId": "b4" },
+    { "clientUuid": "f5-i2-o2b6", "eventKind": "BALL", "sequenceNo": 34, "inningsNo": 2, "runsOffBat": 0, "runsRan": 0 }
+  ],
+  "superOverEvents": [
+    { "clientUuid": "f5-i3-start", "eventKind": "INNINGS_START", "sequenceNo": 35, "inningsNo": 3, "isSuperOver": true, "strikerId": "b1", "nonStrikerId": "b2", "bowlerId": "a5" },
+    { "clientUuid": "f5-i3-b1", "eventKind": "BALL", "sequenceNo": 36, "inningsNo": 3, "runsOffBat": 4, "runsRan": 0 },
+    { "clientUuid": "f5-i3-b2", "eventKind": "BALL", "sequenceNo": 37, "inningsNo": 3, "runsOffBat": 1, "runsRan": 1 },
+    { "clientUuid": "f5-i3-b3", "eventKind": "BALL", "sequenceNo": 38, "inningsNo": 3, "runsOffBat": 0, "runsRan": 0, "isWicket": true, "wicketType": "CAUGHT", "outPlayerId": "b2", "fielderId": "a2" },
+    { "clientUuid": "f5-i3-b3in", "eventKind": "BATTER_IN", "sequenceNo": 39, "inningsNo": 3, "incomingPlayerId": "b3" },
+    { "clientUuid": "f5-i3-b4", "eventKind": "BALL", "sequenceNo": 40, "inningsNo": 3, "runsOffBat": 6, "runsRan": 0 },
+    { "clientUuid": "f5-i3-b5", "eventKind": "BALL", "sequenceNo": 41, "inningsNo": 3, "runsOffBat": 0, "runsRan": 0 },
+    { "clientUuid": "f5-i3-b6", "eventKind": "BALL", "sequenceNo": 42, "inningsNo": 3, "runsOffBat": 0, "runsRan": 0, "isWicket": true, "wicketType": "BOWLED", "outPlayerId": "b3" },
+
+    { "clientUuid": "f5-i4-start", "eventKind": "INNINGS_START", "sequenceNo": 43, "inningsNo": 4, "isSuperOver": true, "strikerId": "a1", "nonStrikerId": "a2", "bowlerId": "b5" },
+    { "clientUuid": "f5-i4-b1", "eventKind": "BALL", "sequenceNo": 44, "inningsNo": 4, "runsOffBat": 2, "runsRan": 2 },
+    { "clientUuid": "f5-i4-b2", "eventKind": "BALL", "sequenceNo": 45, "inningsNo": 4, "runsOffBat": 4, "runsRan": 0 },
+    { "clientUuid": "f5-i4-b3", "eventKind": "BALL", "sequenceNo": 46, "inningsNo": 4, "runsOffBat": 0, "runsRan": 0 },
+    { "clientUuid": "f5-i4-b4", "eventKind": "BALL", "sequenceNo": 47, "inningsNo": 4, "runsOffBat": 6, "runsRan": 0 }
+  ],
+  "expected": {
+    "afterRegularMatch": {
+      "status": "SUPER_OVER_BREAK",
+      "innings1Runs": 20,
+      "innings1Wickets": 4,
+      "innings1Overs": "1.5",
+      "innings1EndedReason": "ALL_OUT",
+      "a1Runs": 10,
+      "a1BallsFaced": 4,
+      "a4IsRetiredOut": true,
+      "innings2Runs": 20,
+      "innings2Wickets": 2,
+      "innings2Overs": "2.0",
+      "resultType": "TIE"
+    },
+    "afterSuperOver": {
+      "status": "COMPLETED",
+      "innings3Runs": 11,
+      "innings3Wickets": 2,
+      "innings3EndedReason": "ALL_OUT",
+      "innings4Target": 12,
+      "innings4Runs": 12,
+      "innings4Wickets": 0,
+      "innings4Overs": "0.4",
+      "innings4EndedReason": "TARGET_CHASED",
+      "winnerTeamId": "team-alpha",
+      "resultType": "SUPER_OVER",
+      "marginWickets": 2,
+      "marginBallsRemaining": 2
+    }
+  }
+}

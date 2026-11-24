@@ -1,0 +1,97 @@
+{
+  "name": "Golden Fixture 4: Last Man Stands Mode (9 Players, Final Batter Continuing Solo)",
+  "rules": {
+    "schemaVersion": 1,
+    "playersPerTeam": 9,
+    "oversPerInnings": 8,
+    "ballsPerOver": 6,
+    "lastManStands": true,
+    "wideRuns": 1,
+    "wideRebowl": true,
+    "noBallRuns": 1,
+    "noBallRebowl": true,
+    "maxOversPerBowler": 2,
+    "pointsWin": 2,
+    "pointsTie": 1,
+    "pointsAbandoned": 1,
+    "pointsLoss": 0,
+    "tiebreakOrder": ["POINTS", "NRR", "HEAD_TO_HEAD", "LOTTERY"]
+  },
+  "lineup": [
+    { "playerId": "p1", "teamId": "team-lms", "playerName": "Player 1" },
+    { "playerId": "p2", "teamId": "team-lms", "playerName": "Player 2" },
+    { "playerId": "p3", "teamId": "team-lms", "playerName": "Player 3" },
+    { "playerId": "p4", "teamId": "team-lms", "playerName": "Player 4" },
+    { "playerId": "p5", "teamId": "team-lms", "playerName": "Player 5" },
+    { "playerId": "p6", "teamId": "team-lms", "playerName": "Player 6" },
+    { "playerId": "p7", "teamId": "team-lms", "playerName": "Player 7" },
+    { "playerId": "p8", "teamId": "team-lms", "playerName": "Player 8" },
+    { "playerId": "p9", "teamId": "team-lms", "playerName": "Last Man" },
+    { "playerId": "bw1", "teamId": "team-opp", "playerName": "Bowler 1" },
+    { "playerId": "bw2", "teamId": "team-opp", "playerName": "Bowler 2" },
+    { "playerId": "f1", "teamId": "team-opp", "playerName": "Fielder 1" }
+  ],
+  "eventsUpTo8thWicket": [
+    { "clientUuid": "f4-init", "eventKind": "INNINGS_START", "sequenceNo": 1, "inningsNo": 1, "battingTeamId": "team-lms", "bowlingTeamId": "team-opp", "strikerId": "p1", "nonStrikerId": "p2", "bowlerId": "bw1" },
+
+    { "clientUuid": "f4-w1", "eventKind": "BALL", "sequenceNo": 2, "runsOffBat": 0, "runsRan": 0, "isWicket": true, "wicketType": "BOWLED", "outPlayerId": "p1" },
+    { "clientUuid": "f4-in3", "eventKind": "BATTER_IN", "sequenceNo": 3, "incomingPlayerId": "p3" },
+    { "clientUuid": "f4-w2", "eventKind": "BALL", "sequenceNo": 4, "runsOffBat": 0, "runsRan": 0, "isWicket": true, "wicketType": "BOWLED", "outPlayerId": "p3" },
+    { "clientUuid": "f4-in4", "eventKind": "BATTER_IN", "sequenceNo": 5, "incomingPlayerId": "p4" },
+    { "clientUuid": "f4-w3", "eventKind": "BALL", "sequenceNo": 6, "runsOffBat": 0, "runsRan": 0, "isWicket": true, "wicketType": "BOWLED", "outPlayerId": "p4" },
+    { "clientUuid": "f4-in5", "eventKind": "BATTER_IN", "sequenceNo": 7, "incomingPlayerId": "p5" },
+    { "clientUuid": "f4-w4", "eventKind": "BALL", "sequenceNo": 8, "runsOffBat": 0, "runsRan": 0, "isWicket": true, "wicketType": "BOWLED", "outPlayerId": "p5" },
+    { "clientUuid": "f4-in6", "eventKind": "BATTER_IN", "sequenceNo": 9, "incomingPlayerId": "p6" },
+    { "clientUuid": "f4-w5", "eventKind": "BALL", "sequenceNo": 10, "runsOffBat": 0, "runsRan": 0, "isWicket": true, "wicketType": "BOWLED", "outPlayerId": "p6" },
+    { "clientUuid": "f4-in7", "eventKind": "BATTER_IN", "sequenceNo": 11, "incomingPlayerId": "p7" },
+    { "clientUuid": "f4-w6", "eventKind": "BALL", "sequenceNo": 12, "runsOffBat": 0, "runsRan": 0, "isWicket": true, "wicketType": "BOWLED", "outPlayerId": "p7" },
+    { "clientUuid": "f4-in8", "eventKind": "BATTER_IN", "sequenceNo": 13, "incomingPlayerId": "p8" },
+
+    { "clientUuid": "f4-chg2", "eventKind": "BOWLER_CHANGE", "sequenceNo": 14, "incomingPlayerId": "bw2" },
+    { "clientUuid": "f4-w7", "eventKind": "BALL", "sequenceNo": 15, "runsOffBat": 0, "runsRan": 0, "isWicket": true, "wicketType": "BOWLED", "outPlayerId": "p2" },
+    { "clientUuid": "f4-in9", "eventKind": "BATTER_IN", "sequenceNo": 16, "incomingPlayerId": "p9" },
+    { "clientUuid": "f4-o2b2", "eventKind": "BALL", "sequenceNo": 17, "runsOffBat": 1, "runsRan": 1 },
+    { "clientUuid": "f4-w8", "eventKind": "BALL", "sequenceNo": 18, "runsOffBat": 0, "runsRan": 0, "isWicket": true, "wicketType": "CAUGHT", "outPlayerId": "p8", "fielderId": "f1" }
+  ],
+  "soloLmsEvents": [
+    { "clientUuid": "f4-o2b4", "eventKind": "BALL", "sequenceNo": 19, "runsOffBat": 1, "runsRan": 1 },
+    { "clientUuid": "f4-o2wd", "eventKind": "BALL", "sequenceNo": 20, "extraType": "WIDE", "extraRuns": 2, "runsOffBat": 0, "runsRan": 1 },
+    { "clientUuid": "f4-o2b5", "eventKind": "BALL", "sequenceNo": 21, "runsOffBat": 2, "runsRan": 2 },
+    { "clientUuid": "f4-o2b6", "eventKind": "BALL", "sequenceNo": 22, "runsOffBat": 1, "runsRan": 1 }
+  ],
+  "finalWicketEvents": [
+    { "clientUuid": "f4-chg3", "eventKind": "BOWLER_CHANGE", "sequenceNo": 23, "incomingPlayerId": "bw1" },
+    { "clientUuid": "f4-o3b1", "eventKind": "BALL", "sequenceNo": 24, "runsOffBat": 6, "runsRan": 0 },
+    { "clientUuid": "f4-w9", "eventKind": "BALL", "sequenceNo": 25, "runsOffBat": 0, "runsRan": 0, "isWicket": true, "wicketType": "BOWLED", "outPlayerId": "p9" }
+  ],
+  "expected": {
+    "at8thWicketLms": {
+      "isCompleted": false,
+      "isLastManStanding": true,
+      "wickets": 8,
+      "currentStrikerId": "p9",
+      "currentNonStrikerId": null,
+      "needsBatterIn": false
+    },
+    "afterSoloOverEnd": {
+      "isCompleted": false,
+      "isLastManStanding": true,
+      "runs": 7,
+      "legalBalls": 12,
+      "oversFormatted": "2.0",
+      "currentStrikerId": "p9",
+      "currentNonStrikerId": null,
+      "needsBowlerChange": true
+    },
+    "at9thWicketAllOut": {
+      "isCompleted": true,
+      "endedReason": "ALL_OUT",
+      "runs": 13,
+      "wickets": 9,
+      "legalBalls": 14,
+      "oversFormatted": "2.2",
+      "p9Runs": 11,
+      "p9BallsFaced": 6
+    }
+  }
+}
