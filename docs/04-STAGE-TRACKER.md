@@ -22,7 +22,7 @@
   - *Done Criteria:* Google login works in Android Chrome; non-staff users get `403` on organizer mutations; opening `/organizer` inside Facebook/WhatsApp WebView renders the detector banner cleanly without crashing.
 - [x] **1.4 Staff-Only R2 Storage & CDN Cache Helper:** Build Cloudflare R2 presigned upload endpoint strictly gated to `TournamentStaff` (`OWNER`/`SCORER`) writing versioned keys (`og/t/{tid}/m/{mid}-v{v}.webp`), static fallback OG banner asset, and CDN `Cache-Control` + `ETag` helper.
   - *Done Criteria:* Unauthenticated/non-staff upload request returns `401/403`; authenticated `OWNER` uploads test WebP to R2; public route returns valid `ETag` and `304 Not Modified`.
-- [ ] **1.5 Early Spike — Bangla Canvas / Card Conjunct Test:** Prototype client-side Bangla card generator testing complex conjuncts (`ক্রিকেট`, `টুর্নামেন্ট`, `চ্যাম্পিয়ন`, `স্ট্রাইক রেট`) after `document.fonts.ready`, exporting WebP/PNG on real Android Chrome.
+- [x] **1.5 Early Spike — Bangla Canvas / Card Conjunct Test:** Prototype client-side Bangla card generator testing complex conjuncts (`ক্রিকেট`, `টুর্নামেন্ট`, `চ্যাম্পিয়ন`, `স্ট্রাইক রেট`) after `document.fonts.ready`, exporting WebP/PNG on real Android Chrome.
   - *Done Criteria:* Exported card renders zero broken conjuncts on a real Android phone and uploads cleanly to R2 (<200 KB).
 
 ---

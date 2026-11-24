@@ -8,7 +8,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Trophy, Clock, Calendar, CheckCircle, Share2, Award, Zap } from "lucide-react";
+import { Trophy, Clock, Calendar, CheckCircle, Share2, Award, Zap, Sparkles } from "lucide-react";
+import Link from "next/link";
 
 export default function HomePage() {
   // Fixed representative date-time in Asia/Dhaka to avoid hydration mismatch
@@ -208,12 +209,18 @@ export default function HomePage() {
             <p className="text-xs text-muted-foreground pt-1">{bn.samplePage.fastLoadNotice}</p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/spike/bangla-card">
+              <Button size="sm" className="bg-emerald-700 hover:bg-emerald-800 text-white gap-1.5">
+                <Sparkles className="size-3.5" />
+                {bn.spike.openSpikePage}
+              </Button>
+            </Link>
             <Button variant="outline" size="sm" className="gap-1.5 border-emerald-300 text-emerald-900">
               <Share2 className="size-3.5" />
               {bn.samplePage.whatsappShareBtn}
             </Button>
-            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white">
+            <Button size="sm" variant="secondary">
               {bn.samplePage.learnMoreBtn}
             </Button>
           </div>

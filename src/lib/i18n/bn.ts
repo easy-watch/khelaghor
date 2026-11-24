@@ -161,6 +161,30 @@ export const bn = {
   rateLimit: {
     tooManyRequests: "খুব বেশি অনুরোধ পাঠানো হয়েছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।",
   },
+  spike: {
+    title: "বাংলা ক্যানভাস ও যুক্তাক্ষর টেস্ট স্পাইক",
+    subtitle: "Hind Siliguri ফন্ট ও HTML5 ক্যানভাসে জটিল বাংলা যুক্তাক্ষরের সঠিক রেন্ডারিং পরীক্ষা",
+    testConjunctsTitle: "পরীক্ষিত জটিল যুক্তাক্ষরসমূহ:",
+    conjunct1: "ক্রিকেট",
+    conjunct2: "টুর্নামেন্ট",
+    conjunct3: "চ্যাম্পিয়ন",
+    conjunct4: "স্ট্রাইক রেট",
+    conjunct5: "ম্যান অব দ্য ম্যাচ",
+    conjunct6: "যুক্তাক্ষর পরীক্ষা",
+    cardTitle: "আজকের ম্যাচ ও ফলাফল কার্ড",
+    downloadWebp: "WebP ডাউনলোড করুন",
+    uploadToR2: "Cloudflare R2-তে আপলোড টেস্ট",
+    uploadSuccess: "R2-তে সফলভাবে আপলোড হয়েছে!",
+    uploading: "আপলোড হচ্ছে...",
+    fileSizeLabel: "ফাইল সাইজ:",
+    doneCriteriaNotice: "Done Criteria: <২০০ KB সাইজে নিখুঁত WebP রেন্ডার ও R2 আপলোড।",
+    fontsReady: "ফন্ট লোড সম্পন্ন (document.fonts.ready)",
+    fontsLoading: "ফন্ট লোড হচ্ছে...",
+    allConjunctsPass: "সবগুলো যুক্তাক্ষর ও সংখ্যা নিখুঁতভাবে রেন্ডার হয়েছে",
+    openSpikePage: "বাংলা কার্ড স্পাইক দেখুন",
+    testAgain: "পুনরায় রেন্ডার করুন",
+    badgeLabel: "টাস্ক ১.৫ আর্লি স্পাইক",
+  },
 } as const;
 
 export type TranslationKey = typeof bn;
