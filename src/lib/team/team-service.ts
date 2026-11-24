@@ -277,6 +277,9 @@ export async function getTeamByJoinCode(joinCode: string) {
               area: true,
               playingRole: true,
               isMinor: true,
+              photoUrl: true,
+              hidePhotoPublicly: true,
+              deletedAt: true,
             },
           },
         },
@@ -302,6 +305,20 @@ export async function getTeamByJoinCode(joinCode: string) {
     team.matchesAsTeamA.length > 0 || team.matchesAsTeamB.length > 0;
   const isLocked = team.squadLocked || hasStartedMatch;
 
+  // Filter soft-deleted squad players and mask minor photos
+  const sanitizedSquad = team.squad
+    .filter((s) => s.player.deletedAt === null)
+    .map((s) => ({
+      ...s,
+      player: {
+        ...s.player,
+        photoUrl:
+          s.player.isMinor || s.player.hidePhotoPublicly
+            ? null
+            : s.player.photoUrl,
+      },
+    }));
+
   return {
     team: {
       id: team.id,
@@ -313,7 +330,7 @@ export async function getTeamByJoinCode(joinCode: string) {
       squadLocked: team.squadLocked,
     },
     tournament: team.tournament,
-    squad: team.squad,
+    squad: sanitizedSquad,
     isLocked,
   };
 }
@@ -979,8 +996,19 @@ export async function getTeamJoinDetails(
   const rules = team.tournament.rulesJson as { playersPerTeam?: number } | null;
   const maxPlayers = rules?.playersPerTeam ?? 9;
 
-  // Filter out any soft-deleted squad players
-  const activeSquad = team.squad.filter((s) => s.player.deletedAt === null);
+  // Filter out any soft-deleted squad players and enforce Under-18 photo privacy
+  const activeSquad = team.squad
+    .filter((s) => s.player.deletedAt === null)
+    .map((s) => ({
+      ...s,
+      player: {
+        ...s.player,
+        photoUrl:
+          s.player.isMinor || s.player.hidePhotoPublicly
+            ? null
+            : s.player.photoUrl,
+      },
+    }));
 
   return {
     team: {

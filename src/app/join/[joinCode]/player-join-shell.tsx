@@ -24,6 +24,7 @@ import { TeamJoinDetails } from "@/lib/team/team-service";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { PlayerPhotoUploader } from "@/components/player/player-photo-uploader";
 
 interface UserPlayerProfile {
   id: string;
@@ -88,7 +89,12 @@ export function PlayerJoinShell({
   const [copiedLink, setCopiedLink] = useState(false);
   const [joinedResult, setJoinedResult] = useState<{
     memberId: string;
-    player: { id: string; name: string; khelaghorId: string };
+    player: {
+      id: string;
+      name: string;
+      khelaghorId: string;
+      photoUrl?: string | null;
+    };
   } | null>(null);
 
   // WebView detection on client
@@ -298,6 +304,31 @@ export function PlayerJoinShell({
               </span>
             </div>
 
+            {/* 1:1 Photo Cropper & Direct R2 Uploader */}
+            <div className="py-2 flex flex-col items-center border-t border-slate-100 dark:border-slate-800">
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-2">
+                {bn.photoUpload.uploadPhotoTitle} (১:১ স্কয়ার)
+              </span>
+              <PlayerPhotoUploader
+                playerId={joinedResult.player.id}
+                currentPhotoUrl={joinedResult.player.photoUrl}
+                playerName={joinedResult.player.name}
+                isMinor={isMinor}
+                teamJoinCode={joinCode}
+                size="lg"
+                onPhotoUploaded={(url) => {
+                  setJoinedResult((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          player: { ...prev.player, photoUrl: url },
+                        }
+                      : null
+                  );
+                }}
+              />
+            </div>
+
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2">
               <Link
                 href={`/squad/${joinCode}`}
@@ -397,9 +428,14 @@ export function PlayerJoinShell({
           /* 7. Case A: 1-Tap Join for Returning Player */
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-5">
             <div className="flex items-center gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
-              <div className="size-12 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 font-extrabold flex items-center justify-center text-lg">
-                {userPlayer.name[0] || "P"}
-              </div>
+              <PlayerPhotoUploader
+                playerId={userPlayer.id}
+                currentPhotoUrl={userPlayer.photoUrl}
+                playerName={userPlayer.name}
+                teamJoinCode={joinCode}
+                canEdit={true}
+                size="sm"
+              />
               <div className="space-y-0.5 min-w-0">
                 <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-wide block">
                   {bn.playerJoin.welcomeReturning(userPlayer.name)}

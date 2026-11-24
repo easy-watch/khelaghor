@@ -169,4 +169,9 @@ export const RATE_LIMIT_PRESETS = {
     limit: 120,
     windowMs: 60 * 1000,
   },
+  /** Player photo presigned upload: 20 uploads per 15 minutes per IP */
+  PLAYER_PHOTO_PRESIGN: {
+    limit: 20,
+    windowMs: 15 * 60 * 1000,
+  },
 } as const;
