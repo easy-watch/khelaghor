@@ -557,8 +557,15 @@ describe("Task P.2: Admin Duplicate-Player Merge Tool", () => {
   });
 
   describe("6. Search & Preview API with Privacy Safeguards", () => {
-    it("finds players by name and area without leaking private fields", async () => {
+    it("finds players associated with organizer's tournaments by name/area without leaking private fields", async () => {
       const playerA = await createTestPlayer("মেহেদী হাসান মিরাজ", "খুলনা");
+      await db.squadMember.create({
+        data: {
+          tournamentId,
+          teamId: team1Id,
+          playerId: playerA.id,
+        },
+      });
 
       const results = await searchPlayersForMerge({
         tournamentId,
@@ -578,6 +585,73 @@ describe("Task P.2: Admin Duplicate-Player Merge Tool", () => {
       expect(itemKeys).not.toContain("captainPhoneHmac");
       expect(itemKeys).not.toContain("joinCode");
       expect(itemKeys).not.toContain("userId");
+    });
+
+    it("blocks name/area enumeration of unassociated players, minors, and non-public profiles, while allowing exact KG-ID lookup for adult public players", async () => {
+      const outsiderPlayer = await createTestPlayer("আউটসাইডার খেলোয়াড় ইউনিক", "রাজশাহী");
+      const minorPlayer = await createTestPlayer("অপ্রাপ্তবয়স্ক খেলোয়াড়", "ঢাকা");
+      await db.player.update({
+        where: { id: minorPlayer.id },
+        data: { isMinor: true, hidePhotoPublicly: true },
+      });
+      await db.squadMember.create({
+        data: {
+          tournamentId,
+          teamId: team1Id,
+          playerId: minorPlayer.id,
+        },
+      });
+
+      const privatePlayer = await createTestPlayer("গোপন খেলোয়াড় প্রাইভেট", "সিলেট");
+      await db.player.update({
+        where: { id: privatePlayer.id },
+        data: { isPublic: false },
+      });
+      await db.squadMember.create({
+        data: {
+          tournamentId,
+          teamId: team2Id,
+          playerId: privatePlayer.id,
+        },
+      });
+
+      // Outsider cannot be found by name
+      const outsiderByName = await searchPlayersForMerge({
+        tournamentId,
+        query: "আউটসাইডার",
+        userId: scorerUserId,
+      });
+      expect(outsiderByName.find((p) => p.id === outsiderPlayer.id)).toBeUndefined();
+
+      // Outsider CAN be found by exact KG-ID
+      const outsiderByKg = await searchPlayersForMerge({
+        tournamentId,
+        query: outsiderPlayer.khelaghorId,
+        userId: scorerUserId,
+      });
+      expect(outsiderByKg.find((p) => p.id === outsiderPlayer.id)).toBeDefined();
+
+      // Minor and private players are excluded even by name or exact KG-ID
+      const minorByName = await searchPlayersForMerge({
+        tournamentId,
+        query: "অপ্রাপ্তবয়স্ক",
+        userId: scorerUserId,
+      });
+      expect(minorByName.find((p) => p.id === minorPlayer.id)).toBeUndefined();
+
+      const minorByKg = await searchPlayersForMerge({
+        tournamentId,
+        query: minorPlayer.khelaghorId,
+        userId: scorerUserId,
+      });
+      expect(minorByKg.find((p) => p.id === minorPlayer.id)).toBeUndefined();
+
+      const privateByKg = await searchPlayersForMerge({
+        tournamentId,
+        query: privatePlayer.khelaghorId,
+        userId: scorerUserId,
+      });
+      expect(privateByKg.find((p) => p.id === privatePlayer.id)).toBeUndefined();
     });
 
     it("gets player merge preview with accurate stats counts", async () => {

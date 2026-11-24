@@ -23,6 +23,7 @@ export class SlidingWindowRateLimiter {
   private requests: Map<string, number[]> = new Map();
   private lastPrunedAt: number = Date.now();
   private readonly pruneIntervalMs: number = 60_000; // Prune inactive keys every minute
+  private readonly maxKeys: number = 10_000;
 
   /**
    * Evaluates a rate limit check for a given identifier within a sliding window.
@@ -30,6 +31,13 @@ export class SlidingWindowRateLimiter {
   check(key: string, config: RateLimitConfig): RateLimitResult {
     const now = Date.now();
     this.maybePrune(now);
+
+    if (!this.requests.has(key) && this.requests.size >= this.maxKeys) {
+      const oldestKey = this.requests.keys().next().value;
+      if (oldestKey !== undefined) {
+        this.requests.delete(oldestKey);
+      }
+    }
 
     const windowStart = now - config.windowMs;
     const timestamps = this.requests.get(key) || [];
@@ -123,11 +131,12 @@ export const rateLimiter = new SlidingWindowRateLimiter();
 export function getClientIp(req: Request): string {
   const forwarded = req.headers.get("x-forwarded-for");
   if (forwarded) {
-    return forwarded.split(",")[0].trim();
+    const first = forwarded.split(",")[0]?.trim();
+    if (first) return first;
   }
-  const realIp = req.headers.get("x-real-ip");
+  const realIp = req.headers.get("x-real-ip")?.trim();
   if (realIp) {
-    return realIp.trim();
+    return realIp;
   }
   return "127.0.0.1";
 }
@@ -139,15 +148,25 @@ export const RATE_LIMIT_PRESETS = {
     limit: 5,
     windowMs: 10 * 60 * 1000,
   },
-  /** Captain squad submit: 10 requests per 15 minutes (generous for edits, stops floods) */
+  /** Captain squad submit: 10 requests per 15 minutes per joinCode+IP (CGNAT/Wi-Fi safe) */
   CAPTAIN_SQUAD_SUBMIT: {
     limit: 10,
     windowMs: 15 * 60 * 1000,
   },
-  /** Public team registration: 3 registrations per hour per IP (blocks spam) */
+  /** Public team registration: 3 registrations per hour per team/phone+IP */
   PUBLIC_REGISTRATION: {
     limit: 3,
     windowMs: 60 * 60 * 1000,
+  },
+  /** Public team registration per-IP+tournament burst cap: 25 per hour (safe for shared ground Wi-Fi) */
+  PUBLIC_REGISTRATION_IP_BURST: {
+    limit: 25,
+    windowMs: 60 * 60 * 1000,
+  },
+  /** Individual player join via team link: 25 requests per 15 minutes per joinCode+IP (safe for 9-11 squad on shared Wi-Fi) */
+  PLAYER_JOIN: {
+    limit: 25,
+    windowMs: 15 * 60 * 1000,
   },
   /** Profile passport lookups: 30 requests per minute */
   PROFILE_LOOKUP: {

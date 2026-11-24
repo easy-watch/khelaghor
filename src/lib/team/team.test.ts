@@ -106,11 +106,15 @@ describe("Task 2.2: Bulk Team Add, Zero-Login Captain Squad Link & Approval Queu
       expect(shortSingle).toBe("TTN");
     });
 
-    it("generates URL-safe joinCode with random suffix", () => {
+    it("generates URL-safe joinCode with strong random suffix and safe Bangla-only handling", () => {
       const code1 = generateJoinCode("মিরপুর টাইটান্স");
       const code2 = generateJoinCode("মিরপুর টাইটান্স");
-      expect(code1).toMatch(/^[\w-]+$/);
+      expect(code1).toMatch(/^[a-z0-9-]+-[a-f0-9]{8}$/);
       expect(code1).not.toBe(code2); // Random suffix ensures distinctness
+
+      const banglaOnly = generateJoinCode("অজানা বাংলা দল");
+      expect(banglaOnly).not.toContain("tournament-");
+      expect(banglaOnly).toMatch(/^[a-z0-9-]+-[a-f0-9]{8}$/);
     });
   });
 
@@ -466,31 +470,42 @@ describe("Task 2.2: Bulk Team Add, Zero-Login Captain Squad Link & Approval Queu
   });
 
   describe("7. Rate Limiting", () => {
-    it("enforces CAPTAIN_SQUAD_SUBMIT rate limit (10 per 15 minutes)", async () => {
+    it("enforces CAPTAIN_SQUAD_SUBMIT rate limit (10 per 15 minutes) per team without blocking other captains on shared Wi-Fi", async () => {
       const testIp = "10.0.0.99";
-      rateLimiter.reset(testIp);
 
-      const team = await db.tournamentTeam.findFirstOrThrow({
+      const team5 = await db.tournamentTeam.findFirstOrThrow({
         where: { tournamentId, registrationOrder: 5 },
       });
+      const team6 = await db.tournamentTeam.findFirstOrThrow({
+        where: { tournamentId, registrationOrder: 6 },
+      });
+
+      const scopedKey5 = `squad-submit:${team5.joinCode}:${testIp}`;
+      const scopedKey6 = `squad-submit:${team6.joinCode}:${testIp}`;
+      rateLimiter.reset(scopedKey5);
+      rateLimiter.reset(scopedKey6);
 
       const payload = {
         players: [{ name: "রেট লিমিট টেস্ট খেলোয়াড়" }],
       };
 
       // 1st request succeeds
-      const firstRes = await submitCaptainSquad(team.joinCode, payload, testIp);
+      const firstRes = await submitCaptainSquad(team5.joinCode, payload, testIp);
       expect(firstRes.success).toBe(true);
 
-      // Saturate remaining 9 slots in the sliding window directly
+      // Saturate remaining 9 slots for team5 on testIp
       for (let i = 0; i < 9; i++) {
-        rateLimiter.check(testIp, { limit: 10, windowMs: 15 * 60 * 1000 });
+        rateLimiter.check(scopedKey5, { limit: 10, windowMs: 15 * 60 * 1000 });
       }
 
-      // 11th request must be blocked by rate limiter
+      // 11th request for team5 on testIp must be blocked by rate limiter
       await expect(
-        submitCaptainSquad(team.joinCode, payload, testIp)
+        submitCaptainSquad(team5.joinCode, payload, testIp)
       ).rejects.toThrow("খুব বেশি অনুরোধ পাঠানো হয়েছে");
+
+      // Another captain (team6) on the exact same shared ground Wi-Fi / CGNAT IP MUST still succeed
+      const team6Res = await submitCaptainSquad(team6.joinCode, payload, testIp);
+      expect(team6Res.success).toBe(true);
     });
   });
 });

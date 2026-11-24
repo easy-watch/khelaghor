@@ -554,4 +554,161 @@ describe("Task 2.4: Quick Result Entry, Inline Match-Day Player Add & Auto-Sugge
       ).rejects.toThrow();
     });
   });
+
+  describe("4. H6: Bangla Digits, Overs, Wickets/Margin & Knockout Tie Guards", () => {
+    it("normalizes Bangla digits (০-৯) across runs, wickets, overs, margins, and player stats", async () => {
+      const res = await saveQuickResult({
+        tournamentId,
+        matchId,
+        userId: organizerUserId,
+        input: {
+          firstBattingTeamId: teamAId,
+          innings1: {
+            battingTeamId: teamAId,
+            bowlingTeamId: teamBId,
+            runs: "৯৫" as unknown as number,
+            wickets: "৪" as unknown as number,
+            overs: "৮.০",
+          },
+          innings2: {
+            battingTeamId: teamBId,
+            bowlingTeamId: teamAId,
+            runs: "৮০" as unknown as number,
+            wickets: "৬" as unknown as number,
+            overs: "৭.৪",
+          },
+          winnerTeamId: teamAId,
+          resultType: "BY_RUNS",
+          marginRuns: "১৫" as unknown as number,
+        },
+      });
+
+      expect(res.innings[0].runs).toBe(95);
+      expect(res.innings[0].wickets).toBe(4);
+      expect(res.innings[0].legalBalls).toBe(48);
+      expect(res.innings[1].runs).toBe(80);
+      expect(res.innings[1].wickets).toBe(6);
+      expect(res.innings[1].legalBalls).toBe(46);
+      expect(res.match.marginRuns).toBe(15);
+    });
+
+    it("rejects invalid overs ball counts like .6 in 6-ball overs", async () => {
+      await expect(
+        saveQuickResult({
+          tournamentId,
+          matchId,
+          userId: organizerUserId,
+          input: {
+            firstBattingTeamId: teamAId,
+            innings1: {
+              battingTeamId: teamAId,
+              bowlingTeamId: teamBId,
+              runs: 80,
+              wickets: 3,
+              overs: "7.6",
+            },
+            innings2: {
+              battingTeamId: teamBId,
+              bowlingTeamId: teamAId,
+              runs: 70,
+              wickets: 5,
+              overs: "8.0",
+            },
+            winnerTeamId: teamAId,
+            resultType: "BY_RUNS",
+            marginRuns: 10,
+          },
+        })
+      ).rejects.toThrow("এক ওভারে সর্বোচ্চ 6 বল হতে পারে");
+    });
+
+    it("enforces lastManStands-aware max wickets and score/margin consistency", async () => {
+      // With default playersPerTeam=9 and lastManStands=true, maxWickets is 9; 10 wickets must fail
+      await expect(
+        saveQuickResult({
+          tournamentId,
+          matchId,
+          userId: organizerUserId,
+          input: {
+            firstBattingTeamId: teamAId,
+            innings1: {
+              battingTeamId: teamAId,
+              bowlingTeamId: teamBId,
+              runs: 80,
+              wickets: 10,
+              overs: "8.0",
+            },
+            innings2: {
+              battingTeamId: teamBId,
+              bowlingTeamId: teamAId,
+              runs: 70,
+              wickets: 5,
+              overs: "8.0",
+            },
+            winnerTeamId: teamAId,
+            resultType: "BY_RUNS",
+            marginRuns: 10,
+          },
+        })
+      ).rejects.toThrow("সর্বোচ্চ উইকেট সংখ্যা");
+
+      // Score/margin mismatch: 80 vs 70 cannot have marginRuns: 5
+      await expect(
+        saveQuickResult({
+          tournamentId,
+          matchId,
+          userId: organizerUserId,
+          input: {
+            firstBattingTeamId: teamAId,
+            innings1: {
+              battingTeamId: teamAId,
+              bowlingTeamId: teamBId,
+              runs: 80,
+              wickets: 4,
+              overs: "8.0",
+            },
+            innings2: {
+              battingTeamId: teamBId,
+              bowlingTeamId: teamAId,
+              runs: 70,
+              wickets: 5,
+              overs: "8.0",
+            },
+            winnerTeamId: teamAId,
+            resultType: "BY_RUNS",
+            marginRuns: 5,
+          },
+        })
+      ).rejects.toThrow("রানের ব্যবধান অবশ্যই 10 হতে হবে");
+    });
+
+    it("blocks saving unresolved knockout TIE results without a tiebreak winner", async () => {
+      await expect(
+        saveQuickResult({
+          tournamentId,
+          matchId,
+          userId: organizerUserId,
+          input: {
+            firstBattingTeamId: teamAId,
+            innings1: {
+              battingTeamId: teamAId,
+              bowlingTeamId: teamBId,
+              runs: 75,
+              wickets: 5,
+              overs: "8.0",
+            },
+            innings2: {
+              battingTeamId: teamBId,
+              bowlingTeamId: teamAId,
+              runs: 75,
+              wickets: 6,
+              overs: "8.0",
+            },
+            winnerTeamId: null,
+            resultType: "TIE",
+          },
+        })
+      ).rejects.toThrow("নকআউট ম্যাচে টাই ফলাফল সংরক্ষণ করতে সুপার ওভার বা টাইব্রেকার বিজয়ী দল নির্বাচন করুন");
+    });
+  });
 });

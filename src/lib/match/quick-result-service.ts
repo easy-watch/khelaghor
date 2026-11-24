@@ -3,7 +3,7 @@ import { checkStaffAuthority } from "@/lib/auth/staff";
 import { bn } from "@/lib/i18n/bn";
 import { generateKhelaghorId, parseKhelaghorId } from "@/lib/security/khelaghor-id";
 import { deleteR2AssetByUrl } from "@/lib/storage/r2";
-import { MatchStatus, MatchResultType, Prisma } from "@prisma/client";
+import { MatchStatus, MatchResultType, TournamentFormat, Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import {
   SaveQuickResultInput,
@@ -11,6 +11,7 @@ import {
   InlinePlayerAddInput,
   InlinePlayerAddSchema,
   oversToBalls,
+  parseAndValidateOvers,
 } from "./quick-result-schema";
 import {
   calculateImpactPoints,
@@ -561,6 +562,7 @@ export async function saveQuickResult({
     select: {
       id: true,
       slug: true,
+      format: true,
       rulesJson: true,
       rulesSchemaVersion: true,
       deletedAt: true,
@@ -608,14 +610,201 @@ export async function saveQuickResult({
     );
   }
 
-  const rules = tournament.rulesJson as {
+  const rules = ((match.rulesSnapshotJson ?? tournament.rulesJson) || {}) as {
     ballsPerOver?: number;
     oversPerInnings?: number;
     playersPerTeam?: number;
+    lastManStands?: boolean;
   };
   const ballsPerOver = rules?.ballsPerOver ?? 6;
   const defaultOvers = rules?.oversPerInnings ?? 8;
   const maxSquadCap = rules?.playersPerTeam ?? 9;
+  const lastManStands = rules?.lastManStands ?? true;
+  const maxWickets = lastManStands ? maxSquadCap : Math.max(1, maxSquadCap - 1);
+
+  // H6: Validate overs against ballsPerOver (rejecting invalid ball counts like .6 in 6-ball overs)
+  const inn1OversCheck = parseAndValidateOvers(data.innings1.overs, ballsPerOver);
+  if (!inn1OversCheck.valid) {
+    throw new QuickResultServiceError(
+      inn1OversCheck.error || "১ম ইনিংসের ওভার সঠিক নয়",
+      400,
+      "INVALID_OVERS"
+    );
+  }
+  const inn1AllottedCheck = parseAndValidateOvers(data.innings1.allottedOvers, ballsPerOver);
+  if (data.innings1.allottedOvers !== undefined && !inn1AllottedCheck.valid) {
+    throw new QuickResultServiceError(
+      inn1AllottedCheck.error || "১ম ইনিংসের নির্ধারিত ওভার সঠিক নয়",
+      400,
+      "INVALID_OVERS"
+    );
+  }
+  const inn2OversCheck = parseAndValidateOvers(data.innings2.overs, ballsPerOver);
+  if (!inn2OversCheck.valid) {
+    throw new QuickResultServiceError(
+      inn2OversCheck.error || "২য় ইনিংসের ওভার সঠিক নয়",
+      400,
+      "INVALID_OVERS"
+    );
+  }
+  const inn2AllottedCheck = parseAndValidateOvers(data.innings2.allottedOvers, ballsPerOver);
+  if (data.innings2.allottedOvers !== undefined && !inn2AllottedCheck.valid) {
+    throw new QuickResultServiceError(
+      inn2AllottedCheck.error || "২য় ইনিংসের নির্ধারিত ওভার সঠিক নয়",
+      400,
+      "INVALID_OVERS"
+    );
+  }
+
+  for (const stat of data.playerStats) {
+    if (stat.oversBowled !== undefined) {
+      const bowlCheck = parseAndValidateOvers(stat.oversBowled, ballsPerOver);
+      if (!bowlCheck.valid) {
+        throw new QuickResultServiceError(
+          bowlCheck.error || "বোলারের ওভার সংখ্যা সঠিক নয়",
+          400,
+          "INVALID_OVERS"
+        );
+      }
+    }
+  }
+
+  const inn1ComputedLegalBalls = data.innings1.legalBalls ?? inn1OversCheck.balls;
+  const inn1ComputedAllottedBalls =
+    data.innings1.allottedBalls ??
+    (data.innings1.allottedOvers !== undefined
+      ? inn1AllottedCheck.balls
+      : defaultOvers * ballsPerOver);
+  if (inn1ComputedAllottedBalls > 0 && inn1ComputedLegalBalls > inn1ComputedAllottedBalls) {
+    throw new QuickResultServiceError(
+      "১ম ইনিংসের খেলা ওভার নির্ধারিত ওভারের চেয়ে বেশি হতে পারে না",
+      400,
+      "INVALID_OVERS"
+    );
+  }
+
+  const inn2ComputedLegalBalls = data.innings2.legalBalls ?? inn2OversCheck.balls;
+  const inn2ComputedAllottedBalls =
+    data.innings2.allottedBalls ??
+    (data.innings2.allottedOvers !== undefined
+      ? inn2AllottedCheck.balls
+      : defaultOvers * ballsPerOver);
+  if (inn2ComputedAllottedBalls > 0 && inn2ComputedLegalBalls > inn2ComputedAllottedBalls) {
+    throw new QuickResultServiceError(
+      "২য় ইনিংসের খেলা ওভার নির্ধারিত ওভারের চেয়ে বেশি হতে পারে না",
+      400,
+      "INVALID_OVERS"
+    );
+  }
+
+  // H6: Validate all-out wickets (lastManStands-aware)
+  if (data.innings1.wickets > maxWickets || data.innings2.wickets > maxWickets) {
+    throw new QuickResultServiceError(
+      `সর্বোচ্চ উইকেট সংখ্যা ${maxWickets}-এর বেশি হতে পারে না`,
+      400,
+      "INVALID_WICKETS"
+    );
+  }
+
+  // H6: Validate resultType / score / margin consistency and knockout TIE guard
+  const isKnockoutStage =
+    tournament.format === TournamentFormat.KNOCKOUT ||
+    (tournament.format === TournamentFormat.GROUP_KNOCKOUT &&
+      (match.roundNumber > 1 || Boolean(match.nextMatchId)));
+
+  if (data.resultType === "BY_RUNS") {
+    if (data.innings1.runs <= data.innings2.runs) {
+      throw new QuickResultServiceError(
+        "রানে জয়ের জন্য ১ম ইনিংসের রান ২য় ইনিংসের চেয়ে বেশি হতে হবে",
+        400,
+        "INVALID_SCORE_MARGIN"
+      );
+    }
+    if (data.winnerTeamId !== data.innings1.battingTeamId) {
+      throw new QuickResultServiceError(
+        "রানে জয়ের ক্ষেত্রে ১ম ব্যাটিং দলকেই বিজয়ী হতে হবে",
+        400,
+        "INVALID_WINNER"
+      );
+    }
+    const expectedMargin = data.innings1.runs - data.innings2.runs;
+    if (
+      data.marginRuns !== undefined &&
+      data.marginRuns !== null &&
+      (data.marginRuns <= 0 || data.marginRuns !== expectedMargin)
+    ) {
+      throw new QuickResultServiceError(
+        `রানের ব্যবধান অবশ্যই ${expectedMargin} হতে হবে`,
+        400,
+        "INVALID_SCORE_MARGIN"
+      );
+    }
+  } else if (data.resultType === "BY_WICKETS") {
+    if (data.innings2.runs <= data.innings1.runs) {
+      throw new QuickResultServiceError(
+        "উইকেটে জয়ের জন্য ২য় ইনিংসের রান ১ম ইনিংসের চেয়ে বেশি হতে হবে",
+        400,
+        "INVALID_SCORE_MARGIN"
+      );
+    }
+    if (data.winnerTeamId !== data.innings2.battingTeamId) {
+      throw new QuickResultServiceError(
+        "উইকেটে জয়ের ক্ষেত্রে ২য় ব্যাটিং দলকেই বিজয়ী হতে হবে",
+        400,
+        "INVALID_WINNER"
+      );
+    }
+    if (data.innings2.wickets >= maxWickets) {
+      throw new QuickResultServiceError(
+        "অল-আউট হয়ে গেলে উইকেটে জয় সম্ভব নয়",
+        400,
+        "INVALID_SCORE_MARGIN"
+      );
+    }
+    const remainingWickets = maxWickets - data.innings2.wickets;
+    if (
+      data.marginWickets !== undefined &&
+      data.marginWickets !== null &&
+      (data.marginWickets <= 0 || data.marginWickets > remainingWickets)
+    ) {
+      throw new QuickResultServiceError(
+        `উইকেটের ব্যবধান ১ থেকে ${remainingWickets}-এর মধ্যে হতে হবে`,
+        400,
+        "INVALID_SCORE_MARGIN"
+      );
+    }
+  } else if (data.resultType === "TIE") {
+    if (data.innings1.runs !== data.innings2.runs) {
+      throw new QuickResultServiceError(
+        "ম্যাচ টাই হলে উভয় ইনিংসের রান সমান হতে হবে",
+        400,
+        "INVALID_SCORE_MARGIN"
+      );
+    }
+    if (isKnockoutStage && !data.winnerTeamId) {
+      throw new QuickResultServiceError(
+        "নকআউট ম্যাচে টাই ফলাফল সংরক্ষণ করতে সুপার ওভার বা টাইব্রেকার বিজয়ী দল নির্বাচন করুন",
+        400,
+        "KNOCKOUT_TIE_REQUIRES_WINNER"
+      );
+    }
+  } else if (data.resultType === "SUPER_OVER") {
+    if (!data.winnerTeamId) {
+      throw new QuickResultServiceError(
+        "সুপার ওভারের জন্য অবশ্যই বিজয়ী দল নির্বাচন করতে হবে",
+        400,
+        "SUPER_OVER_REQUIRES_WINNER"
+      );
+    }
+  } else if (data.resultType === "WALKOVER") {
+    if (!data.winnerTeamId) {
+      throw new QuickResultServiceError(
+        "ওয়াকওভারের জন্য অবশ্যই বিজয়ী দল নির্বাচন করতে হবে",
+        400,
+        "WALKOVER_REQUIRES_WINNER"
+      );
+    }
+  }
 
   const transactionResult = await db.$transaction(async (tx) => {
     // 1. Process any inline players provided in the save payload

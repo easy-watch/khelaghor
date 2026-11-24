@@ -4,7 +4,7 @@ import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { bn } from "@/lib/i18n/bn";
-import { toBengaliDigits, formatWinMargin, WinType } from "@/lib/format/bangla";
+import { toBengaliDigits, fromBengaliDigits, formatWinMargin, WinType } from "@/lib/format/bangla";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -21,7 +21,11 @@ import {
   Printer,
 } from "lucide-react";
 import { autoSuggestMoM, MoMSuggestion } from "@/lib/cricket/mom-suggest";
-import { MatchResultTypeValue, ballsToOvers } from "@/lib/match/quick-result-schema";
+import {
+  MatchResultTypeValue,
+  ballsToOvers,
+  parseAndValidateOvers,
+} from "@/lib/match/quick-result-schema";
 import { MatchCardButton } from "@/components/cards/match-card-button";
 
 export interface SquadPlayer {
@@ -125,9 +129,14 @@ export function QuickResultForm({
   const teamAId = match.teamAId || teamA.id;
   const teamBId = match.teamBId || teamB.id;
 
-  const rulesObj = rules as { oversPerInnings?: number; playersPerTeam?: number } | null | undefined;
+  const rulesObj = rules as {
+    oversPerInnings?: number;
+    playersPerTeam?: number;
+    ballsPerOver?: number;
+  } | null | undefined;
   const defaultOvers = rulesObj?.oversPerInnings ?? 8;
   const maxSquadCap = rulesObj?.playersPerTeam ?? 9;
+  const ballsPerOver = rulesObj?.ballsPerOver ?? 6;
 
   // Local squad state for both teams (updated when inline players are added)
   const [squadA, setSquadA] = useState<SquadMemberItem[]>(teamA.squad || []);
@@ -445,43 +454,67 @@ export function QuickResultForm({
     setIsSubmitting(true);
 
     try {
+      const normNum = (v: unknown, fallback = 0) => {
+        const parsed = Number(fromBengaliDigits(String(v ?? "")).trim());
+        return Number.isFinite(parsed) ? parsed : fallback;
+      };
+      const normOversStr = (v: unknown, fallback: number | string) => {
+        const s = fromBengaliDigits(String(v ?? "")).trim();
+        return s || String(fallback);
+      };
+
+      const inn1OversNorm = normOversStr(inn1Overs, defaultOvers);
+      const inn2OversNorm = normOversStr(inn2Overs, defaultOvers);
+      const inn1OversCheck = parseAndValidateOvers(inn1OversNorm, ballsPerOver);
+      if (!inn1OversCheck.valid) {
+        setSubmitError(inn1OversCheck.error || "১ম ইনিংসের ওভার সঠিক নয়");
+        setIsSubmitting(false);
+        return;
+      }
+      const inn2OversCheck = parseAndValidateOvers(inn2OversNorm, ballsPerOver);
+      if (!inn2OversCheck.valid) {
+        setSubmitError(inn2OversCheck.error || "২য় ইনিংসের ওভার সঠিক নয়");
+        setIsSubmitting(false);
+        return;
+      }
+
       const payload = {
         firstBattingTeamId,
         innings1: {
           battingTeamId: firstBattingTeamId,
           bowlingTeamId: secondBattingTeamId,
-          runs: Number(inn1Runs) || 0,
-          wickets: Number(inn1Wickets) || 0,
-          overs: Number(inn1Overs) || defaultOvers,
-          allottedOvers: inn1AllottedOvers ? Number(inn1AllottedOvers) : undefined,
+          runs: normNum(inn1Runs, 0),
+          wickets: normNum(inn1Wickets, 0),
+          overs: inn1OversNorm,
+          allottedOvers: inn1AllottedOvers ? normOversStr(inn1AllottedOvers, defaultOvers) : undefined,
         },
         innings2: {
           battingTeamId: secondBattingTeamId,
           bowlingTeamId: firstBattingTeamId,
-          runs: Number(inn2Runs) || 0,
-          wickets: Number(inn2Wickets) || 0,
-          overs: Number(inn2Overs) || defaultOvers,
-          allottedOvers: inn2AllottedOvers ? Number(inn2AllottedOvers) : undefined,
+          runs: normNum(inn2Runs, 0),
+          wickets: normNum(inn2Wickets, 0),
+          overs: inn2OversNorm,
+          allottedOvers: inn2AllottedOvers ? normOversStr(inn2AllottedOvers, defaultOvers) : undefined,
         },
         winnerTeamId: winnerTeamId || null,
         resultType,
-        marginRuns: resultType === "BY_RUNS" ? Number(marginRuns) || 0 : null,
-        marginWickets: resultType === "BY_WICKETS" ? Number(marginWickets) || 0 : null,
+        marginRuns: resultType === "BY_RUNS" ? normNum(marginRuns, 0) : null,
+        marginWickets: resultType === "BY_WICKETS" ? normNum(marginWickets, 0) : null,
         momPlayerId: selectedMomId || (suggestedMoMs.length > 0 ? suggestedMoMs[0].playerId : null),
         playerStats: performers.map((p) => ({
           playerId: p.playerId,
           teamId: p.teamId,
-          runs: Number(p.runs) || 0,
-          ballsFaced: Number(p.ballsFaced) || 0,
-          fours: Number(p.fours) || 0,
-          sixes: Number(p.sixes) || 0,
+          runs: normNum(p.runs, 0),
+          ballsFaced: normNum(p.ballsFaced, 0),
+          fours: normNum(p.fours, 0),
+          sixes: normNum(p.sixes, 0),
           isOut: Boolean(p.isOut),
-          oversBowled: Number(p.oversBowled) || 0,
-          runsConceded: Number(p.runsConceded) || 0,
-          wickets: Number(p.wickets) || 0,
-          catches: Number(p.catches) || 0,
-          runOuts: Number(p.runOuts) || 0,
-          stumpings: Number(p.stumpings) || 0,
+          oversBowled: normOversStr(p.oversBowled, 0),
+          runsConceded: normNum(p.runsConceded, 0),
+          wickets: normNum(p.wickets, 0),
+          catches: normNum(p.catches, 0),
+          runOuts: normNum(p.runOuts, 0),
+          stumpings: normNum(p.stumpings, 0),
         })),
       };
 

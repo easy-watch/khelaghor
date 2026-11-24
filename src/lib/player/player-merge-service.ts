@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { checkStaffAuthority } from "@/lib/auth/staff";
 import { bn } from "@/lib/i18n/bn";
 import { MergePlayersInputSchema } from "./player-merge-schema";
+import { parseKhelaghorId } from "@/lib/security/khelaghor-id";
 
 export class PlayerMergeServiceError extends Error {
   readonly status: 400 | 401 | 403 | 404;
@@ -90,19 +91,42 @@ export async function searchPlayersForMerge({
   }
 
   const trimmed = query.trim();
-  if (!trimmed) {
+  if (!trimmed || !userId) {
     return [];
   }
+
+  const parsedKgId = parseKhelaghorId(trimmed);
 
   const players = await db.player.findMany({
     where: {
       deletedAt: null,
       mergedIntoPlayerId: null,
-      OR: [
-        { name: { contains: trimmed, mode: "insensitive" } },
-        { khelaghorId: { contains: trimmed, mode: "insensitive" } },
-        { area: { contains: trimmed, mode: "insensitive" } },
-      ],
+      isMinor: false,
+      isPublic: true,
+      ...(parsedKgId
+        ? {
+            khelaghorId: trimmed.toUpperCase(),
+          }
+        : {
+            squadMemberships: {
+              some: {
+                isActive: true,
+                tournament: {
+                  deletedAt: null,
+                  staff: {
+                    some: {
+                      userId,
+                      isActive: true,
+                    },
+                  },
+                },
+              },
+            },
+            OR: [
+              { name: { contains: trimmed, mode: "insensitive" } },
+              { area: { contains: trimmed, mode: "insensitive" } },
+            ],
+          }),
     },
     take: 20,
     select: {
@@ -115,7 +139,15 @@ export async function searchPlayersForMerge({
       squadMemberships: {
         where: {
           isActive: true,
-          tournament: { deletedAt: null },
+          tournament: {
+            deletedAt: null,
+            staff: {
+              some: {
+                userId,
+                isActive: true,
+              },
+            },
+          },
           team: { deletedAt: null },
         },
         select: {
@@ -222,6 +254,8 @@ export async function getPlayerMergePreview({
       id: playerId,
       deletedAt: null,
       mergedIntoPlayerId: null,
+      isMinor: false,
+      isPublic: true,
     },
     select: {
       id: true,
@@ -233,7 +267,19 @@ export async function getPlayerMergePreview({
       squadMemberships: {
         where: {
           isActive: true,
-          tournament: { deletedAt: null },
+          tournament: {
+            deletedAt: null,
+            ...(userId
+              ? {
+                  staff: {
+                    some: {
+                      userId,
+                      isActive: true,
+                    },
+                  },
+                }
+              : {}),
+          },
           team: { deletedAt: null },
         },
         select: {

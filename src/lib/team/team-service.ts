@@ -131,11 +131,24 @@ export function generateTeamShortName(teamName: string, index?: number): string 
 
 /**
  * Generates a URL-safe random-suffix joinCode for Captain Squad Links.
- * Example: "mirpur-titans-7k2m"
+ * Safely handles Bangla-only team names (never falling back to "tournament-2026-...").
+ * Example: "mirpur-titans-7k2m9f1a" or "bns-7k2m9f1a" or "team-7k2m9f1a"
  */
 export function generateJoinCode(teamName: string): string {
-  const baseSlug = slugifyTitle(teamName).slice(0, 20) || "team";
-  const randomSuffix = crypto.randomBytes(2).toString("hex");
+  const rawSlug = slugifyTitle(teamName);
+  let baseSlug =
+    rawSlug && !rawSlug.startsWith("tournament-")
+      ? rawSlug.slice(0, 20).replace(/-+$/g, "")
+      : "";
+
+  if (!baseSlug) {
+    const shortAscii = generateTeamShortName(teamName)
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
+    baseSlug = shortAscii.length >= 2 ? shortAscii : "team";
+  }
+
+  const randomSuffix = crypto.randomBytes(4).toString("hex");
   return `${baseSlug}-${randomSuffix}`;
 }
 
@@ -204,31 +217,54 @@ export async function bulkAddTeams(
     where: { tournamentId },
     _max: { registrationOrder: true },
   });
-  let nextOrder = (maxOrderResult._max.registrationOrder ?? 0) + 1;
+  const startingOrder = (maxOrderResult._max.registrationOrder ?? 0) + 1;
 
-  // 5. Build items for batch insertion
-  const teamsToCreate = teamNames.map((name) => {
-    const regOrder = nextOrder++;
-    const shortName = generateTeamShortName(name, regOrder);
-    const joinCode = generateJoinCode(name);
-    return {
-      tournamentId,
-      name,
-      shortName,
-      joinCode,
-      registrationOrder: regOrder,
-      approvalStatus: TeamApprovalStatus.APPROVED,
-      registrationOpen: true,
-      squadLocked: false,
-    };
-  });
-
-  // 6. Fast batch insert via createMany in transaction
-  await db.$transaction(async (tx) => {
-    await tx.tournamentTeam.createMany({
-      data: teamsToCreate,
+  const buildBatch = () => {
+    let nextOrder = startingOrder;
+    const usedJoinCodes = new Set<string>();
+    return teamNames.map((name) => {
+      const regOrder = nextOrder++;
+      const shortName = generateTeamShortName(name, regOrder);
+      let joinCode = generateJoinCode(name);
+      while (usedJoinCodes.has(joinCode)) {
+        joinCode = generateJoinCode(name);
+      }
+      usedJoinCodes.add(joinCode);
+      return {
+        tournamentId,
+        name,
+        shortName,
+        joinCode,
+        registrationOrder: regOrder,
+        approvalStatus: TeamApprovalStatus.APPROVED,
+        registrationOpen: true,
+        squadLocked: false,
+      };
     });
-  });
+  };
+
+  // 5. Fast batch insert via createMany with joinCode collision retry
+  let teamsToCreate = buildBatch();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      await db.$transaction(async (tx) => {
+        await tx.tournamentTeam.createMany({
+          data: teamsToCreate,
+        });
+      });
+      break;
+    } catch (err: unknown) {
+      const isJoinCodeCollision =
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === "P2002" &&
+        String(err.meta?.target || "").includes("joinCode");
+      if (isJoinCodeCollision && attempt < 4) {
+        teamsToCreate = buildBatch();
+        continue;
+      }
+      throw err;
+    }
+  }
 
   // Return the newly created teams
   const createdTeams = await db.tournamentTeam.findMany({
@@ -348,8 +384,11 @@ export async function submitCaptainSquad(
   rawInput: unknown,
   clientIp: string
 ) {
-  // 1. Rate-limit check
-  const rl = rateLimiter.check(clientIp, RATE_LIMIT_PRESETS.CAPTAIN_SQUAD_SUBMIT);
+  // 1. Rate-limit check (scoped by joinCode + IP so captains on shared ground Wi-Fi/CGNAT don't lock each other out)
+  const rl = rateLimiter.check(
+    `squad-submit:${joinCode}:${clientIp}`,
+    RATE_LIMIT_PRESETS.CAPTAIN_SQUAD_SUBMIT
+  );
   if (!rl.success) {
     throw new TeamServiceError(
       bn.rateLimit.tooManyRequests,
@@ -598,17 +637,7 @@ export async function registerPublicTeam(
   rawInput: unknown,
   clientIp: string
 ) {
-  // 1. Rate-limit check
-  const rl = rateLimiter.check(clientIp, RATE_LIMIT_PRESETS.PUBLIC_REGISTRATION);
-  if (!rl.success) {
-    throw new TeamServiceError(
-      bn.rateLimit.tooManyRequests,
-      429,
-      "RATE_LIMITED"
-    );
-  }
-
-  // 2. Validate input
+  // 1. Validate input first so we can scope rate limiting without falsely blocking shared ground Wi-Fi/CGNAT
   const parsed = PublicTeamRegisterSchema.safeParse(rawInput);
   if (!parsed.success) {
     const firstIssue = parsed.error.issues[0];
@@ -620,6 +649,39 @@ export async function registerPublicTeam(
   }
 
   const { teamName, captainName, captainPhone, players } = parsed.data;
+
+  // 2. CGNAT-safe rate-limit checks:
+  // (a) Per-IP+tournament burst cap (allows multiple teams on shared ground Wi-Fi)
+  const ipBurstRl = rateLimiter.check(
+    `public-reg-ip:${tournamentSlug}:${clientIp}`,
+    RATE_LIMIT_PRESETS.PUBLIC_REGISTRATION_IP_BURST
+  );
+  if (!ipBurstRl.success) {
+    throw new TeamServiceError(
+      bn.rateLimit.tooManyRequests,
+      429,
+      "RATE_LIMITED"
+    );
+  }
+
+  // (b) Strict per-phone/team+IP limit (3 per hour) to stop spam retries
+  const normalizedPhone = normalizePhone(captainPhone);
+  const phoneSecret =
+    process.env.PHONE_HMAC_SECRET ||
+    "59e94d704ba247b0464ac5f8ecc9c35035cc38432b55ca9b1c4ae1c9adf9ca18";
+  const captainPhoneHmac = hashPhoneHmac(normalizedPhone, phoneSecret);
+
+  const rl = rateLimiter.check(
+    `public-reg:${tournamentSlug}:${clientIp}:${captainPhoneHmac}`,
+    RATE_LIMIT_PRESETS.PUBLIC_REGISTRATION
+  );
+  if (!rl.success) {
+    throw new TeamServiceError(
+      bn.rateLimit.tooManyRequests,
+      429,
+      "RATE_LIMITED"
+    );
+  }
 
   // 3. Find tournament & check public registration open
   const tournament = await db.tournament.findUnique({
@@ -648,70 +710,107 @@ export async function registerPublicTeam(
     );
   }
 
-  // 4. Normalize and hash phone
-  const normalizedPhone = normalizePhone(captainPhone);
-  const phoneSecret =
-    process.env.PHONE_HMAC_SECRET ||
-    "59e94d704ba247b0464ac5f8ecc9c35035cc38432b55ca9b1c4ae1c9adf9ca18";
-  const captainPhoneHmac = hashPhoneHmac(normalizedPhone, phoneSecret);
-
-  // 5. Generate identifiers
+  // 4. Generate identifiers
   const shortName = generateTeamShortName(teamName);
-  const joinCode = generateJoinCode(teamName);
 
-  // 6. Transactionally create team with PENDING status and unapproved squad members
+  // 5. Transactionally create team with PENDING status and unapproved squad members
   try {
-    const createdTeam = await db.$transaction(async (tx) => {
-      const team = await tx.tournamentTeam.create({
-        data: {
-          tournamentId: tournament.id,
-          name: teamName,
-          shortName,
-          joinCode,
-          captainName,
-          captainPhoneHmac,
-          approvalStatus: TeamApprovalStatus.PENDING,
-          registrationOrder: null, // Assigned upon approval
-          registrationOpen: true,
-          squadLocked: false,
-        },
-      });
+    let createdTeam = null;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const joinCode = generateJoinCode(teamName);
+      try {
+        createdTeam = await db.$transaction(async (tx) => {
+          const team = await tx.tournamentTeam.create({
+            data: {
+              tournamentId: tournament.id,
+              name: teamName,
+              shortName,
+              joinCode,
+              captainName,
+              captainPhoneHmac,
+              approvalStatus: TeamApprovalStatus.PENDING,
+              registrationOrder: null, // Assigned upon approval
+              registrationOpen: true,
+              squadLocked: false,
+            },
+          });
 
-      // Create shadow players and unapproved squad members
-      for (let i = 0; i < players.length; i++) {
-        const p = players[i];
-        const tempId = `TEMP-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`;
-        const shadow = await tx.player.create({
-          data: {
-            name: p.name,
-            area: p.area || null,
-            playingRole: p.playingRole,
-            khelaghorId: tempId,
-            isClaimed: false,
-            isPublic: true,
-          },
-        });
+          // Create shadow players and unapproved squad members
+          for (let i = 0; i < players.length; i++) {
+            const p = players[i] as (typeof players)[number] & { isMinor?: boolean };
+            const isMinor = Boolean(p.isMinor);
+            const tempId = `TEMP-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`;
+            const shadow = await tx.player.create({
+              data: {
+                name: p.name,
+                area: p.area || null,
+                playingRole: p.playingRole,
+                isMinor,
+                hidePhotoPublicly: isMinor ? true : false,
+                khelaghorId: tempId,
+                isClaimed: false,
+                isPublic: true,
+              },
+            });
 
-        const finalKhelaghorId = generateKhelaghorId(shadow.seqNo);
-        await tx.player.update({
-          where: { id: shadow.id },
-          data: { khelaghorId: finalKhelaghorId },
-        });
+            let seq = shadow.seqNo;
+            let finalKhelaghorId = generateKhelaghorId(seq);
+            let khelaghorAttempts = 0;
+            while (khelaghorAttempts < 50) {
+              const collision = await tx.player.findUnique({
+                where: { khelaghorId: finalKhelaghorId },
+                select: { id: true },
+              });
+              if (!collision || collision.id === shadow.id) {
+                break;
+              }
+              const nextSeqRes = await tx.$queryRaw<Array<{ nextval: bigint }>>`
+                SELECT nextval('"Player_seqNo_seq"')
+              `;
+              seq = Number(nextSeqRes[0].nextval);
+              finalKhelaghorId = generateKhelaghorId(seq);
+              khelaghorAttempts++;
+            }
 
-        await tx.squadMember.create({
-          data: {
-            tournamentId: tournament.id,
-            teamId: team.id,
-            playerId: shadow.id,
-            isCaptain: i === 0,
-            joinedVia: "PUBLIC_REGISTRATION",
-            isApproved: false, // Hidden until organizer approves team
-          },
+            await tx.player.update({
+              where: { id: shadow.id },
+              data: { khelaghorId: finalKhelaghorId },
+            });
+
+            await tx.squadMember.create({
+              data: {
+                tournamentId: tournament.id,
+                teamId: team.id,
+                playerId: shadow.id,
+                isCaptain: i === 0,
+                joinedVia: "PUBLIC_REGISTRATION",
+                isApproved: false, // Hidden until organizer approves team
+              },
+            });
+          }
+
+          return team;
         });
+        break;
+      } catch (innerErr: unknown) {
+        const isJoinCodeCollision =
+          innerErr instanceof Prisma.PrismaClientKnownRequestError &&
+          innerErr.code === "P2002" &&
+          String(innerErr.meta?.target || "").includes("joinCode");
+        if (isJoinCodeCollision && attempt < 4) {
+          continue;
+        }
+        throw innerErr;
       }
+    }
 
-      return team;
-    });
+    if (!createdTeam) {
+      throw new TeamServiceError(
+        "টিম নিবন্ধন সম্পন্ন করা যায়নি, আবার চেষ্টা করুন",
+        400,
+        "REGISTRATION_FAILED"
+      );
+    }
 
     return {
       success: true,
@@ -724,11 +823,14 @@ export async function registerPublicTeam(
       err instanceof Prisma.PrismaClientKnownRequestError &&
       err.code === "P2002"
     ) {
-      throw new TeamServiceError(
-        bn.squad.duplicatePlayerInTournament,
-        400,
-        "DUPLICATE_PLAYER_IN_TOURNAMENT"
-      );
+      const target = String(err.meta?.target || "");
+      if (target.includes("tournamentId") && target.includes("playerId")) {
+        throw new TeamServiceError(
+          bn.squad.duplicatePlayerInTournament,
+          400,
+          "DUPLICATE_PLAYER_IN_TOURNAMENT"
+        );
+      }
     }
     throw err;
   }
@@ -1069,10 +1171,10 @@ export async function joinTeamAsPlayer({
   userId?: string | null;
   clientIp: string;
 }) {
-  // 1. Sliding-window rate limit check
+  // 1. Sliding-window rate limit check (scoped by joinCode + IP so a full squad on shared Wi-Fi can join)
   const rl = rateLimiter.check(
-    `player-join:${clientIp}`,
-    RATE_LIMIT_PRESETS.PUBLIC_REGISTRATION
+    `player-join:${joinCode}:${clientIp}`,
+    RATE_LIMIT_PRESETS.PLAYER_JOIN
   );
   if (!rl.success) {
     throw new TeamServiceError(

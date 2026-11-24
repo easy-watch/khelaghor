@@ -24,6 +24,15 @@ export function toBengaliDigits(input: number | string | null | undefined): stri
 }
 
 /**
+ * Normalizes Bengali digits (০-৯) to ASCII digits (0-9).
+ * Preserves punctuation, decimals, and non-digit characters.
+ */
+export function fromBengaliDigits(input: number | string | null | undefined): string {
+  if (input === null || input === undefined) return "";
+  return String(input).replace(/[০-৯]/g, (digit) => String(BENGALI_DIGITS.indexOf(digit)));
+}
+
+/**
  * Converts a Date object or timestamp to a Bengali formatted date string in Asia/Dhaka timezone.
  *
  * @example
