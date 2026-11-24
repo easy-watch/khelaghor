@@ -21,7 +21,9 @@ import {
   ChevronUp,
   AlertCircle,
   ExternalLink,
+  GitMerge,
 } from "lucide-react";
+import { PlayerMergeModal } from "@/components/player/player-merge-modal";
 
 interface PlayerInfo {
   id: string;
@@ -80,6 +82,8 @@ export function TeamsDashboard({
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [actionInProgress, setActionInProgress] = useState<string | null>(null);
+  const [showMergeModal, setShowMergeModal] = useState(false);
+  const [mergePreselectedId, setMergePreselectedId] = useState<string | null>(null);
 
   // Group teams by status
   const approvedTeams = teams
@@ -227,13 +231,28 @@ export function TeamsDashboard({
           </p>
         </div>
 
-        <Button
-          onClick={() => setShowBulkModal(true)}
-          className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 text-xs font-semibold cursor-pointer"
-        >
-          <PlusCircle className="size-4" />
-          {bn.teams.bulkAddTitle}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setMergePreselectedId(null);
+              setShowMergeModal(true);
+            }}
+            className="border-emerald-300 text-emerald-800 hover:bg-emerald-50 gap-1.5 text-xs font-semibold cursor-pointer"
+          >
+            <GitMerge className="size-4 text-emerald-700" />
+            <span>{bn.playerMerge.modalTitle}</span>
+          </Button>
+
+          <Button
+            onClick={() => setShowBulkModal(true)}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 text-xs font-semibold cursor-pointer"
+          >
+            <PlusCircle className="size-4" />
+            {bn.teams.bulkAddTitle}
+          </Button>
+        </div>
       </div>
 
       {/* Tabs */}
@@ -529,11 +548,25 @@ export function TeamsDashboard({
                                 </div>
                               </div>
 
-                              <span className="font-mono text-[10px] text-slate-400">
-                                {member.player.khelaghorId.startsWith("TEMP-")
-                                  ? ""
-                                  : member.player.khelaghorId}
-                              </span>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <span className="font-mono text-[10px] text-slate-400">
+                                  {member.player.khelaghorId.startsWith("TEMP-")
+                                    ? ""
+                                    : member.player.khelaghorId}
+                                </span>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    setMergePreselectedId(member.player.id);
+                                    setShowMergeModal(true);
+                                  }}
+                                  className="h-5 px-1 text-[10px] text-muted-foreground hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                                  title={bn.playerMerge.quickMergeBtn}
+                                >
+                                  <GitMerge className="size-2.5" />
+                                </Button>
+                              </div>
                             </div>
                           ))}
                         </div>
@@ -599,6 +632,18 @@ export function TeamsDashboard({
           </div>
         </div>
       )}
+
+      {/* Player Merge Modal */}
+      <PlayerMergeModal
+        tournamentId={tournamentId}
+        isOpen={showMergeModal}
+        onClose={() => {
+          setShowMergeModal(false);
+          setMergePreselectedId(null);
+        }}
+        onSuccess={refreshTeams}
+        preSelectedPrimaryPlayerId={mergePreselectedId}
+      />
     </div>
   );
 }
