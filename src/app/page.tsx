@@ -231,9 +231,24 @@ export default function HomePage() {
           </div>
         </footer>
 
-        <div className="text-center text-xs text-muted-foreground">
-          {bn.app.copyright}
-        </div>
+        <footer className="text-center text-xs text-muted-foreground space-y-2 pt-2 pb-4">
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <Link
+              href="/privacy"
+              className="hover:text-foreground hover:underline transition-colors"
+            >
+              গোপনীয়তা নীতি (Privacy)
+            </Link>
+            <span className="text-muted-foreground/60">•</span>
+            <Link
+              href="/terms"
+              className="hover:text-foreground hover:underline transition-colors"
+            >
+              ব্যবহারের শর্তাবলী (Terms)
+            </Link>
+          </div>
+          <div>{bn.app.copyright}</div>
+        </footer>
       </div>
     </main>
   );

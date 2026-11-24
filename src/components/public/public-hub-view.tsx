@@ -289,6 +289,22 @@ export function PublicHubView({ data }: PublicHubViewProps) {
           className="w-full sm:w-auto"
         />
       </div>
+
+      <div className="text-center text-[11px] text-muted-foreground pt-1 pb-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+        <Link
+          href="/privacy"
+          className="hover:text-foreground hover:underline transition-colors"
+        >
+          গোপনীয়তা নীতি (Privacy)
+        </Link>
+        <span className="text-muted-foreground/60">•</span>
+        <Link
+          href="/terms"
+          className="hover:text-foreground hover:underline transition-colors"
+        >
+          শর্তাবলী (Terms)
+        </Link>
+      </div>
     </div>
   );
 }
