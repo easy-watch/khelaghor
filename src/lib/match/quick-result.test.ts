@@ -1,0 +1,557 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import { db } from "@/lib/db";
+import { bn } from "@/lib/i18n/bn";
+import { MatchStatus, MatchResultType } from "@prisma/client";
+import {
+  calculateImpactPoints,
+  autoSuggestMoM,
+} from "@/lib/cricket/mom-suggest";
+import {
+  addInlinePlayer,
+  saveQuickResult,
+} from "./quick-result-service";
+import { submitCaptainSquad } from "@/lib/team/team-service";
+import { parseKhelaghorId } from "@/lib/security/khelaghor-id";
+
+describe("Task 2.4: Quick Result Entry, Inline Match-Day Player Add & Auto-Suggest MoM", () => {
+  let organizerUserId: string;
+  let nonStaffUserId: string;
+  let tournamentId: string;
+  let teamAId: string;
+  let teamBId: string;
+  let matchId: string;
+  let joinCodeA: string;
+  let joinCodeB: string;
+
+  beforeEach(async () => {
+    // 1. Create organizer and non-staff users
+    const organizer = await db.user.create({
+      data: {
+        name: "কবির হোসেন (আয়োজক)",
+        email: `organizer-${Date.now()}-${Math.random()}@khelaghor.test`,
+      },
+    });
+    organizerUserId = organizer.id;
+
+    const nonStaff = await db.user.create({
+      data: {
+        name: "বহিরাগত ইউজার",
+        email: `nonstaff-${Date.now()}-${Math.random()}@khelaghor.test`,
+      },
+    });
+    nonStaffUserId = nonStaff.id;
+
+    // 2. Create Pure Knockout Tournament (default 9 players, 8 overs)
+    const tournament = await db.tournament.create({
+      data: {
+        name: "শীতকালীন নকআউট কাপ ২০২৬",
+        slug: `winter-cup-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        organizerId: organizerUserId,
+        venue: "মিরপুর ক্লাব মাঠ",
+        rulesJson: {
+          schemaVersion: 1,
+          playersPerTeam: 9,
+          oversPerInnings: 8,
+          ballsPerOver: 6,
+          maxOversPerBowler: 2,
+        },
+        staff: {
+          create: {
+            userId: organizerUserId,
+            role: "OWNER",
+            label: "প্রধান আয়োজক",
+          },
+        },
+      },
+    });
+    tournamentId = tournament.id;
+
+    // 3. Create Team A and Team B with 0 players in their squad (Zero-Squad reality)
+    joinCodeA = `team-a-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+    joinCodeB = `team-b-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+
+    const teamA = await db.tournamentTeam.create({
+      data: {
+        tournamentId,
+        name: "মিরপুর টাইটান্স",
+        shortName: "MIR",
+        joinCode: joinCodeA,
+        registrationOrder: 1,
+        squadLocked: false,
+        isEliminated: false,
+      },
+    });
+    teamAId = teamA.id;
+
+    const teamB = await db.tournamentTeam.create({
+      data: {
+        tournamentId,
+        name: "ধানমন্ডি কিংস",
+        shortName: "DMD",
+        joinCode: joinCodeB,
+        registrationOrder: 2,
+        squadLocked: false,
+        isEliminated: false,
+      },
+    });
+    teamBId = teamB.id;
+
+    // 4. Create Match 1 between Team A and Team B
+    const match = await db.match.create({
+      data: {
+        tournamentId,
+        matchNo: 1,
+        roundNumber: 1,
+        roundName: "১ম রাউন্ড",
+        teamAId,
+        teamBId,
+        status: MatchStatus.SCHEDULED,
+      },
+    });
+    matchId = match.id;
+  });
+
+  describe("1. Auto-Suggest MoM & Impact Points Formula", () => {
+    it("accurately calculates impact points using the official formula", () => {
+      // Formula: (runs * 1) + (fours * 1) + (sixes * 2) + (wickets * 20) + ((catches + runOuts + stumpings) * 10) + (winningTeamBonus ? 5 : 0)
+      // Player 1: 42 runs, 3 fours, 2 sixes, 0 wickets, 1 catch, winning team
+      // points = 42*1 + 3*1 + 2*2 + 0*20 + 1*10 + 5 = 42 + 3 + 4 + 10 + 5 = 64
+      const p1Points = calculateImpactPoints(
+        { runs: 42, fours: 3, sixes: 2, catches: 1 },
+        true
+      );
+      expect(p1Points).toBe(64);
+
+      // Player 2: 3 wickets, 12 runs conceded, losing team
+      // points = 3*20 + 0 = 60
+      const p2Points = calculateImpactPoints({ wickets: 3, runsConceded: 12 }, false);
+      expect(p2Points).toBe(60);
+
+      // Player 3: 20 runs, 2 wickets, winning team
+      // points = 20*1 + 2*20 + 5 = 20 + 40 + 5 = 65
+      const p3Points = calculateImpactPoints({ runs: 20, wickets: 2 }, true);
+      expect(p3Points).toBe(65);
+    });
+
+    it("highlights accurate top-3 MoM suggestions in sorted order", () => {
+      const candidates = [
+        {
+          playerId: "p1",
+          playerName: "রাকিবুল হাসান",
+          teamId: teamAId,
+          runs: 45,
+          fours: 4,
+          sixes: 2, // 45 + 4 + 4 + 5 = 58
+        },
+        {
+          playerId: "p2",
+          playerName: "তানভীর আহমেদ",
+          teamId: teamAId,
+          wickets: 3, // 3 * 20 + 5 = 65
+        },
+        {
+          playerId: "p3",
+          playerName: "সাকিব চৌধুরী",
+          teamId: teamBId,
+          runs: 35, // 35 (losing team: 35)
+        },
+        {
+          playerId: "p4",
+          playerName: "মাহমুদ আলী",
+          teamId: teamBId,
+          runs: 10,
+          wickets: 1, // 10 + 20 = 30
+        },
+      ];
+
+      const suggestions = autoSuggestMoM(candidates, teamAId, 3);
+      expect(suggestions).toHaveLength(3);
+      // Top 1: Tanvir (65 pts)
+      expect(suggestions[0].playerId).toBe("p2");
+      expect(suggestions[0].impactPoints).toBe(65);
+      // Top 2: Rakibul (58 pts)
+      expect(suggestions[1].playerId).toBe("p1");
+      expect(suggestions[1].impactPoints).toBe(58);
+      // Top 3: Sakib (35 pts)
+      expect(suggestions[2].playerId).toBe("p3");
+      expect(suggestions[2].impactPoints).toBe(35);
+    });
+  });
+
+  describe("2. Match-Day Inline Player Addition", () => {
+    it("creates a shadow player with typable Khelaghor ID and joinedVia: INLINE_MATCH", async () => {
+      const inlineMember = await addInlinePlayer({
+        tournamentId,
+        teamId: teamAId,
+        userId: organizerUserId,
+        input: {
+          name: "মেহরাব হোসেন",
+          area: "মিরপুর",
+          playingRole: "ALL_ROUNDER",
+        },
+      });
+
+      expect(inlineMember).toBeDefined();
+      expect(inlineMember.joinedVia).toBe("INLINE_MATCH");
+      expect(inlineMember.player.name).toBe("মেহরাব হোসেন");
+      expect(inlineMember.player.khelaghorId).toMatch(/^KG-\d+[A-Z0-9]$/);
+      expect(parseKhelaghorId(inlineMember.player.khelaghorId)).not.toBeNull();
+
+      // Check DB persistence
+      const memberInDb = await db.squadMember.findUnique({
+        where: { id: inlineMember.id },
+        include: { player: true },
+      });
+      expect(memberInDb).not.toBeNull();
+      expect(memberInDb?.player.area).toBe("মিরপুর");
+    });
+
+    it("enforces single-tournament player uniqueness rule", async () => {
+      // Add player to Team A
+      const memberA = await addInlinePlayer({
+        tournamentId,
+        teamId: teamAId,
+        userId: organizerUserId,
+        input: {
+          name: "শাহিন আলম",
+          playingRole: "BATTER",
+        },
+      });
+
+      // Attempting to add the same player to Team B using their Khelaghor ID must fail
+      await expect(
+        addInlinePlayer({
+          tournamentId,
+          teamId: teamBId,
+          userId: organizerUserId,
+          input: {
+            name: "শাহিন আলম",
+            khelaghorId: memberA.player.khelaghorId,
+          },
+        })
+      ).rejects.toThrow("এই খেলোয়াড় ইতিমধ্যেই টুর্নামেন্টের কোনো দলে নিবন্ধিত আছেন।");
+    });
+
+    it("enforces squad cap rules based on tournament rulesJson", async () => {
+      // Create a test tournament with playersPerTeam = 3
+      const cappedTournament = await db.tournament.create({
+        data: {
+          name: "৩ জনের ট্রায়াল কাপ",
+          slug: `cap-cup-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          organizerId: organizerUserId,
+          rulesJson: {
+            schemaVersion: 1,
+            playersPerTeam: 3,
+            oversPerInnings: 4,
+            ballsPerOver: 6,
+          },
+          staff: {
+            create: {
+              userId: organizerUserId,
+              role: "OWNER",
+              label: "প্রধান আয়োজক",
+            },
+          },
+        },
+      });
+
+      const cappedTeam = await db.tournamentTeam.create({
+        data: {
+          tournamentId: cappedTournament.id,
+          name: "ছোট দল",
+          shortName: "SML",
+          joinCode: `small-${Date.now()}`,
+        },
+      });
+
+      // Add 3 players to cappedTeam (reaching the squad cap)
+      for (let i = 1; i <= 3; i++) {
+        await addInlinePlayer({
+          tournamentId: cappedTournament.id,
+          teamId: cappedTeam.id,
+          userId: organizerUserId,
+          input: {
+            name: `খেলোয়াড় ${i}`,
+            playingRole: "ALL_ROUNDER",
+          },
+        });
+      }
+
+      // Attempting to add a 4th player must be rejected with SQUAD_CAP_EXCEEDED
+      await expect(
+        addInlinePlayer({
+          tournamentId: cappedTournament.id,
+          teamId: cappedTeam.id,
+          userId: organizerUserId,
+          input: {
+            name: "৪র্থ অতিরিক্ত খেলোয়াড়",
+            playingRole: "ALL_ROUNDER",
+          },
+        })
+      ).rejects.toThrow(/সর্বোচ্চ খেলোয়াড় সীমা পূর্ণ হয়েছে/);
+    }, 15000);
+
+    it("rejects non-staff user with 403 on inline player add", async () => {
+      await expect(
+        addInlinePlayer({
+          tournamentId,
+          teamId: teamAId,
+          userId: nonStaffUserId,
+          input: {
+            name: "অননুমোদিত খেলোয়াড়",
+          },
+        })
+      ).rejects.toThrow();
+    });
+  });
+
+  describe("3. Save Quick Result & Meeting All Done Criteria", () => {
+    it(
+      "saves a Quick Result for teams with 0 pre-registered players via Inline Add, writes InningsSummary + PlayerMatchStats, auto-suggests MoM, locks Captain Links, and marks loser eliminated",
+      async () => {
+      // 1. Verify initially both teams have 0 players
+      const squadACount = await db.squadMember.count({ where: { teamId: teamAId } });
+      const squadBCount = await db.squadMember.count({ where: { teamId: teamBId } });
+      expect(squadACount).toBe(0);
+      expect(squadBCount).toBe(0);
+
+      // 2. Add inline walk-in players during match day
+      const playerA1 = await addInlinePlayer({
+        tournamentId,
+        teamId: teamAId,
+        userId: organizerUserId,
+        input: {
+          name: "রাকিবুল হাসান",
+          playingRole: "BATTER",
+        },
+      });
+
+      const playerA2 = await addInlinePlayer({
+        tournamentId,
+        teamId: teamAId,
+        userId: organizerUserId,
+        input: {
+          name: "তানভীর আহমেদ",
+          playingRole: "BOWLER",
+        },
+      });
+
+      const playerB1 = await addInlinePlayer({
+        tournamentId,
+        teamId: teamBId,
+        userId: organizerUserId,
+        input: {
+          name: "সাকিব চৌধুরী",
+          playingRole: "ALL_ROUNDER",
+        },
+      });
+
+      // 3. Save Quick Result:
+      // Team A batted 1st: 84/4 in 8 overs
+      // Team B chased: 65/6 in 8 overs
+      // Team A won by 19 runs (BY_RUNS)
+      const saveResult = await saveQuickResult({
+        tournamentId,
+        matchId,
+        userId: organizerUserId,
+        input: {
+          firstBattingTeamId: teamAId,
+          innings1: {
+            battingTeamId: teamAId,
+            bowlingTeamId: teamBId,
+            runs: 84,
+            wickets: 4,
+            overs: "8.0",
+          },
+          innings2: {
+            battingTeamId: teamBId,
+            bowlingTeamId: teamAId,
+            runs: 65,
+            wickets: 6,
+            overs: "8.0",
+          },
+          winnerTeamId: teamAId,
+          resultType: "BY_RUNS",
+          marginRuns: 19,
+          playerStats: [
+            {
+              playerId: playerA1.player.id,
+              teamId: teamAId,
+              runs: 48,
+              ballsFaced: 26,
+              fours: 4,
+              sixes: 3,
+            },
+            {
+              playerId: playerA2.player.id,
+              teamId: teamAId,
+              oversBowled: "2.0",
+              runsConceded: 14,
+              wickets: 3,
+            },
+            {
+              playerId: playerB1.player.id,
+              teamId: teamBId,
+              runs: 32,
+              ballsFaced: 20,
+              fours: 2,
+              sixes: 1,
+              oversBowled: "2.0",
+              runsConceded: 20,
+              wickets: 1,
+            },
+          ],
+        },
+      });
+
+      expect(saveResult).toBeDefined();
+      expect(saveResult.match.status).toBe(MatchStatus.COMPLETED);
+      expect(saveResult.match.winnerTeamId).toBe(teamAId);
+      expect(saveResult.match.resultType).toBe(MatchResultType.BY_RUNS);
+      expect(saveResult.match.marginRuns).toBe(19);
+
+      // Criteria A: InningsSummary records written
+      expect(saveResult.innings).toHaveLength(2);
+      const inn1 = saveResult.innings.find((i) => i.inningsNo === 1);
+      const inn2 = saveResult.innings.find((i) => i.inningsNo === 2);
+      expect(inn1?.runs).toBe(84);
+      expect(inn1?.wickets).toBe(4);
+      expect(inn1?.legalBalls).toBe(48); // 8.0 overs = 48 balls
+      expect(inn1?.isCompleted).toBe(true);
+
+      expect(inn2?.runs).toBe(65);
+      expect(inn2?.wickets).toBe(6);
+      expect(inn2?.legalBalls).toBe(48);
+      expect(inn2?.isCompleted).toBe(true);
+
+      // Criteria B: PlayerMatchStats written with isPartial = true
+      expect(saveResult.playerStats).toHaveLength(3);
+      const statA2 = saveResult.playerStats.find((s) => s.playerId === playerA2.player.id);
+      expect(statA2?.isPartial).toBe(true);
+      expect(statA2?.wickets).toBe(3);
+      expect(statA2?.ballsBowled).toBe(12); // 2 overs = 12 balls
+      // 3 wickets * 20 + 5 winning bonus = 65
+      expect(statA2?.impactPoints).toBe(65);
+
+      const statA1 = saveResult.playerStats.find((s) => s.playerId === playerA1.player.id);
+      // 48 runs + 4 fours + 3*2 sixes + 5 winning bonus = 48 + 4 + 6 + 5 = 63
+      expect(statA1?.impactPoints).toBe(63);
+
+      // Criteria C: MatchLineup records created for career match count
+      const lineups = await db.matchLineup.findMany({ where: { matchId } });
+      expect(lineups.length).toBeGreaterThanOrEqual(3);
+      expect(lineups.some((l) => l.playerId === playerA1.player.id)).toBe(true);
+
+      // Criteria D: Auto-Suggest MoM highlights top 3 accurately
+      expect(saveResult.suggestedMoM).toHaveLength(3);
+      expect(saveResult.suggestedMoM[0].playerId).toBe(playerA2.player.id);
+      expect(saveResult.suggestedMoM[0].impactPoints).toBe(65);
+      expect(saveResult.match.momPlayerId).toBe(playerA2.player.id);
+
+      // Criteria E: Captain Squad Links locked for both teams
+      const refreshedTeamA = await db.tournamentTeam.findUnique({ where: { id: teamAId } });
+      const refreshedTeamB = await db.tournamentTeam.findUnique({ where: { id: teamBId } });
+      expect(refreshedTeamA?.squadLocked).toBe(true);
+      expect(refreshedTeamB?.squadLocked).toBe(true);
+
+      // Attempting to submit via Captain Squad Link is rejected with SQUAD_LOCKED
+      await expect(
+        submitCaptainSquad(
+          joinCodeA,
+          {
+            players: [{ name: "দেরিতে আসা খেলোয়াড়", playingRole: "BATTER" }],
+          },
+          "127.0.0.1"
+        )
+      ).rejects.toThrow(bn.squad.squadLockedDesc);
+
+      // Criteria F: Losing team marked eliminated, winner stays active
+      expect(refreshedTeamB?.isEliminated).toBe(true);
+      expect(refreshedTeamA?.isEliminated).toBe(false);
+
+      // Criteria G: Rules snapshot frozen on match
+      const refreshedMatch = await db.match.findUnique({ where: { id: matchId } });
+      expect(refreshedMatch?.rulesSnapshotJson).not.toBeNull();
+    }, 25000);
+
+    it("supports shortened-match allottedOvers / allottedBalls", async () => {
+      const inlineP = await addInlinePlayer({
+        tournamentId,
+        teamId: teamAId,
+        userId: organizerUserId,
+        input: { name: "বৃষ্টির ম্যাচের ব্যাটার" },
+      });
+
+      const res = await saveQuickResult({
+        tournamentId,
+        matchId,
+        userId: organizerUserId,
+        input: {
+          firstBattingTeamId: teamAId,
+          innings1: {
+            battingTeamId: teamAId,
+            bowlingTeamId: teamBId,
+            runs: 45,
+            wickets: 3,
+            overs: "5.0",
+            allottedOvers: "5.0",
+          },
+          innings2: {
+            battingTeamId: teamBId,
+            bowlingTeamId: teamAId,
+            runs: 46,
+            wickets: 2,
+            overs: "4.4",
+            allottedOvers: "5.0",
+          },
+          winnerTeamId: teamBId,
+          resultType: "BY_WICKETS",
+          marginWickets: 6,
+          playerStats: [
+            {
+              playerId: inlineP.player.id,
+              teamId: teamAId,
+              runs: 30,
+              ballsFaced: 18,
+            },
+          ],
+        },
+      });
+
+      expect(res.innings[0].allottedBalls).toBe(30); // 5.0 overs * 6 = 30 balls
+      expect(res.innings[1].allottedBalls).toBe(30);
+      expect(res.match.winnerTeamId).toBe(teamBId);
+      expect(res.match.resultType).toBe(MatchResultType.BY_WICKETS);
+    });
+
+    it("rejects non-staff user on saveQuickResult with 403", async () => {
+      await expect(
+        saveQuickResult({
+          tournamentId,
+          matchId,
+          userId: nonStaffUserId,
+          input: {
+            firstBattingTeamId: teamAId,
+            innings1: {
+              battingTeamId: teamAId,
+              bowlingTeamId: teamBId,
+              runs: 50,
+              wickets: 2,
+              overs: 8,
+            },
+            innings2: {
+              battingTeamId: teamBId,
+              bowlingTeamId: teamAId,
+              runs: 40,
+              wickets: 5,
+              overs: 8,
+            },
+            winnerTeamId: teamAId,
+            resultType: "BY_RUNS",
+            marginRuns: 10,
+          },
+        })
+      ).rejects.toThrow();
+    });
+  });
+});

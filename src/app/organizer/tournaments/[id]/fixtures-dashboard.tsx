@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { bn } from "@/lib/i18n/bn";
 import { toBengaliDigits, formatBanglaDate } from "@/lib/format/bangla";
 import { Card, CardContent } from "@/components/ui/card";
@@ -563,9 +564,22 @@ export function FixturesDashboard({
                         )}
                       </div>
 
-                      {/* Action buttons (only if scheduled) */}
-                      {match.status === "SCHEDULED" && (
-                        <div className="flex items-center gap-1.5 ml-auto">
+                      {/* Action buttons (only if scheduled or live) */}
+                      {(match.status === "SCHEDULED" || match.status === "LIVE") && (
+                        <div className="flex flex-wrap items-center gap-1.5 ml-auto">
+                          <Link
+                            href={`/organizer/tournaments/${tournamentId}/matches/${match.id}/result`}
+                          >
+                            <Button
+                              variant="default"
+                              size="sm"
+                              className="h-7 text-[11px] px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold gap-1"
+                            >
+                              <Trophy className="size-3" />
+                              <span>{bn.quickResult.actionEnterResult}</span>
+                            </Button>
+                          </Link>
+
                           <Button
                             onClick={() => {
                               setScheduleMatch(match);
