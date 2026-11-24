@@ -21,6 +21,7 @@ import {
   PlusCircle,
   RotateCcw,
   Check,
+  Printer,
 } from "lucide-react";
 import { FixtureMode } from "@/lib/fixture/fixture-schema";
 
@@ -569,6 +570,18 @@ export function FixturesDashboard({
                       {(match.status === "SCHEDULED" || match.status === "LIVE") && (
                         <div className="flex flex-wrap items-center gap-1.5 ml-auto">
                           <Link
+                            href={`/organizer/tournaments/${tournamentId}/print-sheet?matchId=${match.id}`}
+                            title="স্কোরশিট প্রিন্ট করুন"
+                            className={cn(
+                              buttonVariants({ variant: "outline", size: "sm" }),
+                              "h-7 text-[11px] px-2 text-slate-700 hover:bg-slate-100 font-semibold gap-1"
+                            )}
+                          >
+                            <Printer className="size-3" />
+                            <span className="hidden sm:inline">স্কোরশিট</span>
+                          </Link>
+
+                          <Link
                             href={`/organizer/tournaments/${tournamentId}/matches/${match.id}/result`}
                             className={cn(
                               buttonVariants({ size: "sm" }),
@@ -616,6 +629,18 @@ export function FixturesDashboard({
                       {/* Edit Result button for completed matches */}
                       {match.status === "COMPLETED" && (
                         <div className="flex flex-wrap items-center gap-1.5 ml-auto">
+                          <Link
+                            href={`/organizer/tournaments/${tournamentId}/print-sheet?matchId=${match.id}`}
+                            title="স্কোরশিট প্রিন্ট করুন"
+                            className={cn(
+                              buttonVariants({ variant: "outline", size: "sm" }),
+                              "h-7 text-[11px] px-2 text-slate-700 hover:bg-slate-100 font-semibold gap-1"
+                            )}
+                          >
+                            <Printer className="size-3" />
+                            <span className="hidden sm:inline">স্কোরশিট</span>
+                          </Link>
+
                           <Link
                             href={`/organizer/tournaments/${tournamentId}/matches/${match.id}/result`}
                             className={cn(

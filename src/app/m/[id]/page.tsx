@@ -9,11 +9,14 @@ import { ShareButton } from "@/components/public/share-button";
 import { MatchCardButton } from "@/components/cards/match-card-button";
 import { ChampionCardButton } from "@/components/cards/champion-card-button";
 import { bn } from "@/lib/i18n/bn";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   ChevronLeft,
   MapPin,
   Clock,
   Award,
+  Printer,
 } from "lucide-react";
 
 interface MatchPageProps {
@@ -150,6 +153,18 @@ async function MatchScorecardContent({
         </Link>
 
         <div className="flex items-center gap-2">
+          {isStaff && (
+            <Link
+              href={`/organizer/tournaments/${tournament.id}/print-sheet?matchId=${match.id}`}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "h-8 text-xs font-semibold gap-1.5 border-slate-300 text-slate-700 hover:bg-slate-100"
+              )}
+            >
+              <Printer className="size-3.5" />
+              <span className="hidden sm:inline">স্কোরশিট</span>
+            </Link>
+          )}
           <MatchCardButton
             tournament={tournament}
             match={match}

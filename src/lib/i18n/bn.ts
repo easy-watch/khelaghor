@@ -95,6 +95,7 @@ export const bn = {
     myTournaments: "আমার টুর্নামেন্টসমূহ",
     noTournaments: "এখনো কোনো টুর্নামেন্ট তৈরি করা হয়নি।",
     manageTournament: "টুর্নামেন্ট পরিচালনা করুন",
+    tournamentNotFound: "টুর্নামেন্ট পাওয়া যায়নি",
   },
   rounds: {
     round1: "১ম রাউন্ড",

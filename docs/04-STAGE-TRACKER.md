@@ -61,7 +61,7 @@
 ---
 
 ## Phase 2B & 3B: Post-Day-1 Pilot Polish (4 Tasks — Ship Right After First Tournament)
-- [ ] **P.1 Printable A4 Paper Scoresheet:** Build clean A4 printable paper scoresheet (`/organizer/tournaments/[id]/print-sheet`) tailored to 9-player / 8-over matches for Quick Result backup on the ground.
+- [x] **P.1 Printable A4 Paper Scoresheet:** Build clean A4 printable paper scoresheet (`/organizer/tournaments/[id]/print-sheet`) tailored to 9-player / 8-over matches for Quick Result backup on the ground.
   - *Done Criteria:* Prints cleanly on 1 A4 page from desktop or mobile browser.
 - [ ] **P.2 Admin Duplicate-Player Merge Tool:** Build UI + transactional merge handler following `docs/02-SCHEMA.md` Conflict Rule (keep primary row on team/match unique conflicts, drop secondary conflicting row, set `mergedIntoPlayerId`).
   - *Done Criteria:* Merging two duplicate players who appeared in the same team or match succeeds with zero unique-constraint errors and preserves primary stats.

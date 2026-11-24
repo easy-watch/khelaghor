@@ -21,6 +21,7 @@ import {
   Calendar,
   MapPin,
   Share2,
+  Printer,
 } from "lucide-react";
 import { formatBanglaDate } from "@/lib/format/bangla";
 
@@ -146,6 +147,17 @@ async function TournamentDetail({
               পাবলিক নিবন্ধন ফর্ম
             </Link>
           )}
+
+          <Link
+            href={`/organizer/tournaments/${tournament.id}/print-sheet`}
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "text-xs gap-1.5 border-slate-300 text-slate-800 hover:bg-slate-100"
+            )}
+          >
+            <Printer className="size-3 text-slate-700" />
+            <span>স্কোরশিট প্রিন্ট</span>
+          </Link>
 
           <Link
             href={`/t/${tournament.slug}`}

@@ -6,8 +6,9 @@ import { useRouter } from "next/navigation";
 import { bn } from "@/lib/i18n/bn";
 import { toBengaliDigits, formatWinMargin, WinType } from "@/lib/format/bangla";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import {
   Trophy,
   ChevronLeft,
@@ -17,6 +18,7 @@ import {
   AlertCircle,
   ShieldAlert,
   Trash2,
+  Printer,
 } from "lucide-react";
 import { autoSuggestMoM, MoMSuggestion } from "@/lib/cricket/mom-suggest";
 import { MatchResultTypeValue, ballsToOvers } from "@/lib/match/quick-result-schema";
@@ -518,9 +520,21 @@ export function QuickResultForm({
           <ChevronLeft className="size-4" />
           <span>{bn.common.back}</span>
         </Link>
-        <Badge variant="outline" className="text-xs bg-emerald-50 text-emerald-800 border-emerald-300">
-          {match.roundName} • ম্যাচ {toBengaliDigits(match.matchNo)}
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Link
+            href={`/organizer/tournaments/${tournamentId}/print-sheet?matchId=${matchId}`}
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "h-7 text-xs gap-1 border-slate-300 text-slate-700 hover:bg-slate-100"
+            )}
+          >
+            <Printer className="size-3" />
+            <span>স্কোরশিট</span>
+          </Link>
+          <Badge variant="outline" className="text-xs bg-emerald-50 text-emerald-800 border-emerald-300">
+            {match.roundName} • ম্যাচ {toBengaliDigits(match.matchNo)}
+          </Badge>
+        </div>
       </div>
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
