@@ -396,7 +396,25 @@ export async function addInlinePlayer({
         },
       });
 
-      const finalKhelaghorId = generateKhelaghorId(shadow.seqNo);
+      let seq = shadow.seqNo;
+      let finalKhelaghorId = generateKhelaghorId(seq);
+      let attempts = 0;
+      while (attempts < 50) {
+        const collision = await tx.player.findUnique({
+          where: { khelaghorId: finalKhelaghorId },
+          select: { id: true },
+        });
+        if (!collision || collision.id === shadow.id) {
+          break;
+        }
+        const nextSeqRes = await tx.$queryRaw<Array<{ nextval: bigint }>>`
+          SELECT nextval('"Player_seqNo_seq"')
+        `;
+        seq = Number(nextSeqRes[0].nextval);
+        finalKhelaghorId = generateKhelaghorId(seq);
+        attempts++;
+      }
+
       const updatedPlayer = await tx.player.update({
         where: { id: shadow.id },
         data: { khelaghorId: finalKhelaghorId },

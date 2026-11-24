@@ -13,7 +13,8 @@ import { TournamentManagementTabs } from "./tournament-management-tabs";
 import { RoundGroup } from "./fixtures-dashboard";
 import { bn } from "@/lib/i18n/bn";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   ExternalLink,
   ChevronLeft,
@@ -63,10 +64,11 @@ async function TournamentDetail({
         <h2 className="text-lg font-bold text-rose-600">
           {authCheck.error?.message || bn.auth.unauthorizedStaff}
         </h2>
-        <Link href="/organizer">
-          <Button variant="outline" size="sm">
-            {bn.common.back}
-          </Button>
+        <Link
+          href="/organizer"
+          className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+        >
+          {bn.common.back}
         </Link>
       </div>
     );
@@ -135,15 +137,13 @@ async function TournamentDetail({
               href={`/register/${tournament.slug}`}
               target="_blank"
               rel="noreferrer"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "text-xs gap-1.5 border-emerald-300 text-emerald-800 hover:bg-emerald-50"
+              )}
             >
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-xs gap-1.5 border-emerald-300 text-emerald-800 hover:bg-emerald-50"
-              >
-                <Share2 className="size-3 text-emerald-600" />
-                পাবলিক নিবন্ধন ফর্ম
-              </Button>
+              <Share2 className="size-3 text-emerald-600" />
+              পাবলিক নিবন্ধন ফর্ম
             </Link>
           )}
 
@@ -151,11 +151,10 @@ async function TournamentDetail({
             href={`/t/${tournament.slug}`}
             target="_blank"
             rel="noreferrer"
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "text-xs gap-1.5")}
           >
-            <Button variant="outline" size="sm" className="text-xs gap-1.5">
-              <span>পাবলিক হাব</span>
-              <ExternalLink className="size-3" />
-            </Button>
+            <span>পাবলিক হাব</span>
+            <ExternalLink className="size-3" />
           </Link>
         </div>
       </div>

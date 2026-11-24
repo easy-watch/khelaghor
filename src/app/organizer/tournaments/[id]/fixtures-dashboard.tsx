@@ -5,8 +5,9 @@ import Link from "next/link";
 import { bn } from "@/lib/i18n/bn";
 import { toBengaliDigits, formatBanglaDate } from "@/lib/format/bangla";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import {
   Calendar,
   MapPin,
@@ -569,15 +570,13 @@ export function FixturesDashboard({
                         <div className="flex flex-wrap items-center gap-1.5 ml-auto">
                           <Link
                             href={`/organizer/tournaments/${tournamentId}/matches/${match.id}/result`}
+                            className={cn(
+                              buttonVariants({ size: "sm" }),
+                              "h-7 text-[11px] px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold gap-1"
+                            )}
                           >
-                            <Button
-                              variant="default"
-                              size="sm"
-                              className="h-7 text-[11px] px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold gap-1"
-                            >
-                              <Trophy className="size-3" />
-                              <span>{bn.quickResult.actionEnterResult}</span>
-                            </Button>
+                            <Trophy className="size-3" />
+                            <span>{bn.quickResult.actionEnterResult}</span>
                           </Link>
 
                           <Button
@@ -619,15 +618,13 @@ export function FixturesDashboard({
                         <div className="flex flex-wrap items-center gap-1.5 ml-auto">
                           <Link
                             href={`/organizer/tournaments/${tournamentId}/matches/${match.id}/result`}
+                            className={cn(
+                              buttonVariants({ variant: "outline", size: "sm" }),
+                              "h-7 text-[11px] px-2.5 text-slate-700 hover:bg-slate-100 font-semibold gap-1"
+                            )}
                           >
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="h-7 text-[11px] px-2.5 text-slate-700 hover:bg-slate-100 font-semibold gap-1"
-                            >
-                              <Edit2 className="size-3" />
-                              <span>{bn.quickResult.actionEditResult}</span>
-                            </Button>
+                            <Edit2 className="size-3" />
+                            <span>{bn.quickResult.actionEditResult}</span>
                           </Link>
                         </div>
                       )}

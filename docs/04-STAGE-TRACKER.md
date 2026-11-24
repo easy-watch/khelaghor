@@ -55,7 +55,7 @@
   - *Done Criteria:* `DRAFT` tournament returns `404`; 24-team published tournament renders smoothly on mobile via Round-Wise Tabs under 2s on simulated 3G with zero login wall and working copy/WhatsApp share button.
 - [x] **3.2 3 Core Viral Knockout Bangla Cards + Versioned R2 OG Preview:** *(Optional Claude Polish)* Client-side generators for the 3 essential Knockout share cards: (1) **"আজকের খেলা" Fixture Card** (match time & ground), (2) **Match Result & Man of the Match Card**, (3) **Tournament Champion Card**. Staff-only upload to versioned R2 key (`-v{ogVersion}.webp`) + static tournament-branded fallback OG image when ungenerated.
   - *Done Criteria:* All 3 cards render crisp Bangla conjuncts on real Android Chrome; sharing `/m/[id]` or `/t/[slug]` on WhatsApp/Facebook displays the uploaded card as `og:image`; editing a match result bumps `ogVersion` and refreshes the preview without stale cache.
-- [ ] **3.3 Day-1 Pilot Production Deploy & 24-Team Smoke Test:** Deploy to Vercel + Neon/Supabase + Cloudflare R2 + Sentry; run 1 complete mock 24-team Knockout progression smoke test on real Android phones.
+- [x] **3.3 Day-1 Pilot Production Deploy & 24-Team Smoke Test:** Deploy to Vercel + Neon/Supabase + Cloudflare R2 + Sentry; run 1 complete mock 24-team Knockout progression smoke test on real Android phones.
   - *Done Criteria:* Full flow (Bulk 24 teams -> Captain Squad Link inside WhatsApp WebView -> Rolling/Lottery fixtures -> `24->12->6->4` Bye/Lucky Loser -> Quick Result + Inline Player Add -> Edit Result -> 3 Bangla Cards -> WhatsApp OG preview) passes in production with zero Sentry errors.
 
 ---

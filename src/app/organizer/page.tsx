@@ -5,8 +5,9 @@ import { bn } from "@/lib/i18n/bn";
 import { toBengaliDigits, formatBanglaDate } from "@/lib/format/bangla";
 import { getOrganizerTournaments } from "@/lib/tournament/tournament-service";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import {
   ShieldCheck,
   LogIn,
@@ -94,11 +95,15 @@ async function OrganizerDashboard() {
             আপনার পরিচালিত টুর্নামেন্ট ও দলসমূহ
           </p>
         </div>
-        <Link href="/organizer/tournaments/new">
-          <Button className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2 font-semibold">
-            <PlusCircle className="size-4" />
-            {bn.tournament.createTournament}
-          </Button>
+        <Link
+          href="/organizer/tournaments/new"
+          className={cn(
+            buttonVariants(),
+            "bg-emerald-600 hover:bg-emerald-700 text-white gap-2 font-semibold"
+          )}
+        >
+          <PlusCircle className="size-4" />
+          {bn.tournament.createTournament}
         </Link>
       </div>
 
@@ -115,10 +120,14 @@ async function OrganizerDashboard() {
                 মাত্র ১ মিনিটে শর্ট-পিচ বা ফুল-পিচ নকআউট টুর্নামেন্ট তৈরি করুন।
               </p>
             </div>
-            <Link href="/organizer/tournaments/new">
-              <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white mt-2">
-                {bn.tournament.createTournament}
-              </Button>
+            <Link
+              href="/organizer/tournaments/new"
+              className={cn(
+                buttonVariants({ size: "sm" }),
+                "bg-emerald-600 hover:bg-emerald-700 text-white mt-2"
+              )}
+            >
+              {bn.tournament.createTournament}
             </Link>
           </CardContent>
         </Card>
@@ -177,16 +186,22 @@ async function OrganizerDashboard() {
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <Link href={`/t/${t.slug}`} target="_blank">
-                    <Button variant="outline" size="sm" className="text-xs">
-                      পাবলিক পেজ
-                    </Button>
+                  <Link
+                    href={`/t/${t.slug}`}
+                    target="_blank"
+                    className={cn(buttonVariants({ variant: "outline", size: "sm" }), "text-xs")}
+                  >
+                    পাবলিক পেজ
                   </Link>
-                  <Link href={`/organizer/tournaments/${t.id}`}>
-                    <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1">
-                      {bn.tournament.manageTournament}
-                      <ChevronRight className="size-3.5" />
-                    </Button>
+                  <Link
+                    href={`/organizer/tournaments/${t.id}`}
+                    className={cn(
+                      buttonVariants({ size: "sm" }),
+                      "bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1"
+                    )}
+                  >
+                    {bn.tournament.manageTournament}
+                    <ChevronRight className="size-3.5" />
                   </Link>
                 </div>
               </CardContent>

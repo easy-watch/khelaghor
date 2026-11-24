@@ -6,10 +6,11 @@ import {
   formatWinMargin,
 } from "@/lib/format/bangla";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Trophy, Clock, Calendar, CheckCircle, Share2, Award, Zap, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 
 export default function HomePage() {
   // Fixed representative date-time in Asia/Dhaka to avoid hydration mismatch
@@ -210,11 +211,15 @@ export default function HomePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Link href="/spike/bangla-card">
-              <Button size="sm" className="bg-emerald-700 hover:bg-emerald-800 text-white gap-1.5">
-                <Sparkles className="size-3.5" />
-                {bn.spike.openSpikePage}
-              </Button>
+            <Link
+              href="/spike/bangla-card"
+              className={cn(
+                buttonVariants({ size: "sm" }),
+                "bg-emerald-700 hover:bg-emerald-800 text-white gap-1.5"
+              )}
+            >
+              <Sparkles className="size-3.5" />
+              {bn.spike.openSpikePage}
             </Link>
             <Button variant="outline" size="sm" className="gap-1.5 border-emerald-300 text-emerald-900">
               <Share2 className="size-3.5" />
