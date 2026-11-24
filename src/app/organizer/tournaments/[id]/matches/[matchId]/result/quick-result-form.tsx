@@ -19,7 +19,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { autoSuggestMoM, MoMSuggestion } from "@/lib/cricket/mom-suggest";
-import { MatchResultTypeValue } from "@/lib/match/quick-result-schema";
+import { MatchResultTypeValue, ballsToOvers } from "@/lib/match/quick-result-schema";
 
 export interface SquadPlayer {
   id: string;
@@ -72,6 +72,13 @@ export interface InitialMatchData {
   };
   rules?: unknown;
   suggestedMoM: MoMSuggestion[];
+  isDownstreamLocked?: boolean;
+  lockedMatch?: {
+    id: string;
+    matchNo: number;
+    roundNumber: number;
+    status: string;
+  } | null;
 }
 
 interface PerformerStat {
@@ -123,36 +130,102 @@ export function QuickResultForm({
   const [squadA, setSquadA] = useState<SquadMemberItem[]>(teamA.squad || []);
   const [squadB, setSquadB] = useState<SquadMemberItem[]>(teamB.squad || []);
 
+  const isCompleted = match.status === "COMPLETED";
+  const isDownstreamLocked = Boolean(initialData.isDownstreamLocked);
+
+  const existingInnings = (match.innings as Array<{
+    inningsNo: number;
+    battingTeamId: string;
+    bowlingTeamId: string;
+    runs: number;
+    wickets: number;
+    legalBalls: number;
+    allottedBalls?: number | null;
+  }>) || [];
+  const inn1Data = existingInnings.find((i) => i.inningsNo === 1);
+  const inn2Data = existingInnings.find((i) => i.inningsNo === 2);
+
   // 1. Batting order selection: who batted first?
-  const [firstBattingTeamId, setFirstBattingTeamId] = useState<string>(teamAId);
+  const [firstBattingTeamId, setFirstBattingTeamId] = useState<string>(
+    inn1Data?.battingTeamId || teamAId
+  );
   const secondBattingTeamId = firstBattingTeamId === teamAId ? teamBId : teamAId;
 
   const team1 = firstBattingTeamId === teamAId ? teamA : teamB;
   const team2 = firstBattingTeamId === teamAId ? teamB : teamA;
 
   // 2. Innings 1 state
-  const [inn1Runs, setInn1Runs] = useState<number>(0);
-  const [inn1Wickets, setInn1Wickets] = useState<number>(0);
-  const [inn1Overs, setInn1Overs] = useState<string>(String(defaultOvers));
-  const [inn1AllottedOvers, setInn1AllottedOvers] = useState<string>("");
+  const [inn1Runs, setInn1Runs] = useState<number>(inn1Data?.runs ?? 0);
+  const [inn1Wickets, setInn1Wickets] = useState<number>(inn1Data?.wickets ?? 0);
+  const [inn1Overs, setInn1Overs] = useState<string>(
+    inn1Data ? ballsToOvers(inn1Data.legalBalls, 6) : String(defaultOvers)
+  );
+  const [inn1AllottedOvers, setInn1AllottedOvers] = useState<string>(
+    inn1Data?.allottedBalls ? ballsToOvers(inn1Data.allottedBalls, 6) : ""
+  );
 
   // 3. Innings 2 state
-  const [inn2Runs, setInn2Runs] = useState<number>(0);
-  const [inn2Wickets, setInn2Wickets] = useState<number>(0);
-  const [inn2Overs, setInn2Overs] = useState<string>(String(defaultOvers));
-  const [inn2AllottedOvers, setInn2AllottedOvers] = useState<string>("");
+  const [inn2Runs, setInn2Runs] = useState<number>(inn2Data?.runs ?? 0);
+  const [inn2Wickets, setInn2Wickets] = useState<number>(inn2Data?.wickets ?? 0);
+  const [inn2Overs, setInn2Overs] = useState<string>(
+    inn2Data ? ballsToOvers(inn2Data.legalBalls, 6) : String(defaultOvers)
+  );
+  const [inn2AllottedOvers, setInn2AllottedOvers] = useState<string>(
+    inn2Data?.allottedBalls ? ballsToOvers(inn2Data.allottedBalls, 6) : ""
+  );
 
   // 4. Result & Winner selection
-  const [winnerTeamId, setWinnerTeamId] = useState<string>("");
-  const [resultType, setResultType] = useState<MatchResultTypeValue>("BY_RUNS");
-  const [marginRuns, setMarginRuns] = useState<number>(0);
-  const [marginWickets, setMarginWickets] = useState<number>(0);
+  const [winnerTeamId, setWinnerTeamId] = useState<string>(match.winnerTeamId || "");
+  const [resultType, setResultType] = useState<MatchResultTypeValue>(
+    (match.resultType as MatchResultTypeValue) || "BY_RUNS"
+  );
+  const [marginRuns, setMarginRuns] = useState<number>(match.marginRuns ?? 0);
+  const [marginWickets, setMarginWickets] = useState<number>(match.marginWickets ?? 0);
 
   // 5. Player performances (top 2-4 lines)
-  const [performers, setPerformers] = useState<PerformerStat[]>([]);
+  const initialPerformers = useMemo<PerformerStat[]>(() => {
+    const existingStats = (match.playerStats as Array<{
+      id?: string;
+      playerId: string;
+      teamId: string;
+      runs: number;
+      ballsFaced: number;
+      fours: number;
+      sixes: number;
+      isOut: boolean;
+      ballsBowled: number;
+      runsConceded: number;
+      wickets: number;
+      catches: number;
+      runOuts: number;
+      stumpings: number;
+      player?: { id: string; name: string; khelaghorId: string };
+    }>) || [];
+
+    if (existingStats.length === 0) return [];
+    return existingStats.map((s) => ({
+      tempKey: s.id || s.playerId,
+      playerId: s.playerId,
+      playerName: s.player?.name || "Player",
+      teamId: s.teamId,
+      runs: s.runs,
+      ballsFaced: s.ballsFaced,
+      fours: s.fours,
+      sixes: s.sixes,
+      isOut: Boolean(s.isOut),
+      oversBowled: ballsToOvers(s.ballsBowled, 6),
+      runsConceded: s.runsConceded,
+      wickets: s.wickets,
+      catches: s.catches,
+      runOuts: s.runOuts,
+      stumpings: s.stumpings,
+    }));
+  }, [match.playerStats]);
+
+  const [performers, setPerformers] = useState<PerformerStat[]>(initialPerformers);
 
   // 6. Man of the Match selection
-  const [selectedMomId, setSelectedMomId] = useState<string>("");
+  const [selectedMomId, setSelectedMomId] = useState<string>(match.momPlayerId || "");
 
   // Inline Player Add modal/drawer state
   const [showInlineAddModal, setShowInlineAddModal] = useState<boolean>(false);
@@ -175,6 +248,8 @@ export function QuickResultForm({
     r2: number,
     w2: number
   ) => {
+    if (isDownstreamLocked) return;
+
     if (r2 > r1) {
       // Chasing team won
       setWinnerTeamId(secondBattingTeamId);
@@ -449,12 +524,26 @@ export function QuickResultForm({
 
       <div>
         <h1 className="text-xl font-bold text-foreground">
-          {bn.quickResult.title}
+          {isCompleted ? bn.quickResult.editTitle : bn.quickResult.title}
         </h1>
         <p className="text-xs text-muted-foreground mt-0.5">
-          {bn.quickResult.subtitle}
+          {isCompleted ? bn.quickResult.editSubtitle : bn.quickResult.subtitle}
         </p>
       </div>
+
+      {isDownstreamLocked && (
+        <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-xl text-amber-900 flex items-start gap-2.5">
+          <ShieldAlert className="size-5 text-amber-600 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <p className="text-xs font-bold text-amber-900">
+              {bn.quickResult.downstreamMatchStartedShort}
+            </p>
+            <p className="text-[11px] text-amber-800">
+              {bn.quickResult.downstreamMatchStarted}
+            </p>
+          </div>
+        </div>
+      )}
 
       {submitError && (
         <div className="p-3 text-xs bg-rose-50 border border-rose-300 text-rose-800 rounded-lg flex items-start gap-2">
@@ -704,18 +793,31 @@ export function QuickResultForm({
 
           {/* Winner Selector */}
           <div>
-            <label className="text-xs font-semibold text-foreground block mb-1.5">
-              {bn.quickResult.winnerLabel}
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-semibold text-foreground">
+                {bn.quickResult.winnerLabel}
+              </label>
+              {isDownstreamLocked && (
+                <Badge variant="outline" className="text-[10px] text-amber-800 bg-amber-50 border-amber-300">
+                  {bn.quickResult.downstreamLockedNotice}
+                </Badge>
+              )}
+            </div>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
+                disabled={isDownstreamLocked}
                 onClick={() => {
+                  if (isDownstreamLocked) return;
                   setWinnerTeamId(teamAId);
                   if (resultType === "TIE") setResultType("BY_RUNS");
                 }}
                 className={`py-2 px-3 text-xs font-semibold rounded-lg border text-center transition-all ${
-                  winnerTeamId === teamAId
+                  isDownstreamLocked
+                    ? winnerTeamId === teamAId
+                      ? "bg-emerald-700 text-white border-emerald-800 cursor-not-allowed opacity-90"
+                      : "bg-muted text-muted-foreground border-border cursor-not-allowed opacity-50"
+                    : winnerTeamId === teamAId
                     ? "bg-emerald-600 text-white border-emerald-700 shadow-xs"
                     : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
                 }`}
@@ -724,12 +826,18 @@ export function QuickResultForm({
               </button>
               <button
                 type="button"
+                disabled={isDownstreamLocked}
                 onClick={() => {
+                  if (isDownstreamLocked) return;
                   setWinnerTeamId(teamBId);
                   if (resultType === "TIE") setResultType("BY_WICKETS");
                 }}
                 className={`py-2 px-3 text-xs font-semibold rounded-lg border text-center transition-all ${
-                  winnerTeamId === teamBId
+                  isDownstreamLocked
+                    ? winnerTeamId === teamBId
+                      ? "bg-emerald-700 text-white border-emerald-800 cursor-not-allowed opacity-90"
+                      : "bg-muted text-muted-foreground border-border cursor-not-allowed opacity-50"
+                    : winnerTeamId === teamBId
                     ? "bg-emerald-600 text-white border-emerald-700 shadow-xs"
                     : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
                 }`}
@@ -1135,7 +1243,13 @@ export function QuickResultForm({
         className="w-full h-12 text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-md gap-2"
       >
         <Trophy className="size-4" />
-        <span>{isSubmitting ? bn.quickResult.saving : bn.quickResult.saveResultBtn}</span>
+        <span>
+          {isSubmitting
+            ? bn.quickResult.saving
+            : isCompleted
+            ? bn.quickResult.updateResultBtn
+            : bn.quickResult.saveResultBtn}
+        </span>
       </Button>
 
       {/* Modal: Inline Match-Day Player Add */}

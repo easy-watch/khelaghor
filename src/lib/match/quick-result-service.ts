@@ -3,6 +3,7 @@ import { checkStaffAuthority } from "@/lib/auth/staff";
 import { bn } from "@/lib/i18n/bn";
 import { generateKhelaghorId, parseKhelaghorId } from "@/lib/security/khelaghor-id";
 import { MatchStatus, MatchResultType, Prisma } from "@prisma/client";
+import { revalidatePath } from "next/cache";
 import {
   SaveQuickResultInput,
   SaveQuickResultSchema,
@@ -30,6 +31,89 @@ export class QuickResultServiceError extends Error {
     this.status = status;
     this.code = code;
   }
+}
+
+export interface DownstreamLockResult {
+  locked: boolean;
+  lockedMatch?: {
+    id: string;
+    matchNo: number;
+    roundNumber: number;
+    status: MatchStatus;
+  } | null;
+}
+
+/**
+ * Checks whether any downstream match involving the winner is already LIVE or COMPLETED.
+ * If locked, changing the winner in an earlier match must be blocked.
+ */
+type DbClient = Parameters<Parameters<typeof db.$transaction>[0]>[0] | typeof db;
+
+export async function checkDownstreamLocked(
+  match: {
+    id: string;
+    tournamentId: string;
+    roundNumber: number;
+    winnerTeamId: string | null;
+    nextMatchId?: string | null;
+  },
+  txDb: DbClient = db
+): Promise<DownstreamLockResult> {
+  if (!match.winnerTeamId) {
+    return { locked: false, lockedMatch: null };
+  }
+
+  // 1. Direct nextMatch progression link
+  if (match.nextMatchId) {
+    const nextMatch = await txDb.match.findUnique({
+      where: { id: match.nextMatchId },
+      select: {
+        id: true,
+        matchNo: true,
+        roundNumber: true,
+        status: true,
+        deletedAt: true,
+      },
+    });
+
+    if (
+      nextMatch &&
+      !nextMatch.deletedAt &&
+      (nextMatch.status === MatchStatus.LIVE ||
+        nextMatch.status === MatchStatus.COMPLETED)
+    ) {
+      return { locked: true, lockedMatch: nextMatch };
+    }
+  }
+
+  // 2. Higher-round matches involving the winner (Round-by-Round mode)
+  const downstreamMatches = await txDb.match.findMany({
+    where: {
+      tournamentId: match.tournamentId,
+      roundNumber: { gt: match.roundNumber },
+      deletedAt: null,
+      OR: [
+        { teamAId: match.winnerTeamId },
+        { teamBId: match.winnerTeamId },
+      ],
+      status: {
+        in: [MatchStatus.LIVE, MatchStatus.COMPLETED],
+      },
+    },
+    select: {
+      id: true,
+      matchNo: true,
+      roundNumber: true,
+      status: true,
+    },
+    take: 1,
+  });
+
+  if (downstreamMatches.length > 0) {
+    return { locked: true, lockedMatch: downstreamMatches[0] };
+  }
+
+  return { locked: false, lockedMatch: null };
 }
 
 /**
@@ -171,11 +255,21 @@ export async function getMatchForQuickResult({
         )
       : [];
 
+  const downstreamCheck = await checkDownstreamLocked({
+    id: match.id,
+    tournamentId: match.tournamentId,
+    roundNumber: match.roundNumber,
+    winnerTeamId: match.winnerTeamId,
+    nextMatchId: match.nextMatchId,
+  });
+
   return {
     tournament,
     match,
     rules: match.rulesSnapshotJson || tournament.rulesJson,
     suggestedMoM: existingSuggestions,
+    isDownstreamLocked: downstreamCheck.locked,
+    lockedMatch: downstreamCheck.lockedMatch || null,
   };
 }
 
@@ -386,6 +480,7 @@ export async function saveQuickResult({
     where: { id: tournamentId },
     select: {
       id: true,
+      slug: true,
       rulesJson: true,
       rulesSchemaVersion: true,
       deletedAt: true,
@@ -442,7 +537,7 @@ export async function saveQuickResult({
   const defaultOvers = rules?.oversPerInnings ?? 8;
   const maxSquadCap = rules?.playersPerTeam ?? 9;
 
-  return await db.$transaction(async (tx) => {
+  const transactionResult = await db.$transaction(async (tx) => {
     // 1. Process any inline players provided in the save payload
     if (data.inlinePlayers && data.inlinePlayers.length > 0) {
       for (const ip of data.inlinePlayers) {
@@ -757,24 +852,156 @@ export async function saveQuickResult({
       data: { squadLocked: true },
     });
 
-    // 6. Mark losing team isEliminated = true and winner isEliminated = false
-    if (data.winnerTeamId) {
-      const loserTeamId: string =
-        data.winnerTeamId === teamAId ? teamBId : teamAId;
+    // 6. Winner change, downstream lock guard, safe re-advance & elimination
+    const oldWinnerId = match.winnerTeamId;
+    const newWinnerId = data.winnerTeamId || null;
+    const isWinnerChanging = oldWinnerId !== null && oldWinnerId !== newWinnerId;
 
+    if (isWinnerChanging) {
+      // Downstream Lock Guard:
+      // If any downstream match involving the old winner is LIVE or COMPLETED, BLOCK winner change!
+      const downstreamCheck = await checkDownstreamLocked(
+        {
+          id: match.id,
+          tournamentId: match.tournamentId,
+          roundNumber: match.roundNumber,
+          winnerTeamId: oldWinnerId,
+          nextMatchId: match.nextMatchId,
+        },
+        tx
+      );
+
+      if (downstreamCheck.locked) {
+        throw new QuickResultServiceError(
+          bn.quickResult.downstreamMatchStarted,
+          400,
+          "DOWNSTREAM_MATCH_LOCKED"
+        );
+      }
+
+      // Safe Re-Advance:
+      // (a) If direct linked nextMatch exists and is SCHEDULED, re-advance new winner into the slot
+      if (match.nextMatchId) {
+        const nextMatch = await tx.match.findUnique({
+          where: { id: match.nextMatchId },
+          select: { id: true, status: true, teamAId: true, teamBId: true },
+        });
+
+        if (nextMatch && nextMatch.status === MatchStatus.SCHEDULED) {
+          if (match.nextMatchSlot === "A") {
+            await tx.match.update({
+              where: { id: nextMatch.id },
+              data: { teamAId: newWinnerId },
+            });
+          } else if (match.nextMatchSlot === "B") {
+            await tx.match.update({
+              where: { id: nextMatch.id },
+              data: { teamBId: newWinnerId },
+            });
+          } else {
+            if (nextMatch.teamAId === oldWinnerId) {
+              await tx.match.update({
+                where: { id: nextMatch.id },
+                data: { teamAId: newWinnerId },
+              });
+            } else if (nextMatch.teamBId === oldWinnerId) {
+              await tx.match.update({
+                where: { id: nextMatch.id },
+                data: { teamBId: newWinnerId },
+              });
+            }
+          }
+        }
+      }
+
+      // (b) Round-by-Round mode: check if oldWinnerId is assigned to any higher-round SCHEDULED match
+      const higherScheduled = await tx.match.findMany({
+        where: {
+          tournamentId,
+          roundNumber: { gt: match.roundNumber },
+          deletedAt: null,
+          status: MatchStatus.SCHEDULED,
+          OR: [{ teamAId: oldWinnerId }, { teamBId: oldWinnerId }],
+        },
+      });
+
+      for (const hm of higherScheduled) {
+        if (hm.id !== match.nextMatchId) {
+          const updateData: { teamAId?: string | null; teamBId?: string | null } = {};
+          if (hm.teamAId === oldWinnerId) updateData.teamAId = newWinnerId;
+          if (hm.teamBId === oldWinnerId) updateData.teamBId = newWinnerId;
+          await tx.match.update({
+            where: { id: hm.id },
+            data: updateData,
+          });
+        }
+      }
+
+      // (c) Team elimination flip: old winner is eliminated, new winner is active, new loser is eliminated
+      await tx.tournamentTeam.update({
+        where: { id: oldWinnerId },
+        data: { isEliminated: true },
+      });
+
+      if (newWinnerId) {
+        await tx.tournamentTeam.update({
+          where: { id: newWinnerId },
+          data: { isEliminated: false },
+        });
+        const newLoserId = newWinnerId === teamAId ? teamBId : teamAId;
+        await tx.tournamentTeam.update({
+          where: { id: newLoserId },
+          data: { isEliminated: true },
+        });
+      }
+    } else if (oldWinnerId === null && newWinnerId) {
+      // First-time save with winner:
+      if (match.nextMatchId) {
+        const nextMatch = await tx.match.findUnique({
+          where: { id: match.nextMatchId },
+          select: { id: true, status: true },
+        });
+        if (nextMatch && nextMatch.status === MatchStatus.SCHEDULED) {
+          if (match.nextMatchSlot === "A") {
+            await tx.match.update({
+              where: { id: nextMatch.id },
+              data: { teamAId: newWinnerId },
+            });
+          } else if (match.nextMatchSlot === "B") {
+            await tx.match.update({
+              where: { id: nextMatch.id },
+              data: { teamBId: newWinnerId },
+            });
+          }
+        }
+      }
+
+      const loserTeamId = newWinnerId === teamAId ? teamBId : teamAId;
       await tx.tournamentTeam.update({
         where: { id: loserTeamId },
         data: { isEliminated: true },
       });
-
       await tx.tournamentTeam.update({
-        where: { id: data.winnerTeamId },
+        where: { id: newWinnerId },
         data: { isEliminated: false },
       });
     }
 
-    // 7. Update Match to COMPLETED and freeze rules snapshot
+    // Clean up any removed player stats if editing
+    const currentStatPlayerIds = data.playerStats.map((s) => s.playerId);
+    await tx.playerMatchStats.deleteMany({
+      where: {
+        matchId,
+        playerId: {
+          notIn: currentStatPlayerIds,
+        },
+      },
+    });
+
+    // 7. Update Match to COMPLETED, freeze rules snapshot, bump ogVersion, and clear ogImageUrl
+    const isEdit = match.status === MatchStatus.COMPLETED || match.winnerTeamId !== null;
     const rulesSnapshot = (match.rulesSnapshotJson ?? tournament.rulesJson) as Prisma.InputJsonValue;
+
     const updatedMatch = await tx.match.update({
       where: { id: matchId },
       data: {
@@ -788,6 +1015,8 @@ export async function saveQuickResult({
         tieBreakerType: data.tieBreakerType || null,
         momPlayerId: finalMomPlayerId,
         completedAt: new Date(),
+        ogVersion: isEdit ? { increment: 1 } : (match.ogVersion || 1),
+        ogImageUrl: null,
       },
       include: {
         teamA: {
@@ -811,5 +1040,34 @@ export async function saveQuickResult({
       playerStats: savedStats,
       suggestedMoM,
     };
+  }, {
+    timeout: 20000,
+    maxWait: 10000,
   });
+
+  // Revalidate Next.js cache paths
+  try {
+    revalidatePath(`/organizer/tournaments/${tournamentId}`);
+    revalidatePath(`/organizer/tournaments/${tournamentId}/matches/${matchId}/result`);
+    if (tournament.slug) {
+      revalidatePath(`/t/${tournament.slug}`);
+    }
+    revalidatePath(`/m/${matchId}`);
+  } catch {
+    // safe fallback in environments without Next.js cache context
+  }
+
+  return transactionResult;
+}
+
+/**
+ * Explicit helper for editing completed match results (Task 2.5).
+ */
+export async function editMatchResult(args: {
+  tournamentId: string;
+  matchId: string;
+  input: SaveQuickResultInput;
+  userId: string;
+}) {
+  return saveQuickResult(args);
 }

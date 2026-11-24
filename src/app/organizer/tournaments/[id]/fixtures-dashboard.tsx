@@ -613,6 +613,24 @@ export function FixturesDashboard({
                           </Button>
                         </div>
                       )}
+
+                      {/* Edit Result button for completed matches */}
+                      {match.status === "COMPLETED" && (
+                        <div className="flex flex-wrap items-center gap-1.5 ml-auto">
+                          <Link
+                            href={`/organizer/tournaments/${tournamentId}/matches/${match.id}/result`}
+                          >
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-7 text-[11px] px-2.5 text-slate-700 hover:bg-slate-100 font-semibold gap-1"
+                            >
+                              <Edit2 className="size-3" />
+                              <span>{bn.quickResult.actionEditResult}</span>
+                            </Button>
+                          </Link>
+                        </div>
+                      )}
                     </div>
                   )}
                 </CardContent>
