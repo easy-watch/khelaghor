@@ -17,11 +17,18 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "খেলাঘর (Khelaghor) — তৃণমূল ক্রিকেট টুর্নামেন্ট",
-  description: "বাংলাদেশের তৃণমূল ক্রিকেট টুর্নামেন্ট পরিচালনার আধুনিক বাংলা প্ল্যাটফর্ম",
+  title: {
+    default: "Khelaghor (খেলাঘর) — Grassroots Cricket Tournament Platform",
+    template: "%s | Khelaghor",
+  },
+  description:
+    "Khelaghor (খেলাঘর) is a grassroots cricket tournament management platform for creating knockout and group-stage fixtures, calculating ICC-accurate NRR points tables, and managing live scores.",
   manifest: "/manifest.json",
   icons: {
     icon: "/icon.svg",
+  },
+  verification: {
+    google: "googleca28fa3f12ab6abe",
   },
 };
 

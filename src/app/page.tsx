@@ -48,6 +48,34 @@ export default function HomePage() {
   return (
     <main className="min-h-screen bg-gradient-to-b from-emerald-50/40 via-background to-muted/20 px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-4xl space-y-8">
+        {/* Navigation Bar */}
+        <nav className="flex items-center justify-between border-b border-border/60 pb-4">
+          <Link href="/" className="flex items-center gap-2 group">
+            <div className="flex size-9 items-center justify-center rounded-lg bg-emerald-600 text-white font-bold shadow-xs">
+              <Trophy className="size-5" />
+            </div>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-lg sm:text-xl font-extrabold tracking-tight text-foreground group-hover:text-emerald-700 transition-colors">
+                Khelaghor
+              </span>
+              <span className="text-xs sm:text-sm font-medium text-muted-foreground">
+                ({bn.app.name})
+              </span>
+            </div>
+          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/organizer"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "border-emerald-300 text-emerald-800 hover:bg-emerald-50 text-xs sm:text-sm font-medium px-2.5 sm:px-3"
+              )}
+            >
+              {bn.auth.organizerPanel}
+            </Link>
+          </div>
+        </nav>
+
         {/* Header / Hero */}
         <header className="text-center space-y-3">
           <div className="flex flex-wrap items-center justify-center gap-2">
@@ -64,7 +92,7 @@ export default function HomePage() {
           </div>
 
           <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl text-foreground">
-            {bn.app.name} — {bn.samplePage.heroTitle}
+            <span className="text-emerald-700">Khelaghor</span> ({bn.app.name}) — {bn.samplePage.heroTitle}
           </h1>
 
           <p className="mx-auto max-w-2xl text-base sm:text-lg text-muted-foreground leading-relaxed">
@@ -230,6 +258,48 @@ export default function HomePage() {
             </Button>
           </div>
         </footer>
+
+        {/* About Khelaghor (Google OAuth & Platform Compliance) */}
+        <section
+          aria-labelledby="about-khelaghor-heading"
+          className="rounded-xl border border-border bg-card p-5 sm:p-6 text-left space-y-3 shadow-xs"
+        >
+          <div className="flex items-center gap-2">
+            <h2
+              id="about-khelaghor-heading"
+              className="text-base sm:text-lg font-bold text-foreground tracking-tight"
+            >
+              About Khelaghor
+            </h2>
+          </div>
+
+          <div className="space-y-2 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+            <p>
+              <strong className="text-foreground font-semibold">Purpose: </strong>
+              Khelaghor is a grassroots cricket tournament management web platform for creating knockout and group-stage fixtures, calculating ICC-accurate NRR points tables, collecting zero-login captain squad registrations, recording quick match scorecards, and printing A4 scoresheets.
+            </p>
+            <p>
+              <strong className="text-foreground font-semibold">Google Sign-In Usage: </strong>
+              Google Sign-In is used solely to authenticate tournament organizers (accessing only basic profile name, email address, and profile photo). Khelaghor does not access restricted user data and does not use Google APIs for AI image generation.
+            </p>
+          </div>
+
+          <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium">
+            <Link
+              href="/privacy"
+              className="text-emerald-700 hover:text-emerald-800 underline underline-offset-4"
+            >
+              Privacy Policy (গোপনীয়তা নীতি)
+            </Link>
+            <span className="text-muted-foreground/60">•</span>
+            <Link
+              href="/terms"
+              className="text-emerald-700 hover:text-emerald-800 underline underline-offset-4"
+            >
+              Terms of Service (ব্যবহারের শর্তাবলী)
+            </Link>
+          </div>
+        </section>
 
         <footer className="text-center text-xs text-muted-foreground space-y-2 pt-2 pb-4">
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
