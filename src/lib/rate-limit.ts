@@ -116,6 +116,22 @@ export class SlidingWindowRateLimiter {
 // Global singleton instance
 export const rateLimiter = new SlidingWindowRateLimiter();
 
+/**
+ * Extracts client IP address from request headers (x-forwarded-for, x-real-ip)
+ * or falls back to '127.0.0.1'.
+ */
+export function getClientIp(req: Request): string {
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) {
+    return forwarded.split(",")[0].trim();
+  }
+  const realIp = req.headers.get("x-real-ip");
+  if (realIp) {
+    return realIp.trim();
+  }
+  return "127.0.0.1";
+}
+
 // Standard rate-limit policy presets
 export const RATE_LIMIT_PRESETS = {
   /** Phone lookup: 5 requests per 10 minutes (blocks phone enumeration attacks) */
@@ -147,5 +163,10 @@ export const RATE_LIMIT_PRESETS = {
   SCORER_PIN_AUTH: {
     limit: 10,
     windowMs: 10 * 60 * 1000,
+  },
+  /** Public match live polling: 120 requests per minute per IP (generous for spectators polling every 10-15s) */
+  PUBLIC_LIVE_POLL: {
+    limit: 120,
+    windowMs: 60 * 1000,
   },
 } as const;

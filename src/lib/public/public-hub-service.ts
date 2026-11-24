@@ -15,6 +15,7 @@ import {
 } from "@/lib/leaderboard/leaderboard-service";
 import { GroupPointsTable } from "@/lib/cricket/points-table";
 import { getTournamentGroupsAndPointsTable } from "@/lib/group/group-service";
+import { formatBallLabel, ExtraType, WicketType } from "@/lib/cricket/scoring-reducer";
 
 export interface PublicTeamSummary {
   id: string;
@@ -697,3 +698,275 @@ export async function getPublicMatchScorecard(
     innings2,
   };
 }
+
+export interface PublicLiveBallDto {
+  sequenceNo: number;
+  overNo: number;
+  ballInOver: number;
+  label: string;
+  runs: number;
+  isWicket: boolean;
+  isBoundary: boolean;
+  isExtra: boolean;
+  extraType: string;
+}
+
+export interface PublicLiveMatchData {
+  matchId: string;
+  status: MatchStatus;
+  lastEventSeq: number;
+  since: number;
+  scorecard: PublicMatchScorecardData;
+  newEvents: {
+    sequenceNo: number;
+    eventKind: string;
+    overNo: number | null;
+    ballInOver: number | null;
+    runsOffBat: number;
+    extraRuns: number;
+    extraType: string;
+    isWicket: boolean;
+    wicketType: string | null;
+    label: string;
+  }[];
+  liveOver: {
+    overNo: number;
+    balls: PublicLiveBallDto[];
+  } | null;
+  recentBalls: PublicLiveBallDto[];
+  chase: {
+    target: number;
+    requiredRuns: number;
+    ballsRemaining: number;
+    requiredRunRate: number | null;
+  } | null;
+  currentBatters?: {
+    striker: { id: string; name: string; runs: number; balls: number } | null;
+    nonStriker: { id: string; name: string; runs: number; balls: number } | null;
+  } | null;
+  currentBowler?: {
+    id: string;
+    name: string;
+    overs: string;
+    runsConceded: number;
+    wickets: number;
+  } | null;
+}
+
+/**
+ * Retrieves the incremental live state for spectator polling on `/m/[id]`.
+ * Returns the full updated scorecard, max sequenceNo, events newer than `sinceSeq`,
+ * current over ball-by-ball pills, and active crease/chase indicators.
+ */
+export async function getPublicLiveMatchState({
+  matchId,
+  sinceSeq = 0,
+}: {
+  matchId: string;
+  sinceSeq?: number;
+}): Promise<PublicLiveMatchData | null> {
+  const scorecard = await getPublicMatchScorecard(matchId);
+  if (!scorecard) {
+    return null;
+  }
+
+  // Fetch match events for this match
+  const rawEvents = await db.matchEvent.findMany({
+    where: { matchId },
+    orderBy: { sequenceNo: "asc" },
+    select: {
+      sequenceNo: true,
+      eventKind: true,
+      inningsNo: true,
+      overNo: true,
+      ballInOver: true,
+      strikerId: true,
+      nonStrikerId: true,
+      bowlerId: true,
+      runsOffBat: true,
+      runsRan: true,
+      extraType: true,
+      extraRuns: true,
+      isLegalDelivery: true,
+      isWicket: true,
+      wicketType: true,
+    },
+  });
+
+  const lastEventSeq =
+    rawEvents.length > 0
+      ? rawEvents[rawEvents.length - 1].sequenceNo
+      : 0;
+
+  // Events since `sinceSeq`
+  const newEvents = rawEvents
+    .filter((e) => e.sequenceNo > sinceSeq)
+    .map((e) => {
+      const extraType = (e.extraType as ExtraType) ?? "NONE";
+      const wicketType = (e.wicketType as WicketType) ?? null;
+      const label = formatBallLabel(
+        e.runsOffBat,
+        extraType,
+        e.extraRuns,
+        e.isWicket,
+        wicketType
+      );
+      return {
+        sequenceNo: e.sequenceNo,
+        eventKind: String(e.eventKind),
+        overNo: e.overNo,
+        ballInOver: e.ballInOver,
+        runsOffBat: e.runsOffBat,
+        extraRuns: e.extraRuns,
+        extraType: String(e.extraType),
+        isWicket: e.isWicket,
+        wicketType: e.wicketType ? String(e.wicketType) : null,
+        label,
+      };
+    });
+
+  // Extract BALL delivery events for live pills
+  const ballEvents = rawEvents.filter(
+    (e) => String(e.eventKind) === "BALL" && e.overNo !== null
+  );
+
+  const mappedBalls: PublicLiveBallDto[] = ballEvents.map((b) => {
+    const extraType = (b.extraType as ExtraType) ?? "NONE";
+    const wicketType = (b.wicketType as WicketType) ?? null;
+    const label = formatBallLabel(
+      b.runsOffBat,
+      extraType,
+      b.extraRuns,
+      b.isWicket,
+      wicketType
+    );
+    const isBoundary =
+      extraType === "NONE" && (b.runsOffBat === 4 || b.runsOffBat === 6);
+    const isExtra = extraType !== "NONE";
+    return {
+      sequenceNo: b.sequenceNo,
+      overNo: b.overNo ?? 0,
+      ballInOver: b.ballInOver ?? 0,
+      label,
+      runs: b.runsOffBat + b.extraRuns,
+      isWicket: b.isWicket,
+      isBoundary,
+      isExtra,
+      extraType: String(b.extraType),
+    };
+  });
+
+  const recentBalls = mappedBalls.slice(-12);
+
+  let liveOver: PublicLiveMatchData["liveOver"] = null;
+  if (ballEvents.length > 0) {
+    const lastBall = ballEvents[ballEvents.length - 1];
+    const currentOverNo = lastBall.overNo ?? 0;
+    const currentInningsNo = lastBall.inningsNo ?? 1;
+
+    const overBalls = mappedBalls.filter((b, idx) => {
+      const raw = ballEvents[idx];
+      return raw.inningsNo === currentInningsNo && raw.overNo === currentOverNo;
+    });
+
+    liveOver = {
+      overNo: currentOverNo,
+      balls: overBalls,
+    };
+  }
+
+  // Active batter & bowler lookup from latest events and scorecard
+  let currentBatters: PublicLiveMatchData["currentBatters"] = null;
+  let currentBowler: PublicLiveMatchData["currentBowler"] = null;
+
+  if (ballEvents.length > 0) {
+    const lastBall = ballEvents[ballEvents.length - 1];
+    const allBatters = [
+      ...(scorecard.innings1?.batters ?? []),
+      ...(scorecard.innings2?.batters ?? []),
+    ];
+    const allBowlers = [
+      ...(scorecard.innings1?.bowlers ?? []),
+      ...(scorecard.innings2?.bowlers ?? []),
+    ];
+
+    const strikerMatch = lastBall.strikerId
+      ? allBatters.find((b) => b.playerId === lastBall.strikerId)
+      : null;
+    const nonStrikerMatch = lastBall.nonStrikerId
+      ? allBatters.find((b) => b.playerId === lastBall.nonStrikerId)
+      : null;
+    const bowlerMatch = lastBall.bowlerId
+      ? allBowlers.find((b) => b.playerId === lastBall.bowlerId)
+      : null;
+
+    if (strikerMatch || nonStrikerMatch) {
+      currentBatters = {
+        striker: strikerMatch
+          ? {
+              id: strikerMatch.playerId,
+              name: strikerMatch.playerName,
+              runs: strikerMatch.runs,
+              balls: strikerMatch.ballsFaced,
+            }
+          : null,
+        nonStriker: nonStrikerMatch
+          ? {
+              id: nonStrikerMatch.playerId,
+              name: nonStrikerMatch.playerName,
+              runs: nonStrikerMatch.runs,
+              balls: nonStrikerMatch.ballsFaced,
+            }
+          : null,
+      };
+    }
+
+    if (bowlerMatch) {
+      currentBowler = {
+        id: bowlerMatch.playerId,
+        name: bowlerMatch.playerName,
+        overs: bowlerMatch.overs,
+        runsConceded: bowlerMatch.runsConceded,
+        wickets: bowlerMatch.wickets,
+      };
+    }
+  }
+
+  // Chase calculations for 2nd innings
+  let chase: PublicLiveMatchData["chase"] = null;
+  if (scorecard.innings1?.summary && scorecard.innings2?.summary) {
+    const target = scorecard.innings1.summary.runs + 1;
+    const currentInn2Runs = scorecard.innings2.summary.runs;
+    const currentInn2Balls = scorecard.innings2.summary.legalBalls;
+    const allottedBalls = scorecard.innings2.summary.allottedBalls ?? 48; // default 8 overs (48 balls)
+
+    const requiredRuns = Math.max(0, target - currentInn2Runs);
+    const ballsRemaining = Math.max(0, allottedBalls - currentInn2Balls);
+    const requiredRunRate =
+      ballsRemaining > 0
+        ? Math.round((requiredRuns / (ballsRemaining / 6)) * 100) / 100
+        : null;
+
+    chase = {
+      target,
+      requiredRuns,
+      ballsRemaining,
+      requiredRunRate,
+    };
+  }
+
+  return {
+    matchId,
+    status: scorecard.match.status,
+    lastEventSeq,
+    since: sinceSeq,
+    scorecard,
+    newEvents,
+    liveOver,
+    recentBalls,
+    chase,
+    currentBatters,
+    currentBowler,
+  };
+}
+

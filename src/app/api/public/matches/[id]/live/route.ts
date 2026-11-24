@@ -1,0 +1,43 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getPublicLiveMatchState } from "@/lib/public/public-hub-service";
+import { createCachedResponse } from "@/lib/http/etag";
+import { rateLimiter, getClientIp, RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
+import { bn } from "@/lib/i18n/bn";
+
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params;
+
+  // Rate limiting: 120 polls per minute per client IP
+  const clientIp = getClientIp(req);
+  const rl = rateLimiter.check(
+    `live-poll:${clientIp}`,
+    RATE_LIMIT_PRESETS.PUBLIC_LIVE_POLL
+  );
+  if (!rl.success) {
+    return NextResponse.json(
+      { error: bn.rateLimit.tooManyRequests, code: "RATE_LIMITED" },
+      { status: 429, headers: rl.headers }
+    );
+  }
+
+  const sinceParam = req.nextUrl.searchParams.get("since");
+  const sinceSeq = sinceParam ? Math.max(0, parseInt(sinceParam, 10) || 0) : 0;
+
+  const data = await getPublicLiveMatchState({ matchId: id, sinceSeq });
+  if (!data) {
+    return NextResponse.json(
+      { error: "Match not found", code: "NOT_FOUND" },
+      { status: 404 }
+    );
+  }
+
+  // CDN caching: s-maxage=2, stale-while-revalidate=10, strong ETag + 304 Not Modified
+  return createCachedResponse(data, req, {
+    sMaxAge: 2,
+    maxAge: 0,
+    staleWhileRevalidate: 10,
+  });
+}

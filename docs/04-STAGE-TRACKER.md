@@ -79,7 +79,7 @@
   - *Done Criteria:* Airplane Mode mid-over allows scoring 6 balls + Undo, offline reload without losing state, and clean sync on reconnect; stale-epoch phone is rejected.
 - [x] **4.3 Scorer Staff PIN-Link & Sunlight-Readable Keypad UI:** Allow `OWNER` to issue `TournamentStaff.SCORER` PIN-links + "Take Over Scoring" (`scorerEpoch++`) + thumb-friendly (`>= 48px`) one-handed keypad + mid-match switch to Quick Result fallback.
   - *Done Criteria:* Non-organizer scorer runs a match outdoors via PIN-link; organizer takeover locks out previous phone cleanly.
-- [ ] **4.4 Incremental Live Spectator Polling:** Update `/m/[id]` to poll `GET /api/public/matches/[id]/live?since=seq` every 10–15s with `ETag`/`304` and Page Visibility pause when backgrounded.
+- [x] **4.4 Incremental Live Spectator Polling:** Update `/m/[id]` to poll `GET /api/public/matches/[id]/live?since=seq` every 10–15s with `ETag`/`304` and Page Visibility pause when backgrounded.
   - *Done Criteria:* Idle polls return `304 Not Modified`; zero requests fire when tab is hidden.
 
 ---

@@ -390,7 +390,7 @@ function formatDismissalText(
   }
 }
 
-function formatBallLabel(
+export function formatBallLabel(
   runsOffBat: number,
   extraType: ExtraType,
   extraRuns: number,
