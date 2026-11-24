@@ -11,11 +11,17 @@ import {
 } from "./fixtures-dashboard";
 import { LeaderboardView } from "@/components/leaderboard/leaderboard-view";
 import { TournamentLeaderboards } from "@/lib/leaderboard/leaderboard-service";
-import { Trophy, Users, Award } from "lucide-react";
+import { Trophy, Users, Award, Table2 } from "lucide-react";
+import {
+  GroupsDashboard,
+  GroupsDashboardData,
+  ApprovedTeamItem,
+} from "./groups-dashboard";
 
 interface TournamentManagementTabsProps {
   tournamentId: string;
   tournamentName: string;
+  tournamentFormat: string;
   playersPerTeam: number;
   teams: TeamItem[];
   initialRounds: RoundGroup[];
@@ -26,13 +32,16 @@ interface TournamentManagementTabsProps {
     name: string;
     shortName: string;
     registrationOrder?: number | null;
+    groupName?: string | null;
   }[];
   leaderboards: TournamentLeaderboards;
+  groupsData?: GroupsDashboardData;
 }
 
 export function TournamentManagementTabs({
   tournamentId,
   tournamentName,
+  tournamentFormat,
   playersPerTeam,
   teams,
   initialRounds,
@@ -40,10 +49,22 @@ export function TournamentManagementTabs({
   eliminatedTeams,
   approvedTeams,
   leaderboards,
+  groupsData,
 }: TournamentManagementTabsProps) {
+  const isGroupFormat =
+    tournamentFormat === "GROUP_KNOCKOUT" ||
+    tournamentFormat === "SINGLE_LEAGUE" ||
+    (groupsData && groupsData.groups.length > 0);
+
   // If there are matches already created, default to fixtures tab, else teams
-  const [activeTab, setActiveTab] = useState<"FIXTURES" | "TEAMS" | "LEADERBOARDS">(
-    initialRounds.length > 0 ? "FIXTURES" : "TEAMS"
+  const [activeTab, setActiveTab] = useState<
+    "FIXTURES" | "POINTS_TABLE" | "TEAMS" | "LEADERBOARDS"
+  >(
+    isGroupFormat && groupsData && groupsData.groups.length > 0
+      ? "POINTS_TABLE"
+      : initialRounds.length > 0
+      ? "FIXTURES"
+      : "TEAMS"
   );
 
   const totalMatches = initialRounds.reduce(
@@ -76,6 +97,21 @@ export function TournamentManagementTabs({
             {toBengaliDigits(totalMatches)}
           </span>
         </button>
+
+        {isGroupFormat && (
+          <button
+            type="button"
+            onClick={() => setActiveTab("POINTS_TABLE")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-colors ${
+              activeTab === "POINTS_TABLE"
+                ? "bg-emerald-600 text-white shadow-xs"
+                : "bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/80"
+            }`}
+          >
+            <Table2 className="size-4" />
+            <span>{bn.pointsTable.tabPointsTable}</span>
+          </button>
+        )}
 
         <button
           type="button"
@@ -122,6 +158,13 @@ export function TournamentManagementTabs({
           advancingTeams={advancingTeams}
           eliminatedTeams={eliminatedTeams}
           approvedTeams={approvedTeams}
+        />
+      ) : activeTab === "POINTS_TABLE" && groupsData ? (
+        <GroupsDashboard
+          tournamentId={tournamentId}
+          tournamentName={tournamentName}
+          initialData={groupsData}
+          approvedTeams={approvedTeams as unknown as ApprovedTeamItem[]}
         />
       ) : activeTab === "TEAMS" ? (
         <TeamsDashboard

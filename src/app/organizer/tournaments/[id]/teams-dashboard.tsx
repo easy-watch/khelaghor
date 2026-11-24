@@ -48,6 +48,7 @@ export interface TeamItem {
   approvalStatus: "APPROVED" | "PENDING" | "REJECTED";
   registrationOrder?: number | null;
   captainName?: string | null;
+  groupName?: string | null;
   squadLocked: boolean;
   squad: SquadMemberItem[];
   _count: {

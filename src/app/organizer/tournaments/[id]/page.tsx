@@ -8,6 +8,7 @@ import { checkStaffAuthority } from "@/lib/auth/staff";
 import { getTournamentTeams } from "@/lib/team/team-service";
 import { getTournamentFixtures } from "@/lib/fixture/fixture-service";
 import { getTournamentLeaderboards } from "@/lib/leaderboard/leaderboard-service";
+import { getTournamentGroupsAndPointsTable } from "@/lib/group/group-service";
 import { TeamItem } from "./teams-dashboard";
 import { TournamentManagementTabs } from "./tournament-management-tabs";
 import { RoundGroup } from "./fixtures-dashboard";
@@ -112,10 +113,14 @@ async function TournamentDetail({
       name: t.name,
       shortName: t.shortName,
       registrationOrder: t.registrationOrder,
+      groupName: t.groupName,
     }));
 
   // 5. Fetch tournament leaderboards
   const leaderboards = await getTournamentLeaderboards(tournamentId);
+
+  // 6. Fetch groups & points table
+  const groupsData = await getTournamentGroupsAndPointsTable(tournamentId);
 
   const rules = tournament.rulesJson as { playersPerTeam?: number } | null;
   const playersPerTeam = rules?.playersPerTeam ?? 9;
@@ -191,7 +196,11 @@ async function TournamentDetail({
             variant="outline"
             className="border-emerald-200 text-emerald-800 text-xs"
           >
-            {bn.tournament.formatKnockout}
+            {tournament.format === "GROUP_KNOCKOUT"
+              ? bn.tournament.formatGroupKnockout
+              : tournament.format === "SINGLE_LEAGUE"
+              ? bn.tournament.formatSingleLeague
+              : bn.tournament.formatKnockout}
           </Badge>
 
           <Badge variant="secondary" className="text-xs">
@@ -232,10 +241,11 @@ async function TournamentDetail({
         </div>
       </div>
 
-      {/* Tournament Management Tabs (Fixtures, Teams & Leaderboards) */}
+      {/* Tournament Management Tabs (Fixtures, Groups, Teams & Leaderboards) */}
       <TournamentManagementTabs
         tournamentId={tournament.id}
         tournamentName={tournament.name}
+        tournamentFormat={tournament.format}
         playersPerTeam={playersPerTeam}
         teams={teams}
         initialRounds={fixturesData.rounds as unknown as RoundGroup[]}
@@ -243,6 +253,7 @@ async function TournamentDetail({
         eliminatedTeams={fixturesData.eliminatedTeams}
         approvedTeams={approvedTeams}
         leaderboards={leaderboards}
+        groupsData={groupsData}
       />
     </div>
   );

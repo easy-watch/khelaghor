@@ -21,17 +21,31 @@ import {
   Users,
   BarChart3,
   Flame,
+  Table2,
 } from "lucide-react";
+import { PointsTableView } from "@/components/points-table/points-table-view";
 
 interface PublicHubViewProps {
   data: PublicTournamentHubData;
 }
 
 export function PublicHubView({ data }: PublicHubViewProps) {
-  const { tournament, teams, rounds, todayMatches, leaderboards } = data;
+  const { tournament, teams, rounds, todayMatches, leaderboards, pointsTable } = data;
 
-  const [mainTab, setMainTab] = useState<"SCHEDULE" | "LEADERBOARDS" | "TEAMS">(
-    "SCHEDULE"
+  const hasPointsTable = Boolean(
+    pointsTable &&
+      pointsTable.length > 0 &&
+      pointsTable.some((g) => g.standings.length > 0)
+  );
+
+  const [mainTab, setMainTab] = useState<
+    "SCHEDULE" | "POINTS_TABLE" | "LEADERBOARDS" | "TEAMS"
+  >(
+    hasPointsTable &&
+      (tournament.format === "GROUP_KNOCKOUT" ||
+        tournament.format === "SINGLE_LEAGUE")
+      ? "POINTS_TABLE"
+      : "SCHEDULE"
   );
 
   // Default active round is the latest round with matches or round 1
@@ -60,7 +74,13 @@ export function PublicHubView({ data }: PublicHubViewProps) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
               <Sparkles className="size-3" />
-              <span>{bn.tournament.formatKnockout}</span>
+              <span>
+                {tournament.format === "GROUP_KNOCKOUT"
+                  ? bn.tournament.formatGroupKnockout
+                  : tournament.format === "SINGLE_LEAGUE"
+                  ? bn.tournament.formatSingleLeague
+                  : bn.tournament.formatKnockout}
+              </span>
             </span>
 
             {/* Prominent Share Button */}
@@ -139,6 +159,21 @@ export function PublicHubView({ data }: PublicHubViewProps) {
           <Calendar className="size-4" />
           <span>{bn.publicHub.tabSchedule}</span>
         </button>
+
+        {hasPointsTable && (
+          <button
+            type="button"
+            onClick={() => setMainTab("POINTS_TABLE")}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all shrink-0 ${
+              mainTab === "POINTS_TABLE"
+                ? "bg-emerald-600 text-white shadow-xs"
+                : "bg-muted text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Table2 className="size-4" />
+            <span>{bn.pointsTable.tabPointsTable}</span>
+          </button>
+        )}
 
         <button
           type="button"
@@ -274,6 +309,10 @@ export function PublicHubView({ data }: PublicHubViewProps) {
             ))}
           </div>
         </div>
+      )}
+
+      {mainTab === "POINTS_TABLE" && pointsTable && (
+        <PointsTableView groups={pointsTable} showKnockoutIndicator={true} />
       )}
 
       {/* Footer Share Prompt */}

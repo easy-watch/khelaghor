@@ -13,6 +13,8 @@ import {
   getTournamentLeaderboards,
   TournamentLeaderboards,
 } from "@/lib/leaderboard/leaderboard-service";
+import { GroupPointsTable } from "@/lib/cricket/points-table";
+import { getTournamentGroupsAndPointsTable } from "@/lib/group/group-service";
 
 export interface PublicTeamSummary {
   id: string;
@@ -83,6 +85,7 @@ export interface PublicTournamentHubData {
     startDate: string | null;
     formattedStartDate: string | null;
     status: TournamentStatus;
+    format: string;
     playersPerTeam: number;
     oversPerInnings: number;
     ogImageUrl: string | null;
@@ -92,6 +95,7 @@ export interface PublicTournamentHubData {
   rounds: PublicRoundGroup[];
   todayMatches: PublicMatchItem[];
   leaderboards: TournamentLeaderboards;
+  pointsTable: GroupPointsTable[];
 }
 
 export interface PublicBatterLine {
@@ -221,6 +225,7 @@ export async function getPublicTournamentHub(
       district: true,
       upazila: true,
       startDate: true,
+      format: true,
       status: true,
       rulesJson: true,
       ogImageUrl: true,
@@ -416,6 +421,9 @@ export async function getPublicTournamentHub(
   // Fetch Leaderboards
   const leaderboards = await getTournamentLeaderboards(tournament.id, { limit: 5 });
 
+  // Fetch Points Table / Groups
+  const { groups } = await getTournamentGroupsAndPointsTable(tournament.id);
+
   return {
     tournament: {
       id: tournament.id,
@@ -429,6 +437,7 @@ export async function getPublicTournamentHub(
         ? formatBanglaDate(tournament.startDate)
         : null,
       status: tournament.status,
+      format: tournament.format,
       playersPerTeam,
       oversPerInnings,
       ogImageUrl: tournament.ogImageUrl,
@@ -438,6 +447,7 @@ export async function getPublicTournamentHub(
     rounds,
     todayMatches,
     leaderboards,
+    pointsTable: groups,
   };
 }
 

@@ -83,7 +83,7 @@ export const TournamentStep1Schema = z.object({
   upazila: z.string().trim().optional(),
   startDate: z.string().optional(),
   pitchType: z.enum(["SHORT_PITCH", "FULL_PITCH", "CUSTOM"]).default("SHORT_PITCH"),
-  format: z.literal("KNOCKOUT").default("KNOCKOUT"),
+  format: z.enum(["KNOCKOUT", "GROUP_KNOCKOUT", "SINGLE_LEAGUE"]).default("KNOCKOUT"),
 });
 
 export type TournamentStep1Data = z.infer<typeof TournamentStep1Schema>;
@@ -130,7 +130,7 @@ export const CreateTournamentSubmitSchema = z.object({
   upazila: z.string().trim().optional().nullable(),
   startDate: z.string().optional().nullable(),
   pitchType: z.enum(["SHORT_PITCH", "FULL_PITCH", "CUSTOM"]).default("SHORT_PITCH"),
-  format: z.literal("KNOCKOUT").default("KNOCKOUT"),
+  format: z.enum(["KNOCKOUT", "GROUP_KNOCKOUT", "SINGLE_LEAGUE"]).default("KNOCKOUT"),
   rules: TournamentRulesSchema,
   status: z.enum(["DRAFT", "ONGOING"]).default("ONGOING"),
   publicRegistrationOpen: z.boolean().default(false),

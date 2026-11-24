@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import {
   Trophy,
   ArrowRight,
@@ -327,35 +328,71 @@ export default function CreateTournamentWizardPage() {
               </div>
             </div>
 
-            {/* Format Card (Locked to Knockout) */}
+            {/* Format Selection (Knockout, Group + Knockout, Single League) */}
             <div className="pt-2">
               <label className="block text-sm font-semibold text-foreground mb-2">
                 {bn.tournament.formatLabel}
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="rounded-lg border-2 border-emerald-600 bg-emerald-50/60 p-3.5 space-y-1">
+                {/* 1. Knockout */}
+                <button
+                  type="button"
+                  onClick={() => setStep1Data({ ...step1Data, format: "KNOCKOUT" })}
+                  className={cn(
+                    "rounded-lg border-2 p-3.5 space-y-1 text-left transition-colors cursor-pointer",
+                    step1Data.format === "KNOCKOUT"
+                      ? "border-emerald-600 bg-emerald-50/60"
+                      : "border-border bg-card hover:border-emerald-300"
+                  )}
+                >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-emerald-950 text-sm">{bn.tournament.formatKnockout}</span>
-                    <CheckCircle2 className="size-4 text-emerald-600" />
+                    <span className="font-bold text-foreground text-sm">{bn.tournament.formatKnockout}</span>
+                    {step1Data.format === "KNOCKOUT" && <CheckCircle2 className="size-4 text-emerald-600" />}
                   </div>
-                  <p className="text-xs text-emerald-800 leading-snug">
+                  <p className="text-xs text-muted-foreground leading-snug">
                     {bn.tournament.formatKnockoutDesc}
                   </p>
-                </div>
+                </button>
 
-                <div className="rounded-lg border border-dashed border-border bg-muted/40 p-3.5 space-y-1 opacity-70 cursor-not-allowed">
+                {/* 2. Group + Knockout */}
+                <button
+                  type="button"
+                  onClick={() => setStep1Data({ ...step1Data, format: "GROUP_KNOCKOUT" })}
+                  className={cn(
+                    "rounded-lg border-2 p-3.5 space-y-1 text-left transition-colors cursor-pointer",
+                    step1Data.format === "GROUP_KNOCKOUT"
+                      ? "border-emerald-600 bg-emerald-50/60"
+                      : "border-border bg-card hover:border-emerald-300"
+                  )}
+                >
                   <div className="flex items-center justify-between">
-                    <span className="font-medium text-xs text-muted-foreground">{bn.tournament.formatLeagueComingSoon}</span>
+                    <span className="font-bold text-foreground text-sm">{bn.tournament.formatGroupKnockout}</span>
+                    {step1Data.format === "GROUP_KNOCKOUT" && <CheckCircle2 className="size-4 text-emerald-600" />}
                   </div>
-                  <p className="text-xs text-muted-foreground">পাইলট পরবর্তী আপগ্রেড</p>
-                </div>
+                  <p className="text-xs text-muted-foreground leading-snug">
+                    {bn.tournament.formatGroupKnockoutDesc}
+                  </p>
+                </button>
 
-                <div className="rounded-lg border border-dashed border-border bg-muted/40 p-3.5 space-y-1 opacity-70 cursor-not-allowed">
+                {/* 3. Single League */}
+                <button
+                  type="button"
+                  onClick={() => setStep1Data({ ...step1Data, format: "SINGLE_LEAGUE" })}
+                  className={cn(
+                    "rounded-lg border-2 p-3.5 space-y-1 text-left transition-colors cursor-pointer",
+                    step1Data.format === "SINGLE_LEAGUE"
+                      ? "border-emerald-600 bg-emerald-50/60"
+                      : "border-border bg-card hover:border-emerald-300"
+                  )}
+                >
                   <div className="flex items-center justify-between">
-                    <span className="font-medium text-xs text-muted-foreground">{bn.tournament.formatGroupKnockoutComingSoon}</span>
+                    <span className="font-bold text-foreground text-sm">{bn.tournament.formatSingleLeague}</span>
+                    {step1Data.format === "SINGLE_LEAGUE" && <CheckCircle2 className="size-4 text-emerald-600" />}
                   </div>
-                  <p className="text-xs text-muted-foreground">পাইলট পরবর্তী আপগ্রেড</p>
-                </div>
+                  <p className="text-xs text-muted-foreground leading-snug">
+                    {bn.tournament.formatSingleLeagueDesc}
+                  </p>
+                </button>
               </div>
             </div>
           </CardContent>

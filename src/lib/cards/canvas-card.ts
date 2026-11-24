@@ -71,6 +71,22 @@ export interface ChampionCardData {
   momOrMvpPlayer?: PlayerCardInfo | null;
 }
 
+export interface PointsTableCardStanding {
+  rank: number;
+  teamName: string;
+  played: number;
+  won: number;
+  lost: number;
+  points: number;
+  nrr: string;
+}
+
+export interface PointsTableCardData {
+  tournamentName: string;
+  groupName?: string;
+  standings: PointsTableCardStanding[];
+}
+
 export const TEST_CONJUNCTS = [
   { text: "ক্রিকেট", label: "ক্র (ক্ + র-ফলা)" },
   { text: "টুর্নামেন্ট", label: "র্ন্ট (রেফ + ন + ট)" },
@@ -973,6 +989,205 @@ export async function renderChampionCardToCanvas(
     CARD_WIDTH / 2,
     542
   );
+
+  drawCardWatermark(ctx);
+}
+
+/**
+ * 4. POINTS TABLE & NRR SHARE CARD (TASK P.4)
+ * Generates an ink-deep emerald & gold 1200x630 social card for tournament group standings.
+ */
+export async function renderPointsTableCardToCanvas(
+  canvas: HTMLCanvasElement,
+  data: PointsTableCardData
+): Promise<void> {
+  await waitForBanglaFonts();
+
+  canvas.width = CARD_WIDTH;
+  canvas.height = CARD_HEIGHT;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    throw new Error("Unable to obtain 2D canvas context");
+  }
+
+  // 1. Background & Outer Border
+  drawCardBackground(ctx);
+
+  // 2. Header
+  drawCardHeader(ctx, data.tournamentName, data.groupName || "পয়েন্টস টেবিল");
+
+  // 3. Subtitle / Group Badge Banner
+  ctx.save();
+  ctx.fillStyle = "rgba(16, 185, 129, 0.18)";
+  ctx.strokeStyle = "rgba(16, 185, 129, 0.5)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  safeRoundRect(ctx, 55, 96, CARD_WIDTH - 110, 42, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#fbbf24";
+  ctx.font = getCanvasFont(700, 20);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  const titleText = data.groupName
+    ? `${data.groupName} — পয়েন্টস টেবিল ও নেট রান রেট (NRR)`
+    : "পয়েন্টস টেবিল ও নেট রান রেট (NRR)";
+  ctx.fillText(titleText, 75, 117);
+
+  ctx.fillStyle = "#a7f3d0";
+  ctx.font = getCanvasFont(600, 14);
+  ctx.textAlign = "right";
+  ctx.fillText("আইসিসি মানদণ্ড", CARD_WIDTH - 75, 117);
+  ctx.restore();
+
+  // 4. Table Header
+  const tableY = 150;
+  const rowHeight = 52;
+  const colX = {
+    pos: 90,
+    team: 160,
+    played: 610,
+    won: 710,
+    lost: 810,
+    points: 920,
+    nrr: 1080,
+  };
+
+  ctx.save();
+  ctx.fillStyle = "rgba(2, 44, 34, 0.85)";
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  safeRoundRect(ctx, 55, tableY, CARD_WIDTH - 110, 36, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = getCanvasFont(700, 14);
+  ctx.textBaseline = "middle";
+
+  ctx.textAlign = "center";
+  ctx.fillText("নং", colX.pos, tableY + 18);
+
+  ctx.textAlign = "left";
+  ctx.fillText("দল", colX.team, tableY + 18);
+
+  ctx.textAlign = "center";
+  ctx.fillText("ম্যাচ", colX.played, tableY + 18);
+  ctx.fillText("জয়", colX.won, tableY + 18);
+  ctx.fillText("হার", colX.lost, tableY + 18);
+  ctx.fillText("পয়েন্ট", colX.points, tableY + 18);
+
+  ctx.textAlign = "right";
+  ctx.fillText("NRR", colX.nrr, tableY + 18);
+  ctx.restore();
+
+  // 5. Standings Rows (up to 6 teams)
+  const displayStandings = data.standings.slice(0, 6);
+  displayStandings.forEach((s, idx) => {
+    const y = tableY + 44 + idx * rowHeight;
+    const isTopTwo = idx < 2;
+
+    ctx.save();
+    // Row background
+    if (isTopTwo) {
+      ctx.fillStyle = "rgba(16, 185, 129, 0.12)";
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.4)";
+      ctx.lineWidth = 1.5;
+    } else {
+      ctx.fillStyle = idx % 2 === 0 ? "rgba(255, 255, 255, 0.04)" : "rgba(255, 255, 255, 0.02)";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.06)";
+      ctx.lineWidth = 1;
+    }
+
+    ctx.beginPath();
+    safeRoundRect(ctx, 55, y, CARD_WIDTH - 110, rowHeight - 6, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textBaseline = "middle";
+    const rowMidY = y + (rowHeight - 6) / 2;
+
+    // Position / Rank
+    ctx.textAlign = "center";
+    if (isTopTwo) {
+      ctx.fillStyle = "#34d399";
+      ctx.font = getCanvasFont(800, 18);
+      // Small qualifier dot
+      ctx.beginPath();
+      ctx.arc(colX.pos - 16, rowMidY, 4, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = getCanvasFont(700, 16);
+    }
+    ctx.fillText(toBengaliDigits(s.rank), colX.pos, rowMidY);
+
+    // Team Name
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = getCanvasFont(700, 18);
+    const maxTeamW = 420;
+    let displayName = s.teamName;
+    if (ctx.measureText(displayName).width > maxTeamW) {
+      while (ctx.measureText(displayName + "…").width > maxTeamW && displayName.length > 0) {
+        displayName = displayName.slice(0, -1);
+      }
+      displayName += "…";
+    }
+    ctx.fillText(displayName, colX.team, rowMidY);
+
+    // Played, Won, Lost
+    ctx.textAlign = "center";
+    ctx.font = getCanvasFont(600, 16);
+
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillText(toBengaliDigits(s.played), colX.played, rowMidY);
+
+    ctx.fillStyle = "#34d399";
+    ctx.fillText(toBengaliDigits(s.won), colX.won, rowMidY);
+
+    ctx.fillStyle = "#f87171";
+    ctx.fillText(toBengaliDigits(s.lost), colX.lost, rowMidY);
+
+    // Points
+    ctx.fillStyle = "#fbbf24";
+    ctx.font = getCanvasFont(800, 20);
+    ctx.fillText(toBengaliDigits(s.points), colX.points, rowMidY);
+
+    // NRR
+    ctx.textAlign = "right";
+    ctx.font = getCanvasFont(700, 16);
+    const isPositive = s.nrr.startsWith("+");
+    const isNegative = s.nrr.startsWith("-");
+    ctx.fillStyle = isPositive ? "#34d399" : isNegative ? "#f87171" : "#cbd5e1";
+    ctx.fillText(s.nrr, colX.nrr, rowMidY);
+
+    ctx.restore();
+  });
+
+  // 6. Qualification Bottom Note
+  const footerNoteY = 525;
+  ctx.save();
+  ctx.fillStyle = "rgba(2, 44, 34, 0.75)";
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  safeRoundRect(ctx, 55, footerNoteY, CARD_WIDTH - 110, 42, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#a7f3d0";
+  ctx.font = getCanvasFont(600, 15);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(
+    "★ সবুজ চিহ্নিত শীর্ষ ২ দল সেমিফাইনালে উত্তীর্ণ হবে  •  সম্পূর্ণ লাইভ আপডেট: khelaghor.app",
+    CARD_WIDTH / 2,
+    footerNoteY + 21
+  );
+  ctx.restore();
 
   drawCardWatermark(ctx);
 }

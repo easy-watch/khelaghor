@@ -67,7 +67,7 @@
   - *Done Criteria:* Merging two duplicate players who appeared in the same team or match succeeds with zero unique-constraint errors and preserves primary stats.
 - [ ] **P.3 Rate-Limited Pilot Analytics (`AnalyticsEvent`):** Wire `tournament_created` and `match_completed` (with `actorUserId` for repeat-organizer tracking) plus rate-limited public `card_downloaded` / `share_tapped` events and a simple founder stats page.
   - *Done Criteria:* Rapid public spam taps are rate-limited (`429`); founder view shows tournaments per organizer and card download counts.
-- [ ] **P.4 League & `GROUP_KNOCKOUT` Engine (Points Table, NRR & Points Card):** Re-enable `SINGLE_LEAGUE` and `GROUP_KNOCKOUT` in 2.1 form; implement Group Draw, pure Points Table & Shortened-Match NRR calculator (`allottedBalls`, Super Over/Walkover/Bye excluded, `manualRank`, explicit `deletedAt: null`), `A1 vs B2` / `B1 vs A2` slot fill + group-edit reversal/block, and **Points Table Bangla Card**.
+- [x] **P.4 League & `GROUP_KNOCKOUT` Engine (Points Table, NRR & Points Card):** Re-enable `SINGLE_LEAGUE` and `GROUP_KNOCKOUT` in 2.1 form; implement Group Draw, pure Points Table & Shortened-Match NRR calculator (`allottedBalls`, Super Over/Walkover/Bye excluded, `manualRank`, explicit `deletedAt: null`), `A1 vs B2` / `B1 vs A2` slot fill + group-edit reversal/block, and **Points Table Bangla Card**.
   - *Done Criteria:* Unit tests pass for shortened-match (`4-over` all-out) NRR, Super Over exclusion, `manualRank`, deleted-match exclusion, and 8-team `GROUP_KNOCKOUT` semi-final slot fill/block.
 
 ---

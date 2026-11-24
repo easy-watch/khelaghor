@@ -10,11 +10,13 @@ import {
   renderFixtureCardToCanvas,
   renderResultCardToCanvas,
   renderChampionCardToCanvas,
+  renderPointsTableCardToCanvas,
   drawPlayerAvatarBadge,
   loadImageSafely,
   FixtureCardData,
   ResultCardData,
   ChampionCardData,
+  PointsTableCardData,
 } from "./canvas-card";
 import { toBengaliDigits } from "@/lib/format/bangla";
 import {
@@ -326,6 +328,38 @@ describe("Task 1.5 & Task 3.2: 3 Viral Bangla Share Cards & Staff R2 OG Preview"
       expect(drawnTexts.some((t) => t.includes("২৪ দলের নকআউট"))).toBe(true);
       expect(drawnTexts.some((t) => t.includes("ফাইনাল ম্যাচ সেরা"))).toBe(true);
       expect(drawnTexts.some((t) => t.includes("অভিনন্দন চ্যাম্পিয়ন দল"))).toBe(true);
+    });
+  });
+
+  describe("4.1 Card 4: 'পয়েন্টস টেবিল ও NRR' (Points Table Card)", () => {
+    it("renders points table card onto 1200x630 canvas with group name, standings, and NRR", async () => {
+      const { mockCanvas, drawnTexts } = createMockCanvas();
+
+      const pointsData: PointsTableCardData = {
+        tournamentName: "বিশ্বকাপ শর্ট-পিচ ক্রিকেট ২০২৬",
+        groupName: "গ্রুপ A",
+        standings: [
+          { rank: 1, teamName: "টাইটানস একাদশ", played: 3, won: 3, lost: 0, points: 6, nrr: "+১.২৫০" },
+          { rank: 2, teamName: "ওয়ারিয়র্স স্পোর্টস", played: 3, won: 2, lost: 1, points: 4, nrr: "+০.৪৫০" },
+          { rank: 3, teamName: "রাইজিং স্টারস", played: 3, won: 1, lost: 2, points: 2, nrr: "-০.৩০০" },
+          { rank: 4, teamName: "ভিক্টোরিয়া বয়েজ", played: 3, won: 0, lost: 3, points: 0, nrr: "-১.৪০০" },
+        ],
+      };
+
+      await renderPointsTableCardToCanvas(mockCanvas, pointsData);
+
+      expect(mockCanvas.width).toBe(1200);
+      expect(mockCanvas.height).toBe(630);
+
+      expect(drawnTexts.some((t) => t.includes("খেলাঘর"))).toBe(true);
+      expect(drawnTexts.some((t) => t.includes("বিশ্বকাপ শর্ট-পিচ ক্রিকেট ২০২৬"))).toBe(true);
+      expect(drawnTexts.some((t) => t.includes("গ্রুপ A"))).toBe(true);
+      expect(drawnTexts.some((t) => t.includes("পয়েন্টস টেবিল ও নেট রান রেট (NRR)"))).toBe(true);
+      expect(drawnTexts.some((t) => t.includes("টাইটানস একাদশ"))).toBe(true);
+      expect(drawnTexts.some((t) => t.includes("ওয়ারিয়র্স স্পোর্টস"))).toBe(true);
+      expect(drawnTexts.some((t) => t.includes("+১.২৫০"))).toBe(true);
+      expect(drawnTexts.some((t) => t.includes("শীর্ষ ২ দল সেমিফাইনালে উত্তীর্ণ হবে"))).toBe(true);
+      expect(drawnTexts.some((t) => t.includes("khelaghor.app"))).toBe(true);
     });
   });
 
