@@ -6,6 +6,7 @@ import {
 import { generateUniqueTournamentSlug } from "./slug";
 import { checkStaffAuthority } from "@/lib/auth/staff";
 import { bn } from "@/lib/i18n/bn";
+import { recordAnalyticsEvent } from "@/lib/analytics/analytics-service";
 
 export class TournamentServiceError extends Error {
   readonly status: 400 | 401 | 403 | 404;
@@ -89,6 +90,18 @@ export async function createTournament(
     });
 
     return tournament;
+  });
+
+  // 4. Record tournament_created event (fail-safe: will never break tournament creation)
+  await recordAnalyticsEvent({
+    eventName: "tournament_created",
+    actorUserId: userId,
+    tournamentId: result.id,
+    metaJson: {
+      name: result.name,
+      format: result.format,
+      pitchType: result.pitchType,
+    },
   });
 
   return result;

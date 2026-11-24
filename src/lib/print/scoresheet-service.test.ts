@@ -6,7 +6,6 @@ import {
   TeamApprovalStatus,
   StaffRole,
 } from "@prisma/client";
-import { generateKhelaghorId } from "@/lib/security/khelaghor-id";
 import { hashPhoneHmac } from "@/lib/security/phone-hmac";
 import {
   getScoresheetData,
@@ -113,7 +112,7 @@ describe("Task P.1: Printable A4 Paper Scoresheet Service", () => {
     const playerA1 = await db.player.create({
       data: {
         name: "সাকিব হাসান",
-        khelaghorId: generateKhelaghorId(Math.floor(Math.random() * 50000) + 1),
+        khelaghorId: `KG-PR-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`.toUpperCase(),
         playingRole: "ALL_ROUNDER",
         photoUrl: "https://r2.khelaghor.test/photos/sakib.jpg",
       },

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Share2, Check, MessageCircle } from "lucide-react";
 import { bn } from "@/lib/i18n/bn";
+import { trackPublicEvent } from "@/lib/analytics/analytics-client";
 
 interface ShareButtonProps {
   title: string;
@@ -10,6 +11,8 @@ interface ShareButtonProps {
   url?: string;
   className?: string;
   variant?: "primary" | "outline" | "compact";
+  tournamentId?: string | null;
+  matchId?: string | null;
 }
 
 export function ShareButton({
@@ -18,6 +21,8 @@ export function ShareButton({
   url,
   className = "",
   variant = "primary",
+  tournamentId,
+  matchId,
 }: ShareButtonProps) {
   const [copied, setCopied] = useState(false);
 
@@ -25,7 +30,17 @@ export function ShareButton({
     const shareUrl = url || (typeof window !== "undefined" ? window.location.href : "");
     const shareText = text || title;
 
-    if (navigator.share) {
+    const hasNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+
+    // Fire-and-forget public analytics tracking
+    trackPublicEvent({
+      eventName: "share_tapped",
+      tournamentId,
+      matchId,
+      shareTarget: hasNativeShare ? "native" : "clipboard",
+    });
+
+    if (hasNativeShare) {
       try {
         await navigator.share({
           title,
@@ -46,6 +61,12 @@ export function ShareButton({
       setTimeout(() => setCopied(false), 2500);
     } catch {
       // Fallback: prompt copy or direct WhatsApp url
+      trackPublicEvent({
+        eventName: "share_tapped",
+        tournamentId,
+        matchId,
+        shareTarget: "whatsapp",
+      });
       window.open(
         `https://api.whatsapp.com/send?text=${encodeURIComponent(
           `${shareText}\n${shareUrl}`

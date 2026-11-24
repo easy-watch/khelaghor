@@ -88,6 +88,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
               title={tournament.name}
               text={`${tournament.name} — খেলাঘর লাইভ স্কোরবোর্ড ও ফলাফল`}
               variant="compact"
+              tournamentId={tournament.id}
               className="bg-white/10 hover:bg-white/20 text-white border border-white/20"
             />
           </div>
@@ -325,6 +326,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
           title={tournament.name}
           text={`${tournament.name} টুর্নামেন্টের ফলাফল ও লিডারবোর্ড দেখুন`}
           variant="outline"
+          tournamentId={tournament.id}
           className="w-full sm:w-auto"
         />
       </div>

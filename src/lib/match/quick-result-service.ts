@@ -16,6 +16,7 @@ import {
   autoSuggestMoM,
   MoMSuggestion,
 } from "@/lib/cricket/mom-suggest";
+import { recordAnalyticsEvent } from "@/lib/analytics/analytics-service";
 
 export class QuickResultServiceError extends Error {
   readonly status: 400 | 401 | 403 | 404;
@@ -1074,6 +1075,21 @@ export async function saveQuickResult({
   } catch {
     // safe fallback in environments without Next.js cache context
   }
+
+  // Fail-safe analytics recording for completed match
+  await recordAnalyticsEvent({
+    eventName: "match_completed",
+    actorUserId: userId,
+    tournamentId,
+    matchId,
+    metaJson: {
+      matchNo: transactionResult.match.matchNo,
+      roundNumber: transactionResult.match.roundNumber,
+      resultType: data.resultType,
+      winnerTeamId: data.winnerTeamId || null,
+      momPlayerId: transactionResult.match.momPlayerId,
+    },
+  });
 
   return transactionResult;
 }

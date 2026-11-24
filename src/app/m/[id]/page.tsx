@@ -178,6 +178,8 @@ async function MatchScorecardContent({
             title={`${teamAName} বনাম ${teamBName} (${match.roundName})`}
             text={match.resultText ?? `${teamAName} বনাম ${teamBName} ম্যাচের স্কোরকার্ড`}
             variant="compact"
+            tournamentId={tournament.id}
+            matchId={match.id}
           />
         </div>
       </div>
@@ -581,6 +583,8 @@ async function MatchScorecardContent({
             title={`${teamAName} বনাম ${teamBName} (${match.roundName})`}
             text={match.resultText ?? `${teamAName} বনাম ${teamBName} স্কোরকার্ড`}
             variant="outline"
+            tournamentId={tournament.id}
+            matchId={match.id}
             className="flex-1 sm:flex-none"
           />
         </div>

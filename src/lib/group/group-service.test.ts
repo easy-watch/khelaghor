@@ -71,7 +71,7 @@ describe("Phase 2B / Task P.4: Group Stage + Automatic Points Table + Cross Knoc
           shortName: `T${i}`,
           approvalStatus: "APPROVED",
           registrationOrder: i,
-          joinCode: `JOIN${i}${Date.now().toString().slice(-4)}`,
+          joinCode: `grp-team-${i}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         },
       });
       teamIds.push(team.id);

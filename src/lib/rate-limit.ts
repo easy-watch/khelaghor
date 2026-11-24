@@ -138,4 +138,9 @@ export const RATE_LIMIT_PRESETS = {
     limit: 30,
     windowMs: 60 * 1000,
   },
+  /** Public analytics events: 20 requests per minute per IP (prevents spam flooding) */
+  ANALYTICS_EVENT: {
+    limit: 20,
+    windowMs: 60 * 1000,
+  },
 } as const;

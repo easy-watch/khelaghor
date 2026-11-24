@@ -25,6 +25,7 @@ import {
   Loader2,
   Sparkles,
 } from "lucide-react";
+import { trackPublicEvent } from "@/lib/analytics/analytics-client";
 
 export type CardType = "FIXTURE" | "RESULT" | "CHAMPION" | "POINTS_TABLE";
 
@@ -129,6 +130,14 @@ export function ShareCardModal({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    // Fire-and-forget public analytics tracking (silently ignores 429/errors)
+    trackPublicEvent({
+      eventName: "card_downloaded",
+      tournamentId,
+      matchId,
+      cardType: activeType,
+    });
+
     setIsDownloading(true);
     try {
       const blob = await exportCanvasToWebp(canvas, 0.85);
@@ -147,6 +156,15 @@ export function ShareCardModal({
   const handleShare = async (forceWhatsApp: boolean = false) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+
+    // Fire-and-forget public analytics tracking (silently ignores 429/errors)
+    trackPublicEvent({
+      eventName: "share_tapped",
+      tournamentId,
+      matchId,
+      cardType: activeType,
+      shareTarget: forceWhatsApp ? "whatsapp" : "native",
+    });
 
     const shareUrl = typeof window !== "undefined" ? window.location.href : "";
     let shareText: string = bn.cards.watermark;
