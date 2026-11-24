@@ -1,0 +1,77 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { createCachedResponse } from "@/lib/http/etag";
+
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params;
+
+  const match = await db.match.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      tournamentId: true,
+      matchNo: true,
+      roundNumber: true,
+      roundName: true,
+      groundName: true,
+      scheduledAt: true,
+      completedAt: true,
+      status: true,
+      scoringMode: true,
+      winnerTeamId: true,
+      resultType: true,
+      marginRuns: true,
+      marginWickets: true,
+      marginBallsRemaining: true,
+      ogImageUrl: true,
+      ogVersion: true,
+      deletedAt: true,
+      tournament: {
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          status: true,
+          deletedAt: true,
+        },
+      },
+      teamA: {
+        select: { id: true, name: true, shortName: true, themeColor: true },
+      },
+      teamB: {
+        select: { id: true, name: true, shortName: true, themeColor: true },
+      },
+      winnerTeam: {
+        select: { id: true, name: true, shortName: true },
+      },
+      momPlayer: {
+        select: { id: true, name: true, khelaghorId: true },
+      },
+    },
+  });
+
+  // Guardrail: Never expose match if not found, soft-deleted, or tournament is DRAFT/ARCHIVED
+  if (
+    !match ||
+    match.deletedAt !== null ||
+    !match.tournament ||
+    match.tournament.deletedAt !== null ||
+    match.tournament.status === "DRAFT" ||
+    match.tournament.status === "ARCHIVED"
+  ) {
+    return NextResponse.json(
+      { error: "Match not found", code: "NOT_FOUND" },
+      { status: 404 }
+    );
+  }
+
+  // CDN caching helper: s-maxage=5, stale-while-revalidate=30, ETag + 304 Not Modified
+  return createCachedResponse(match, req, {
+    sMaxAge: 5,
+    maxAge: 0,
+    staleWhileRevalidate: 30,
+  });
+}
