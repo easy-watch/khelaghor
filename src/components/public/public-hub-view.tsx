@@ -10,6 +10,7 @@ import {
 } from "@/lib/public/public-hub-service";
 import { LeaderboardView } from "@/components/leaderboard/leaderboard-view";
 import { ShareButton } from "./share-button";
+import { ChampionCardButton } from "@/components/cards/champion-card-button";
 import {
   Trophy,
   Calendar,
@@ -40,6 +41,16 @@ export function PublicHubView({ data }: PublicHubViewProps) {
 
   const activeRound =
     rounds.find((r) => r.roundNumber === activeRoundNumber) ?? rounds[0];
+
+  const finalMatch = rounds
+    .flatMap((r) => r.matches)
+    .find(
+      (m) =>
+        m.roundName.includes("ফাইনাল") &&
+        !m.roundName.includes("সেমি") &&
+        !m.roundName.includes("কোয়ার্টার") &&
+        m.winnerTeam != null
+    );
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto pb-12">
@@ -97,6 +108,22 @@ export function PublicHubView({ data }: PublicHubViewProps) {
           </div>
         </div>
       </div>
+
+      {/* Champion Banner if tournament has concluded with a final winner */}
+      {finalMatch && finalMatch.winnerTeam && (
+        <ChampionCardButton
+          tournament={tournament}
+          championTeamName={finalMatch.winnerTeam.name}
+          runnerUpTeamName={
+            finalMatch.winnerTeam.id === finalMatch.teamA?.id
+              ? finalMatch.teamB?.name
+              : finalMatch.teamA?.name
+          }
+          finalMatchResult={finalMatch.resultText}
+          totalTeams={teams.length}
+          variant="banner"
+        />
+      )}
 
       {/* 2. Main Navigation Tabs */}
       <div className="flex items-center gap-2 border-b border-border pb-1 overflow-x-auto no-scrollbar">

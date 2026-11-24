@@ -2,8 +2,12 @@ import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { auth } from "@/auth";
+import { checkStaffAuthority } from "@/lib/auth/staff";
 import { getPublicMatchScorecard } from "@/lib/public/public-hub-service";
 import { ShareButton } from "@/components/public/share-button";
+import { MatchCardButton } from "@/components/cards/match-card-button";
+import { ChampionCardButton } from "@/components/cards/champion-card-button";
 import { bn } from "@/lib/i18n/bn";
 import {
   ChevronLeft,
@@ -94,6 +98,45 @@ async function MatchScorecardContent({
       ? innings2?.summary?.formattedScore
       : null;
 
+  const session = await auth();
+  const isStaff = session?.user?.id
+    ? (
+        await checkStaffAuthority({
+          tournamentId: tournament.id,
+          userId: session.user.id,
+          requiredRole: "SCORER",
+        })
+      ).authorized
+    : false;
+
+  let momStatsSummary: string | null = null;
+  if (match.momPlayer) {
+    const momBatter = [...(innings1?.batters || []), ...(innings2?.batters || [])].find(
+      (b) => b.playerId === match.momPlayer?.id
+    );
+    const momBowler = [...(innings1?.bowlers || []), ...(innings2?.bowlers || [])].find(
+      (b) => b.playerId === match.momPlayer?.id
+    );
+    const parts: string[] = [];
+    if (momBatter && momBatter.runs > 0) {
+      parts.push(
+        `${momBatter.formattedBallsFaced} বলে ${momBatter.formattedRuns}${!momBatter.isOut ? "*" : ""} রান`
+      );
+    }
+    if (momBowler && momBowler.ballsBowled > 0) {
+      parts.push(
+        `${momBowler.formattedOvers} ওভারে ${momBowler.formattedWickets}/${momBowler.formattedRunsConceded}`
+      );
+    }
+    momStatsSummary =
+      parts.length > 0 ? parts.join(" এবং ") : "ম্যাচজয়ী অলরাউন্ড পারফরম্যান্স";
+  }
+
+  const isFinalMatch =
+    match.roundName.includes("ফাইনাল") &&
+    !match.roundName.includes("সেমি") &&
+    !match.roundName.includes("কোয়ার্টার");
+
   return (
     <div className="max-w-3xl mx-auto space-y-6 pb-12">
       {/* 1. Back Bar & Share */}
@@ -106,12 +149,38 @@ async function MatchScorecardContent({
           <span>{tournament.name}</span>
         </Link>
 
-        <ShareButton
-          title={`${teamAName} বনাম ${teamBName} (${match.roundName})`}
-          text={match.resultText ?? `${teamAName} বনাম ${teamBName} ম্যাচের স্কোরকার্ড`}
-          variant="compact"
-        />
+        <div className="flex items-center gap-2">
+          <MatchCardButton
+            tournament={tournament}
+            match={match}
+            teamAScore={teamAScore}
+            teamBScore={teamBScore}
+            momStatsSummary={momStatsSummary}
+            isStaff={isStaff}
+            variant="compact"
+          />
+          <ShareButton
+            title={`${teamAName} বনাম ${teamBName} (${match.roundName})`}
+            text={match.resultText ?? `${teamAName} বনাম ${teamBName} ম্যাচের স্কোরকার্ড`}
+            variant="compact"
+          />
+        </div>
       </div>
+
+      {/* Champion Banner if final match is completed with a winner */}
+      {isFinalMatch && match.winnerTeam && (
+        <ChampionCardButton
+          tournament={tournament}
+          championTeamName={match.winnerTeam.name}
+          runnerUpTeamName={
+            match.winnerTeam.id === match.teamA?.id
+              ? match.teamB?.name
+              : match.teamA?.name
+          }
+          finalMatchResult={match.resultText}
+          isStaff={isStaff}
+        />
+      )}
 
       {/* 2. Match Header Hero */}
       <div className="bg-card border border-border rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
@@ -482,12 +551,24 @@ async function MatchScorecardContent({
           <span>{bn.publicHub.backToTournament}</span>
         </Link>
 
-        <ShareButton
-          title={`${teamAName} বনাম ${teamBName} (${match.roundName})`}
-          text={match.resultText ?? `${teamAName} বনাম ${teamBName} স্কোরকার্ড`}
-          variant="outline"
-          className="w-full sm:w-auto"
-        />
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <MatchCardButton
+            tournament={tournament}
+            match={match}
+            teamAScore={teamAScore}
+            teamBScore={teamBScore}
+            momStatsSummary={momStatsSummary}
+            isStaff={isStaff}
+            variant="outline"
+            className="flex-1 sm:flex-none"
+          />
+          <ShareButton
+            title={`${teamAName} বনাম ${teamBName} (${match.roundName})`}
+            text={match.resultText ?? `${teamAName} বনাম ${teamBName} স্কোরকার্ড`}
+            variant="outline"
+            className="flex-1 sm:flex-none"
+          />
+        </div>
       </div>
     </div>
   );

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { autoSuggestMoM, MoMSuggestion } from "@/lib/cricket/mom-suggest";
 import { MatchResultTypeValue, ballsToOvers } from "@/lib/match/quick-result-schema";
+import { MatchCardButton } from "@/components/cards/match-card-button";
 
 export interface SquadPlayer {
   id: string;
@@ -522,13 +523,43 @@ export function QuickResultForm({
         </Badge>
       </div>
 
-      <div>
-        <h1 className="text-xl font-bold text-foreground">
-          {isCompleted ? bn.quickResult.editTitle : bn.quickResult.title}
-        </h1>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          {isCompleted ? bn.quickResult.editSubtitle : bn.quickResult.subtitle}
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-foreground">
+            {isCompleted ? bn.quickResult.editTitle : bn.quickResult.title}
+          </h1>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {isCompleted ? bn.quickResult.editSubtitle : bn.quickResult.subtitle}
+          </p>
+        </div>
+        {isCompleted && (
+          <MatchCardButton
+            tournament={{
+              id: tournamentId,
+              slug: initialData.tournament.slug,
+              name: initialData.tournament.name,
+            }}
+            match={{
+              id: matchId,
+              matchNo: match.matchNo,
+              roundName: match.roundName,
+              status: "COMPLETED",
+              teamA: { name: teamA.name },
+              teamB: { name: teamB.name },
+              winnerTeam:
+                winnerTeamId === teamA.id
+                  ? { name: teamA.name }
+                  : winnerTeamId === teamB.id
+                  ? { name: teamB.name }
+                  : null,
+              resultText: resultTextPreview,
+            }}
+            teamAScore={`${inn1Overs} ওভারে ${toBengaliDigits(inn1Runs)}/${toBengaliDigits(inn1Wickets)}`}
+            teamBScore={`${inn2Overs} ওভারে ${toBengaliDigits(inn2Runs)}/${toBengaliDigits(inn2Wickets)}`}
+            isStaff={true}
+            variant="outline"
+          />
+        )}
       </div>
 
       {isDownstreamLocked && (

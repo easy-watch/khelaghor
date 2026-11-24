@@ -19,6 +19,58 @@ export interface BanglaCardData {
   strikeRateText: string;
 }
 
+export interface FixtureCardData {
+  tournamentName: string;
+  roundName: string;
+  matchNo: number;
+  matchTime: string;
+  groundName: string;
+  teamAName: string;
+  teamBName: string;
+  teamASource?: string | null;
+  teamBSource?: string | null;
+  pitchInfo?: string | null;
+}
+
+export interface PlayerCardInfo {
+  name: string;
+  khelaghorId?: string | null;
+  photoUrl?: string | null;
+  isMinor?: boolean;
+  hidePhotoPublicly?: boolean;
+  statsSummary?: string;
+  strikeRateOrEco?: string;
+  awardTitle?: string;
+}
+
+export interface ResultCardData {
+  tournamentName: string;
+  roundName: string;
+  matchNo: number;
+  matchTime: string;
+  groundName: string;
+  teamAName: string;
+  teamAScore: string;
+  teamBName: string;
+  teamBScore: string;
+  resultText: string;
+  winnerTeamName?: string;
+  momPlayer?: PlayerCardInfo | null;
+}
+
+export interface ChampionCardData {
+  tournamentName: string;
+  championTeamName: string;
+  runnerUpTeamName?: string | null;
+  venue?: string | null;
+  district?: string | null;
+  totalTeams?: number | null;
+  finalMatchResult?: string | null;
+  tournamentDate?: string | null;
+  tournamentRulesSummary?: string | null;
+  momOrMvpPlayer?: PlayerCardInfo | null;
+}
+
 export const TEST_CONJUNCTS = [
   { text: "ক্রিকেট", label: "ক্র (ক্ + র-ফলা)" },
   { text: "টুর্নামেন্ট", label: "র্ন্ট (রেফ + ন + ট)" },
@@ -90,64 +142,211 @@ export function getCanvasFont(weight: number | string, sizePx: number): string {
 }
 
 /**
- * Client-side renderer for the 1200x630 Bangla Match Card onto an HTML5 Canvas.
- * Renders complex Bengali conjuncts after fonts are confirmed ready.
+ * Helper to safely draw a rounded rectangle on Canvas context,
+ * falling back to regular rect if ctx.roundRect is unsupported in runtime/mocks.
  */
-export async function renderBanglaCardToCanvas(
-  canvas: HTMLCanvasElement,
-  data: BanglaCardData = DEFAULT_CARD_DATA
-): Promise<void> {
-  // Await browser font shaping readiness
-  await waitForBanglaFonts();
+function safeRoundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  if (typeof ctx.roundRect === "function") {
+    ctx.roundRect(x, y, w, h, r);
+  } else {
+    ctx.rect(x, y, w, h);
+  }
+}
 
-  canvas.width = CARD_WIDTH;
-  canvas.height = CARD_HEIGHT;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    throw new Error("Unable to obtain 2D canvas context");
+/**
+ * Safely loads an external image with crossOrigin = "anonymous".
+ * Guarded with a strict timeout to prevent hung canvas rendering.
+ * Returns null on error/timeout to guarantee canvas toBlob() never fails from tainted canvas.
+ */
+export async function loadImageSafely(
+  url: string,
+  timeoutMs: number = 2500
+): Promise<HTMLImageElement | null> {
+  if (typeof window === "undefined" || typeof Image === "undefined" || !url) {
+    return null;
   }
 
-  // 1. Background: Deep Cricket Green Gradient
-  const bgGrad = ctx.createLinearGradient(0, 0, CARD_WIDTH, CARD_HEIGHT);
-  bgGrad.addColorStop(0, "#022c22");
-  bgGrad.addColorStop(0.5, "#064e3b");
-  bgGrad.addColorStop(1, "#047857");
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+  return new Promise((resolve) => {
+    let resolved = false;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
 
-  // 2. Radial Glow in Center
-  const glow = ctx.createRadialGradient(
-    CARD_WIDTH / 2,
-    CARD_HEIGHT / 2,
-    50,
-    CARD_WIDTH / 2,
-    CARD_HEIGHT / 2,
-    500
-  );
-  glow.addColorStop(0, "rgba(16, 185, 129, 0.2)");
-  glow.addColorStop(1, "rgba(2, 44, 34, 0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+    const timer = setTimeout(() => {
+      if (!resolved) {
+        resolved = true;
+        resolve(null);
+      }
+    }, timeoutMs);
 
-  // 3. Gold Accent Border
+    img.onload = () => {
+      if (!resolved) {
+        resolved = true;
+        clearTimeout(timer);
+        resolve(img);
+      }
+    };
+
+    img.onerror = () => {
+      if (!resolved) {
+        resolved = true;
+        clearTimeout(timer);
+        resolve(null);
+      }
+    };
+
+    img.onabort = () => {
+      if (!resolved) {
+        resolved = true;
+        clearTimeout(timer);
+        resolve(null);
+      }
+    };
+
+    try {
+      img.src = url;
+    } catch {
+      if (!resolved) {
+        resolved = true;
+        clearTimeout(timer);
+        resolve(null);
+      }
+    }
+  });
+}
+
+export interface DrawAvatarBadgeOptions {
+  ctx: CanvasRenderingContext2D;
+  player: PlayerCardInfo | null | undefined;
+  fallbackName: string;
+  x: number;
+  y: number;
+  radius: number;
+}
+
+/**
+ * Strict Canvas CORS & U18 Privacy Guard:
+ * 1. NEVER attempts to load or draw a photo if isMinor is true or hidePhotoPublicly is true.
+ * 2. When photo is suppressed or unavailable, draws a clean stylized vector shield + initials badge.
+ * 3. When photo is allowed, loads via crossOrigin = 'anonymous' with fallback to badge on failure.
+ */
+export async function drawPlayerAvatarBadge(
+  options: DrawAvatarBadgeOptions
+): Promise<void> {
+  const { ctx, player, fallbackName, x, y, radius } = options;
+  const playerName = player?.name || fallbackName || "খেলোয়াড়";
+  const isMinor = Boolean(player?.isMinor);
+  const hidePhoto = Boolean(player?.hidePhotoPublicly);
+  const photoUrl = player?.photoUrl;
+
+  const shouldDrawPhoto = !isMinor && !hidePhoto && Boolean(photoUrl);
+  let loadedImg: HTMLImageElement | null = null;
+
+  if (shouldDrawPhoto && photoUrl) {
+    loadedImg = await loadImageSafely(photoUrl);
+  }
+
   ctx.save();
-  ctx.strokeStyle = "rgba(245, 158, 11, 0.4)";
+
+  if (loadedImg) {
+    // Draw real player photo clipped in circular frame
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.clip();
+
+    try {
+      // Calculate aspect ratio cover
+      const iw = loadedImg.naturalWidth || loadedImg.width || 1;
+      const ih = loadedImg.naturalHeight || loadedImg.height || 1;
+      const diameter = radius * 2;
+      const scale = Math.max(diameter / iw, diameter / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      const dx = x - dw / 2;
+      const dy = y - dh / 2;
+
+      ctx.drawImage(loadedImg, dx, dy, dw, dh);
+    } catch {
+      // If drawing image threw, restore and draw vector badge
+    }
+  } else {
+    // Stylized vector badge (used for U18 minors, privacy hidden, or photo missing/failed)
+    const badgeGrad = ctx.createLinearGradient(
+      x - radius,
+      y - radius,
+      x + radius,
+      y + radius
+    );
+    badgeGrad.addColorStop(0, isMinor ? "#047857" : "#065f46");
+    badgeGrad.addColorStop(1, isMinor ? "#022c22" : "#022c22");
+
+    ctx.fillStyle = badgeGrad;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Stylized Player Initials / Crest
+    const initials = playerName.trim().slice(0, 2) || "কে";
+    ctx.fillStyle = isMinor ? "#fbbf24" : "#ffffff";
+    ctx.font = getCanvasFont(700, Math.round(radius * 0.75));
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(initials, x, y + 2);
+
+    // Inner subtle ring
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(x, y, radius - 4, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Outer Gold/Emerald Border Ring
+  ctx.strokeStyle = isMinor ? "#fbbf24" : "#f59e0b";
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.roundRect(24, 24, CARD_WIDTH - 48, CARD_HEIGHT - 48, 20);
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.stroke();
 
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.roundRect(34, 34, CARD_WIDTH - 68, CARD_HEIGHT - 68, 16);
-  ctx.stroke();
+  // If Under-18, draw U18 safety badge tag
+  if (isMinor) {
+    const badgeW = 38;
+    const badgeH = 16;
+    const badgeX = x - badgeW / 2;
+    const badgeY = y + radius - 10;
+
+    ctx.fillStyle = "#f59e0b";
+    ctx.beginPath();
+    safeRoundRect(ctx, badgeX, badgeY, badgeW, badgeH, 8);
+    ctx.fill();
+
+    ctx.fillStyle = "#022c22";
+    ctx.font = getCanvasFont(700, 10);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("U-18", x, badgeY + badgeH / 2);
+  }
+
   ctx.restore();
+}
 
-  // 4. Header Section: Brand & Tournament Info
+/**
+ * Draws the standard Khelaghor brand header on any 1200x630 card.
+ */
+function drawCardHeader(
+  ctx: CanvasRenderingContext2D,
+  tournamentName: string,
+  badgeText?: string
+) {
   // Mini Wickets Logo
   ctx.save();
-  ctx.translate(65, 65);
+  ctx.translate(65, 62);
   ctx.fillStyle = "#16a34a";
   ctx.beginPath();
   ctx.arc(0, 0, 22, 0, Math.PI * 2);
@@ -176,43 +375,266 @@ export async function renderBanglaCardToCanvas(
   ctx.font = getCanvasFont(700, 28);
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText("খেলাঘর", 100, 64);
+  ctx.fillText("খেলাঘর", 100, 62);
 
   // Tournament Name
   ctx.fillStyle = "#fef08a";
   ctx.font = getCanvasFont(600, 20);
-  ctx.fillText(data.tournamentName, 200, 64);
+  ctx.fillText(tournamentName, 200, 62);
 
-  // Round & Match Pill
-  const roundPillText = `${data.roundName} • ম্যাচ ${toBengaliDigits(data.matchNo)}`;
-  ctx.font = getCanvasFont(600, 16);
-  const pillWidth = ctx.measureText(roundPillText).width + 30;
-  const pillX = CARD_WIDTH - 60 - pillWidth;
+  // Right pill (if provided)
+  if (badgeText) {
+    ctx.font = getCanvasFont(600, 16);
+    const pillWidth = ctx.measureText(badgeText).width + 32;
+    const pillX = CARD_WIDTH - 60 - pillWidth;
 
-  ctx.fillStyle = "rgba(6, 78, 59, 0.85)";
-  ctx.strokeStyle = "#10b981";
-  ctx.lineWidth = 1.5;
+    ctx.fillStyle = "rgba(6, 78, 59, 0.85)";
+    ctx.strokeStyle = "#10b981";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    safeRoundRect(ctx, pillX, 46, pillWidth, 32, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#a7f3d0";
+    ctx.textAlign = "center";
+    ctx.fillText(badgeText, pillX + pillWidth / 2, 62);
+  }
+}
+
+/**
+ * Draws the standard gold outer decorative frame and background gradient.
+ */
+function drawCardBackground(ctx: CanvasRenderingContext2D) {
+  // 1. Deep Cricket Green Gradient
+  const bgGrad = ctx.createLinearGradient(0, 0, CARD_WIDTH, CARD_HEIGHT);
+  bgGrad.addColorStop(0, "#022c22");
+  bgGrad.addColorStop(0.5, "#064e3b");
+  bgGrad.addColorStop(1, "#047857");
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+
+  // 2. Radial Glow in Center
+  const glow = ctx.createRadialGradient(
+    CARD_WIDTH / 2,
+    CARD_HEIGHT / 2,
+    50,
+    CARD_WIDTH / 2,
+    CARD_HEIGHT / 2,
+    500
+  );
+  glow.addColorStop(0, "rgba(16, 185, 129, 0.22)");
+  glow.addColorStop(1, "rgba(2, 44, 34, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+
+  // 3. Gold Accent Border
+  ctx.save();
+  ctx.strokeStyle = "rgba(245, 158, 11, 0.45)";
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.roundRect(pillX, 48, pillWidth, 32, 16);
+  safeRoundRect(ctx, 24, 24, CARD_WIDTH - 48, CARD_HEIGHT - 48, 20);
+  ctx.stroke();
+
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  safeRoundRect(ctx, 34, 34, CARD_WIDTH - 68, CARD_HEIGHT - 68, 16);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Draws bottom watermark strip.
+ */
+function drawCardWatermark(ctx: CanvasRenderingContext2D) {
+  ctx.fillStyle = "rgba(110, 231, 183, 0.6)";
+  ctx.font = getCanvasFont(400, 13);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(
+    "khelaghor.app • তৃণমূল ক্রিকেটের ডিজিটাল মঞ্চ • Hind Siliguri Canvas Render Verified",
+    CARD_WIDTH / 2,
+    596
+  );
+}
+
+// ============================================================================
+// 1. "আজকের খেলা" (MATCH FIXTURE CARD)
+// ============================================================================
+
+/**
+ * Client-side renderer for the "আজকের খেলা" (Match Fixture Card) onto an HTML5 Canvas.
+ */
+export async function renderFixtureCardToCanvas(
+  canvas: HTMLCanvasElement,
+  data: FixtureCardData
+): Promise<void> {
+  await waitForBanglaFonts();
+
+  canvas.width = CARD_WIDTH;
+  canvas.height = CARD_HEIGHT;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    throw new Error("Unable to obtain 2D canvas context");
+  }
+
+  drawCardBackground(ctx);
+
+  const roundBadge = `${data.roundName} • ম্যাচ ${toBengaliDigits(data.matchNo)}`;
+  drawCardHeader(ctx, data.tournamentName, roundBadge);
+
+  // Match Hero Announcement Banner
+  ctx.fillStyle = "rgba(245, 158, 11, 0.18)";
+  ctx.strokeStyle = "#f59e0b";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  safeRoundRect(ctx, CARD_WIDTH / 2 - 240, 105, 480, 44, 22);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = "#a7f3d0";
+  ctx.fillStyle = "#fef08a";
+  ctx.font = getCanvasFont(700, 22);
   ctx.textAlign = "center";
-  ctx.fillText(roundPillText, pillX + pillWidth / 2, 64);
+  ctx.textBaseline = "middle";
+  ctx.fillText("🏏  আজকের খেলা (Today's Match)", CARD_WIDTH / 2, 127);
+
+  // Time & Ground Subtitle
+  ctx.fillStyle = "#93c5fd";
+  ctx.font = getCanvasFont(500, 18);
+  ctx.fillText(`${data.matchTime} • ${data.groundName}`, CARD_WIDTH / 2, 172);
+
+  // Teams Face-Off Arena (Left & Right Cards)
+  const cardY = 205;
+  const cardW = 460;
+  const cardH = 220;
+
+  // Team A Box (Left)
+  ctx.fillStyle = "rgba(2, 44, 34, 0.85)";
+  ctx.strokeStyle = "rgba(16, 185, 129, 0.4)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  safeRoundRect(ctx, 60, cardY, cardW, cardH, 18);
+  ctx.fill();
+  ctx.stroke();
+
+  // Team A Name
+  ctx.fillStyle = "#ffffff";
+  ctx.font = getCanvasFont(700, 36);
+  ctx.textAlign = "center";
+  ctx.fillText(data.teamAName, 60 + cardW / 2, cardY + 95);
+
+  if (data.teamASource) {
+    ctx.fillStyle = "#6ee7b7";
+    ctx.font = getCanvasFont(500, 18);
+    ctx.fillText(data.teamASource, 60 + cardW / 2, cardY + 145);
+  }
+
+  // VS Badge (Center)
+  ctx.save();
+  ctx.translate(CARD_WIDTH / 2, cardY + cardH / 2);
+  ctx.fillStyle = "rgba(245, 158, 11, 0.2)";
+  ctx.strokeStyle = "#f59e0b";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, 42, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#fbbf24";
+  ctx.font = getCanvasFont(700, 26);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("বনাম", 0, 2);
+  ctx.restore();
+
+  // Team B Box (Right)
+  ctx.fillStyle = "rgba(2, 44, 34, 0.85)";
+  ctx.strokeStyle = "rgba(16, 185, 129, 0.4)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  safeRoundRect(ctx, CARD_WIDTH - 60 - cardW, cardY, cardW, cardH, 18);
+  ctx.fill();
+  ctx.stroke();
+
+  // Team B Name
+  ctx.fillStyle = "#ffffff";
+  ctx.font = getCanvasFont(700, 36);
+  ctx.textAlign = "center";
+  ctx.fillText(data.teamBName, CARD_WIDTH - 60 - cardW / 2, cardY + 95);
+
+  if (data.teamBSource) {
+    ctx.fillStyle = "#6ee7b7";
+    ctx.font = getCanvasFont(500, 18);
+    ctx.fillText(data.teamBSource, CARD_WIDTH - 60 - cardW / 2, cardY + 145);
+  }
+
+  // Venue & Pitch Details Strip
+  ctx.fillStyle = "rgba(6, 78, 59, 0.85)";
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  safeRoundRect(ctx, 60, 455, CARD_WIDTH - 120, 52, 14);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#d1fae5";
+  ctx.font = getCanvasFont(600, 18);
+  ctx.textAlign = "center";
+  ctx.fillText(
+    `📍 ভেন্যু: ${data.groundName}  •  ${data.pitchInfo || "শর্ট-পিচ নকআউট ক্রিকেট"}`,
+    CARD_WIDTH / 2,
+    481
+  );
+
+  // Live Scorecard Promo Strip
+  ctx.fillStyle = "#fef08a";
+  ctx.font = getCanvasFont(600, 17);
+  ctx.textAlign = "center";
+  ctx.fillText("লাইভ স্কোর ও বল-বাই-বল আপডেট দেখুন: khelaghor.app", CARD_WIDTH / 2, 545);
+
+  drawCardWatermark(ctx);
+}
+
+// ============================================================================
+// 2. "ম্যাচ ফলাফল ও ম্যান অব দ্য ম্যাচ" (RESULT + MOM CARD)
+// ============================================================================
+
+/**
+ * Client-side renderer for the "ম্যাচ ফলাফল ও ম্যান অব দ্য ম্যাচ" (Result + MoM Card) onto an HTML5 Canvas.
+ * Strict Canvas CORS & U18 Privacy: Never draws player photo if isMinor or hidePhotoPublicly is true.
+ */
+export async function renderResultCardToCanvas(
+  canvas: HTMLCanvasElement,
+  data: ResultCardData
+): Promise<void> {
+  await waitForBanglaFonts();
+
+  canvas.width = CARD_WIDTH;
+  canvas.height = CARD_HEIGHT;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    throw new Error("Unable to obtain 2D canvas context");
+  }
+
+  drawCardBackground(ctx);
+
+  const roundBadge = `${data.roundName} • ম্যাচ ${toBengaliDigits(data.matchNo)}`;
+  drawCardHeader(ctx, data.tournamentName, roundBadge);
 
   // Match Time & Venue Bar
   ctx.fillStyle = "#93c5fd";
   ctx.font = getCanvasFont(400, 16);
   ctx.textAlign = "left";
-  ctx.fillText(`${data.matchTime} • ${data.groundName}`, 60, 108);
+  ctx.textBaseline = "middle";
+  ctx.fillText(`${data.matchTime} • ${data.groundName}`, 60, 106);
 
-  // 5. Scoreboard Card (Teams vs)
-  ctx.fillStyle = "rgba(2, 44, 34, 0.75)";
-  ctx.strokeStyle = "rgba(16, 185, 129, 0.3)";
+  // Scoreboard Card (Teams vs)
+  ctx.fillStyle = "rgba(2, 44, 34, 0.78)";
+  ctx.strokeStyle = "rgba(16, 185, 129, 0.35)";
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.roundRect(55, 130, CARD_WIDTH - 110, 160, 16);
+  safeRoundRect(ctx, 55, 126, CARD_WIDTH - 110, 155, 16);
   ctx.fill();
   ctx.stroke();
 
@@ -220,15 +642,15 @@ export async function renderBanglaCardToCanvas(
   ctx.fillStyle = "#ffffff";
   ctx.font = getCanvasFont(700, 36);
   ctx.textAlign = "left";
-  ctx.fillText(data.teamAName, 90, 190);
+  ctx.fillText(data.teamAName, 90, 182);
 
   ctx.fillStyle = "#6ee7b7";
   ctx.font = getCanvasFont(600, 26);
-  ctx.fillText(data.teamAScore, 90, 235);
+  ctx.fillText(data.teamAScore, 90, 228);
 
   // VS Badge in Center
   ctx.save();
-  ctx.translate(CARD_WIDTH / 2, 210);
+  ctx.translate(CARD_WIDTH / 2, 203);
   ctx.fillStyle = "rgba(245, 158, 11, 0.15)";
   ctx.strokeStyle = "#f59e0b";
   ctx.lineWidth = 2;
@@ -248,18 +670,18 @@ export async function renderBanglaCardToCanvas(
   ctx.fillStyle = "#ffffff";
   ctx.font = getCanvasFont(700, 36);
   ctx.textAlign = "right";
-  ctx.fillText(data.teamBName, CARD_WIDTH - 90, 190);
+  ctx.fillText(data.teamBName, CARD_WIDTH - 90, 182);
 
   ctx.fillStyle = "#6ee7b7";
   ctx.font = getCanvasFont(600, 26);
-  ctx.fillText(data.teamBScore, CARD_WIDTH - 90, 235);
+  ctx.fillText(data.teamBScore, CARD_WIDTH - 90, 228);
 
-  // 6. Match Result Banner
+  // Match Result Banner
   ctx.fillStyle = "rgba(16, 185, 129, 0.25)";
   ctx.strokeStyle = "#10b981";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.roundRect(CARD_WIDTH / 2 - 280, 310, 560, 48, 24);
+  safeRoundRect(ctx, CARD_WIDTH / 2 - 280, 298, 560, 48, 24);
   ctx.fill();
   ctx.stroke();
 
@@ -267,14 +689,16 @@ export async function renderBanglaCardToCanvas(
   ctx.font = getCanvasFont(700, 24);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(`🏆  ${data.resultText}`, CARD_WIDTH / 2, 334);
+  ctx.fillText(`🏆  ${data.resultText}`, CARD_WIDTH / 2, 322);
 
-  // 7. Man of the Match Section (Stress-testing conjuncts: ম্যান অব দ্য ম্যাচ, স্ট্রাইক রেট)
-  ctx.fillStyle = "rgba(6, 78, 59, 0.6)";
-  ctx.strokeStyle = "rgba(245, 158, 11, 0.35)";
+  // Man of the Match Section
+  const momBoxY = 362;
+  const momBoxH = 130;
+  ctx.fillStyle = "rgba(6, 78, 59, 0.65)";
+  ctx.strokeStyle = "rgba(245, 158, 11, 0.4)";
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.roundRect(55, 380, CARD_WIDTH - 110, 115, 16);
+  safeRoundRect(ctx, 55, momBoxY, CARD_WIDTH - 110, momBoxH, 16);
   ctx.fill();
   ctx.stroke();
 
@@ -282,48 +706,307 @@ export async function renderBanglaCardToCanvas(
   ctx.fillStyle = "#fbbf24";
   ctx.font = getCanvasFont(700, 20);
   ctx.textAlign = "left";
-  ctx.fillText("⭐  ম্যান অব দ্য ম্যাচ (Man of the Match)", 85, 415);
+  ctx.fillText("⭐  ম্যান অব দ্য ম্যাচ (Man of the Match)", 85, momBoxY + 30);
 
-  // MOM Player & Stats
+  // Avatar Badge (U18 and CORS safe)
+  const avatarCenterX = 130;
+  const avatarCenterY = momBoxY + 78;
+  const avatarRadius = 36;
+
+  await drawPlayerAvatarBadge({
+    ctx,
+    player: data.momPlayer,
+    fallbackName: data.momPlayer?.name || "ম্যান অব দ্য ম্যাচ",
+    x: avatarCenterX,
+    y: avatarCenterY,
+    radius: avatarRadius,
+  });
+
+  // MOM Player Details
+  const momName = data.momPlayer?.name || "সেরা পারফর্মার";
   ctx.fillStyle = "#ffffff";
   ctx.font = getCanvasFont(700, 28);
-  ctx.fillText(data.momPlayerName, 85, 455);
+  ctx.textAlign = "left";
+  ctx.fillText(momName, 185, momBoxY + 70);
 
+  // Khelaghor ID pill
+  if (data.momPlayer?.khelaghorId) {
+    ctx.font = getCanvasFont(600, 14);
+    const idText = data.momPlayer.khelaghorId;
+    const idW = ctx.measureText(idText).width + 16;
+    const nameW = ctx.measureText(momName).width;
+
+    ctx.fillStyle = "rgba(245, 158, 11, 0.2)";
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    safeRoundRect(ctx, 195 + nameW, momBoxY + 56, idW, 22, 11);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#fef08a";
+    ctx.fillText(idText, 203 + nameW, momBoxY + 68);
+  }
+
+  // Performance Stats
+  const momStats = data.momPlayer?.statsSummary || "ম্যাচজয়ী অলরাউন্ড পারফরম্যান্স";
   ctx.fillStyle = "#d1fae5";
-  ctx.font = getCanvasFont(500, 20);
-  ctx.fillText(data.momStats, 340, 455);
+  ctx.font = getCanvasFont(500, 19);
+  ctx.fillText(momStats, 185, momBoxY + 102);
 
-  // Strike Rate Pill
-  ctx.fillStyle = "#fef08a";
-  ctx.font = getCanvasFont(600, 18);
-  ctx.textAlign = "right";
-  ctx.fillText(data.strikeRateText, CARD_WIDTH - 85, 455);
+  // Strike Rate / Economy Tag (Right Aligned)
+  if (data.momPlayer?.strikeRateOrEco) {
+    ctx.fillStyle = "#fef08a";
+    ctx.font = getCanvasFont(600, 18);
+    ctx.textAlign = "right";
+    ctx.fillText(data.momPlayer.strikeRateOrEco, CARD_WIDTH - 85, momBoxY + 78);
+  }
 
-  // 8. Bottom Conjuncts Stress-Test Verification Strip
+  // Bottom Conjuncts Strip / Live Verification
   ctx.fillStyle = "rgba(2, 44, 34, 0.9)";
   ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.roundRect(55, 515, CARD_WIDTH - 110, 55, 12);
+  safeRoundRect(ctx, 55, 510, CARD_WIDTH - 110, 52, 12);
   ctx.fill();
   ctx.stroke();
 
-  const conjunctTestString = "পরীক্ষিত যুক্তাক্ষর:  ক্রিকেট  •  টুর্নামেন্ট  •  চ্যাম্পিয়ন  •  স্ট্রাইক রেট  •  যুক্তাক্ষর";
+  const conjunctTestString =
+    "পরীক্ষিত যুক্তাক্ষর:  ক্রিকেট  •  টুর্নামেন্ট  •  চ্যাম্পিয়ন  •  স্ট্রাইক রেট  •  যুক্তাক্ষর";
   ctx.fillStyle = "#a7f3d0";
   ctx.font = getCanvasFont(600, 17);
   ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(conjunctTestString, CARD_WIDTH / 2, 542);
+  ctx.fillText(conjunctTestString, CARD_WIDTH / 2, 536);
 
-  // 9. Footnote Watermark
-  ctx.fillStyle = "rgba(110, 231, 183, 0.55)";
-  ctx.font = getCanvasFont(400, 13);
+  drawCardWatermark(ctx);
+}
+
+// ============================================================================
+// 3. "চ্যাম্পিয়ন" (TOURNAMENT CHAMPION CARD)
+// ============================================================================
+
+/**
+ * Client-side renderer for the "চ্যাম্পিয়ন" (Tournament Champion Card) onto an HTML5 Canvas.
+ */
+export async function renderChampionCardToCanvas(
+  canvas: HTMLCanvasElement,
+  data: ChampionCardData
+): Promise<void> {
+  await waitForBanglaFonts();
+
+  canvas.width = CARD_WIDTH;
+  canvas.height = CARD_HEIGHT;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    throw new Error("Unable to obtain 2D canvas context");
+  }
+
+  // Festive Royal Gold & Cricket Emerald Background
+  const bgGrad = ctx.createLinearGradient(0, 0, CARD_WIDTH, CARD_HEIGHT);
+  bgGrad.addColorStop(0, "#022c22");
+  bgGrad.addColorStop(0.35, "#064e3b");
+  bgGrad.addColorStop(0.7, "#047857");
+  bgGrad.addColorStop(1, "#022c22");
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+
+  // Radial Gold Celebration Burst
+  const glow = ctx.createRadialGradient(
+    CARD_WIDTH / 2,
+    180,
+    30,
+    CARD_WIDTH / 2,
+    180,
+    550
+  );
+  glow.addColorStop(0, "rgba(245, 158, 11, 0.35)");
+  glow.addColorStop(1, "rgba(2, 44, 34, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+
+  // Double Gold Border
+  ctx.save();
+  ctx.strokeStyle = "rgba(245, 158, 11, 0.75)";
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  safeRoundRect(ctx, 22, 22, CARD_WIDTH - 44, CARD_HEIGHT - 44, 22);
+  ctx.stroke();
+
+  ctx.strokeStyle = "rgba(251, 191, 36, 0.3)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  safeRoundRect(ctx, 32, 32, CARD_WIDTH - 64, CARD_HEIGHT - 64, 18);
+  ctx.stroke();
+  ctx.restore();
+
+  drawCardHeader(ctx, data.tournamentName, "গ্র্যান্ড ফাইনাল সম্পন্ন");
+
+  // Trophy & Champion Banner
+  ctx.fillStyle = "rgba(245, 158, 11, 0.22)";
+  ctx.strokeStyle = "#f59e0b";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  safeRoundRect(ctx, CARD_WIDTH / 2 - 260, 104, 520, 48, 24);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#fbbf24";
+  ctx.font = getCanvasFont(700, 24);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("🏆  টুর্নামেন্ট চ্যাম্পিয়ন  🏆", CARD_WIDTH / 2, 128);
+
+  // Commanding Champion Team Name
+  ctx.fillStyle = "#ffffff";
+  ctx.font = getCanvasFont(700, 48);
+  ctx.textAlign = "center";
+  ctx.fillText(data.championTeamName, CARD_WIDTH / 2, 195);
+
+  // Tournament Summary & Runner-up Box
+  const summaryBoxY = 245;
+  const summaryBoxH = 125;
+  ctx.fillStyle = "rgba(2, 44, 34, 0.85)";
+  ctx.strokeStyle = "rgba(245, 158, 11, 0.4)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  safeRoundRect(ctx, 55, summaryBoxY, CARD_WIDTH - 110, summaryBoxH, 16);
+  ctx.fill();
+  ctx.stroke();
+
+  // Left: Runner-up & Final Result
+  const runnerUpText = data.runnerUpTeamName
+    ? `🥈 রানার-আপ: ${data.runnerUpTeamName}`
+    : "সেরা প্রতিদ্বন্দ্বী দলসমূহ";
+  ctx.fillStyle = "#fef08a";
+  ctx.font = getCanvasFont(700, 24);
+  ctx.textAlign = "left";
+  ctx.fillText(runnerUpText, 85, summaryBoxY + 45);
+
+  if (data.finalMatchResult) {
+    ctx.fillStyle = "#6ee7b7";
+    ctx.font = getCanvasFont(600, 20);
+    ctx.fillText(`ফাইনাল স্কোর: ${data.finalMatchResult}`, 85, summaryBoxY + 85);
+  }
+
+  // Right: Venue, District & Total Teams
+  ctx.textAlign = "right";
+  const venueText = `📍 ${data.venue || "ভেন্যু"}${data.district ? `, ${data.district}` : ""}`;
+  ctx.fillStyle = "#93c5fd";
+  ctx.font = getCanvasFont(600, 20);
+  ctx.fillText(venueText, CARD_WIDTH - 85, summaryBoxY + 45);
+
+  const teamCountText = `${toBengaliDigits(data.totalTeams || 24)} দলের নকআউট ক্রিকেট টুর্নামেন্ট`;
+  ctx.fillStyle = "#a7f3d0";
+  ctx.font = getCanvasFont(500, 18);
+  ctx.fillText(teamCountText, CARD_WIDTH - 85, summaryBoxY + 85);
+
+  // MVP / Final MoM Spotlight Section (if provided)
+  const mvpBoxY = 388;
+  const mvpBoxH = 115;
+  ctx.fillStyle = "rgba(6, 78, 59, 0.7)";
+  ctx.strokeStyle = "rgba(245, 158, 11, 0.4)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  safeRoundRect(ctx, 55, mvpBoxY, CARD_WIDTH - 110, mvpBoxH, 16);
+  ctx.fill();
+  ctx.stroke();
+
+  if (data.momOrMvpPlayer) {
+    const avatarCenterX = 120;
+    const avatarCenterY = mvpBoxY + mvpBoxH / 2;
+    const avatarRadius = 38;
+
+    await drawPlayerAvatarBadge({
+      ctx,
+      player: data.momOrMvpPlayer,
+      fallbackName: data.momOrMvpPlayer.name,
+      x: avatarCenterX,
+      y: avatarCenterY,
+      radius: avatarRadius,
+    });
+
+    const title = data.momOrMvpPlayer.awardTitle || "⭐ ফাইনাল ম্যাচ সেরা";
+    ctx.fillStyle = "#fbbf24";
+    ctx.font = getCanvasFont(700, 20);
+    ctx.textAlign = "left";
+    ctx.fillText(title, 180, mvpBoxY + 38);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = getCanvasFont(700, 26);
+    ctx.fillText(data.momOrMvpPlayer.name, 180, mvpBoxY + 74);
+
+    if (data.momOrMvpPlayer.statsSummary) {
+      ctx.fillStyle = "#d1fae5";
+      ctx.font = getCanvasFont(500, 18);
+      ctx.fillText(data.momOrMvpPlayer.statsSummary, 450, mvpBoxY + 74);
+    }
+  } else {
+    // Celebration greeting when individual MVP is not selected
+    ctx.fillStyle = "#fbbf24";
+    ctx.font = getCanvasFont(700, 22);
+    ctx.textAlign = "center";
+    ctx.fillText("🌟 তৃণমূল ক্রিকেটের গৌরব ও উৎসব 🌟", CARD_WIDTH / 2, mvpBoxY + 45);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = getCanvasFont(500, 18);
+    ctx.fillText(
+      "খেলাঘর ডিজিটাল মঞ্চে চ্যাম্পিয়ন দল ও সকল খেলোয়াড়কে প্রাণঢালা অভিনন্দন!",
+      CARD_WIDTH / 2,
+      mvpBoxY + 80
+    );
+  }
+
+  // Bottom Celebration Banner
+  ctx.fillStyle = "rgba(2, 44, 34, 0.9)";
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  safeRoundRect(ctx, 55, 518, CARD_WIDTH - 110, 48, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#a7f3d0";
+  ctx.font = getCanvasFont(600, 17);
   ctx.textAlign = "center";
   ctx.fillText(
-    "khelaghor.app • তৃণমূল ক্রিকেটের ডিজিটাল মঞ্চ • Hind Siliguri Canvas Render Verified",
+    "🎉 অভিনন্দন চ্যাম্পিয়ন দল!  •  সম্পূর্ণ টুর্নামেন্ট লাইভ আর্কাইভ: khelaghor.app",
     CARD_WIDTH / 2,
-    595
+    542
   );
+
+  drawCardWatermark(ctx);
+}
+
+// ============================================================================
+// BACKWARD COMPATIBLE WRAPPER (TASK 1.5)
+// ============================================================================
+
+/**
+ * Backward-compatible renderer mapping legacy BanglaCardData to renderResultCardToCanvas.
+ */
+export async function renderBanglaCardToCanvas(
+  canvas: HTMLCanvasElement,
+  data: BanglaCardData = DEFAULT_CARD_DATA
+): Promise<void> {
+  const resultData: ResultCardData = {
+    tournamentName: data.tournamentName,
+    roundName: data.roundName,
+    matchNo: data.matchNo,
+    matchTime: data.matchTime,
+    groundName: data.groundName,
+    teamAName: data.teamAName,
+    teamAScore: data.teamAScore,
+    teamBName: data.teamBName,
+    teamBScore: data.teamBScore,
+    resultText: data.resultText,
+    momPlayer: {
+      name: data.momPlayerName,
+      statsSummary: data.momStats,
+      strikeRateOrEco: data.strikeRateText,
+    },
+  };
+
+  await renderResultCardToCanvas(canvas, resultData);
 }
 
 /**
@@ -357,4 +1040,19 @@ export function exportCanvasToDataUrl(
   quality: number = 0.85
 ): string {
   return canvas.toDataURL("image/webp", quality);
+}
+
+/**
+ * Client-side 1-tap download trigger for WebP blob.
+ */
+export function downloadWebpBlob(blob: Blob, filename: string): void {
+  if (typeof window === "undefined") return;
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename.endsWith(".webp") ? filename : `${filename}.webp`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
