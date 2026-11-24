@@ -75,7 +75,7 @@
 ## Phase 4 (v1.1): Live Ball-by-Ball Scoring & True Offline PWA (4 Tasks)
 - [x] **4.1 Pure Scoring Reducer + 5 Golden Fixtures (`src/lib/cricket/scoring-reducer.ts`):** *(Optional Claude Polish)* Shared client/server pure reducer handling `BALL`, `BATTER_IN`, `BOWLER_CHANGE`, `RETIRED`, append-only `UNDO`, `runsRan`, Wide/No-Ball wicket matrix, and Last Man Stands.
   - *Done Criteria:* All 5 golden fixtures in `src/lib/cricket/__fixtures__/` pass 100%.
-- [ ] **4.2 Service Worker, IndexedDB Queue & Epoch Sync API:** Configure Serwist/Workbox Service Worker caching `/scorer/[matchId]` + `MatchLineup`, request `navigator.storage.persist()`, build `POST /api/matches/[id]/events/batch` checking `scorerEpoch` (`409 STALE_SCORER_EPOCH`), and add JSON backup export/copy button.
+- [x] **4.2 Service Worker, IndexedDB Queue & Epoch Sync API:** Configure Serwist/Workbox Service Worker caching `/scorer/[matchId]` + `MatchLineup`, request `navigator.storage.persist()`, build `POST /api/matches/[id]/events/batch` checking `scorerEpoch` (`409 STALE_SCORER_EPOCH`), and add JSON backup export/copy button.
   - *Done Criteria:* Airplane Mode mid-over allows scoring 6 balls + Undo, offline reload without losing state, and clean sync on reconnect; stale-epoch phone is rejected.
 - [ ] **4.3 Scorer Staff PIN-Link & Sunlight-Readable Keypad UI:** Allow `OWNER` to issue `TournamentStaff.SCORER` PIN-links + "Take Over Scoring" (`scorerEpoch++`) + thumb-friendly (`>= 48px`) one-handed keypad + mid-match switch to Quick Result fallback.
   - *Done Criteria:* Non-organizer scorer runs a match outdoors via PIN-link; organizer takeover locks out previous phone cleanly.

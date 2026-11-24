@@ -70,10 +70,13 @@ enum MatchResultType {
 }
 
 enum MatchEventKind {
+  MATCH_START
+  INNINGS_START
   BALL
   BATTER_IN
   BOWLER_CHANGE
   RETIRED
+  INNINGS_END
   UNDO
 }
 
@@ -355,6 +358,7 @@ model Match {
 
   lineups              MatchLineup[]
   innings              InningsSummary[]
+  events               MatchEvent[]
   playerStats          PlayerMatchStats[]
 
   @@index([tournamentId, roundNumber])
@@ -411,14 +415,17 @@ model InningsSummary {
 }
 
 model MatchEvent {
-  id               String         @id @default(cuid())
-  clientUuid       String         @unique
-  inningsId        String
-  innings          InningsSummary @relation(fields: [inningsId], references: [id])
+  id               String          @id @default(cuid())
+  clientUuid       String          @unique
+  matchId          String?
+  match            Match?          @relation(fields: [matchId], references: [id])
+  inningsId        String?
+  innings          InningsSummary? @relation(fields: [inningsId], references: [id])
+  inningsNo        Int?
 
-  eventKind        MatchEventKind @default(BALL)
+  eventKind        MatchEventKind  @default(BALL)
   sequenceNo       Int
-  scorerEpoch      Int            @default(1)
+  scorerEpoch      Int             @default(1)
 
   targetClientUuid String?
 
@@ -432,19 +439,22 @@ model MatchEvent {
   nonStrikerId     String?
   bowlerId         String?
 
-  runsOffBat       Int            @default(0)
-  runsRan          Int            @default(0)
-  extraType        ExtraType      @default(NONE)
-  extraRuns        Int            @default(0)
-  isLegalDelivery  Boolean        @default(true)
+  runsOffBat       Int             @default(0)
+  runsRan          Int             @default(0)
+  extraType        ExtraType       @default(NONE)
+  extraRuns        Int             @default(0)
+  isLegalDelivery  Boolean         @default(true)
 
-  isWicket         Boolean        @default(false)
+  isWicket         Boolean         @default(false)
   wicketType       WicketType?
   outPlayerId      String?
   fielderId        String?
 
-  createdAt        DateTime       @default(now())
+  payloadJson      Json?
 
+  createdAt        DateTime        @default(now())
+
+  @@index([matchId, sequenceNo])
   @@index([inningsId, sequenceNo])
   @@index([targetClientUuid])
 }

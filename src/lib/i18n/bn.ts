@@ -643,6 +643,58 @@ export const bn = {
     statusOngoing: "চলমান",
     statusCompleted: "সমাপ্ত",
   },
+  offline: {
+    onlineBadge: "অনলাইন",
+    offlineBadge: "অফলাইন মোড (ডাটা নিরাপদ)",
+    syncing: "সিঙ্ক হচ্ছে...",
+    syncedAll: "সব বল সার্ভারে সংরক্ষিত",
+    pendingEventsLabel: "সিঙ্ক অপেক্ষমাণ ইভেন্ট:",
+    lastSyncedSeqLabel: "সর্বশেষ সিঙ্ক ক্রম:",
+    storagePersisted: "অফলাইন স্টোরেজ লকড (সুরক্ষিত)",
+    storageNotPersisted: "সাধারণ ব্রাউজার স্টোরেজ",
+    staleEpochTitle: "অন্য ডিভাইস থেকে স্কোরিং নেওয়া হয়েছে!",
+    staleEpochDesc:
+      "অর্গানাইজার বা অন্য কোনো স্কোরার এই ম্যাচের নিয়ন্ত্রণ নিয়েছেন। অটো-সিঙ্ক বন্ধ করা হয়েছে।",
+    refreshOrTakeover: "রিফ্রেশ করে নতুন ইপক নিন",
+    syncNowBtn: "এখনই সিঙ্ক করুন",
+    backupSectionTitle: "অফলাইন ব্যাকআপ (WhatsApp / ফাইল)",
+    backupSectionDesc:
+      "নেটওয়ার্ক না থাকলে কাঁচা ইভেন্ট লগ JSON হিসেবে কপি করে WhatsApp-এ পাঠান বা ফাইল ডাউনলোড করুন।",
+    exportDownloadBtn: "JSON ফাইল ডাউনলোড",
+    exportCopyBtn: "JSON ব্যাকআপ কপি করুন",
+    exportCopied: "ব্যাকআপ JSON কপি হয়েছে!",
+    offlineFallbackTitle: "আপনি এখন অফলাইনে আছেন",
+    offlineFallbackDesc:
+      "ইন্টারনেট সংযোগ বিচ্ছিন্ন রয়েছে। পূর্বের লোড করা ম্যাচ স্কোরিং পেজে ফিরে গিয়ে অফলাইনে স্কোরিং চালিয়ে যান।",
+    offlineFallbackHint:
+      "আপনার সব বল এবং স্কোর ফোনের IndexedDB-তে নিরাপদে জমা থাকবে।",
+    retryConnection: "সংযোগ পরীক্ষা করুন",
+    backToHome: "হোমপেজে ফিরুন",
+  },
+  scorer: {
+    pageTitle: "লাইভ বল-বাই-বল স্কোরার",
+    matchEpochLabel: "স্কোরার ইপক",
+    shellReadyTitle: "অফলাইন-সক্ষম স্কোরিং সেশন প্রস্তুত",
+    shellReadyDesc:
+      "সার্ভিস ওয়ার্কার ও IndexedDB সক্রিয়। ইন্টারনেট না থাকলেও স্কোরিং চালিয়ে যেতে পারবেন।",
+    lineupCountLabel: "ম্যাচ লাইনআপ খেলোয়াড়:",
+    rulesOversLabel: "নির্ধারিত ওভার:",
+    rulesPlayersLabel: "দলের খেলোয়াড়:",
+    eventsTotalLabel: "মোট ইভেন্ট:",
+    currentScoreLabel: "বর্তমান স্কোর:",
+    inningsLabel: "ইনিংস",
+    syncSuccess: "ইভেন্ট ব্যাচ সফলভাবে সিঙ্ক হয়েছে!",
+    staleEpochApiError:
+      "স্কোরার ইপক পুরোনো হয়ে গেছে — অন্য ডিভাইস থেকে স্কোরিং পরিচালিত হচ্ছে।",
+    invalidEventsError: "অবৈধ স্কোরিং ইভেন্ট পাওয়া গেছে।",
+    matchNotFound: "ম্যাচটি পাওয়া যায়নি।",
+    invalidMatchForScoring: "এই ম্যাচে উভয় দল নির্ধারিত না থাকায় লাইভ স্কোরিং সম্ভব নয়।",
+    downstreamMatchStarted:
+      "পরবর্তী রাউন্ডের ম্যাচ ইতিমধ্যে শুরু হওয়ায় এই সমাপ্ত ম্যাচটি রিভার্স করা যাবে না।",
+    quickTestBallBtn: "টেস্ট বল যোগ করুন (অফলাইন কিউ)",
+    keypadComingSoon:
+      "পূর্ণাঙ্গ ওয়ান-হ্যান্ডেড স্কোরিং কিপ্যাড ও PIN-লিঙ্ক টাস্ক ৪.৩-এ যুক্ত হবে।",
+  },
 } as const;
 
 export type TranslationKey = typeof bn;
