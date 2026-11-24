@@ -6,7 +6,10 @@ import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { checkStaffAuthority } from "@/lib/auth/staff";
 import { getTournamentTeams } from "@/lib/team/team-service";
-import { TeamsDashboard, TeamItem } from "./teams-dashboard";
+import { getTournamentFixtures } from "@/lib/fixture/fixture-service";
+import { TeamItem } from "./teams-dashboard";
+import { TournamentManagementTabs } from "./tournament-management-tabs";
+import { RoundGroup } from "./fixtures-dashboard";
 import { bn } from "@/lib/i18n/bn";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -95,6 +98,17 @@ async function TournamentDetail({
   // 3. Fetch teams
   const rawTeams = await getTournamentTeams(tournamentId, session.user.id);
   const teams: TeamItem[] = rawTeams as unknown as TeamItem[];
+
+  // 4. Fetch fixtures & progression state
+  const fixturesData = await getTournamentFixtures({ tournamentId });
+  const approvedTeams = teams
+    .filter((t) => t.approvalStatus === "APPROVED")
+    .map((t) => ({
+      id: t.id,
+      name: t.name,
+      shortName: t.shortName,
+      registrationOrder: t.registrationOrder,
+    }));
 
   const rules = tournament.rulesJson as { playersPerTeam?: number } | null;
   const playersPerTeam = rules?.playersPerTeam ?? 9;
@@ -203,12 +217,16 @@ async function TournamentDetail({
         </div>
       </div>
 
-      {/* Teams Dashboard Client Component */}
-      <TeamsDashboard
+      {/* Tournament Management Tabs (Fixtures & Teams) */}
+      <TournamentManagementTabs
         tournamentId={tournament.id}
         tournamentName={tournament.name}
         playersPerTeam={playersPerTeam}
-        initialTeams={teams}
+        teams={teams}
+        initialRounds={fixturesData.rounds as unknown as RoundGroup[]}
+        advancingTeams={fixturesData.advancingTeams}
+        eliminatedTeams={fixturesData.eliminatedTeams}
+        approvedTeams={approvedTeams}
       />
     </div>
   );
