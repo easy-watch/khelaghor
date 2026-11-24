@@ -1,0 +1,854 @@
+import { db } from "@/lib/db";
+import { checkStaffAuthority } from "@/lib/auth/staff";
+import { bn } from "@/lib/i18n/bn";
+import { generateKhelaghorId, parseKhelaghorId } from "@/lib/security/khelaghor-id";
+import { normalizePhone, hashPhoneHmac } from "@/lib/security/phone-hmac";
+import { rateLimiter, RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
+import { slugifyTitle } from "@/lib/tournament/slug";
+import crypto from "crypto";
+import { Prisma, TeamApprovalStatus } from "@prisma/client";
+import {
+  BulkAddTeamsSchema,
+  CaptainSquadSubmitSchema,
+  PublicTeamRegisterSchema,
+} from "./team-schema";
+
+export class TeamServiceError extends Error {
+  readonly status: 400 | 401 | 403 | 404 | 429;
+  readonly code: string;
+
+  constructor(
+    message: string,
+    status: 400 | 401 | 403 | 404 | 429,
+    code: string
+  ) {
+    super(message);
+    this.name = "TeamServiceError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
+/**
+ * Common cricket keywords mapped to 3-letter English short names.
+ */
+const CRICKET_KEYWORD_SHORT_MAP: Record<string, string> = {
+  টাইটান্স: "TTN",
+  ডায়নামাইটস: "DMD",
+  গ্ল্যাডিয়েটর্স: "GLG",
+  ওয়ারিয়র্স: "WAR",
+  রাইডার্স: "RDR",
+  ফাইটার্স: "FTR",
+  ব্লাস্টার্স: "BLS",
+  কিংস: "KNG",
+  লায়ন্স: "LNS",
+  উইজার্ডস: "WZD",
+  জাগুয়ার্স: "JGR",
+  মেটিওরস: "MTR",
+  থান্ডার্স: "THN",
+  পাইওনিয়ার্স: "PNR",
+  রয়্যালস: "RYL",
+  বুলস: "BLS",
+  মার্ভেলস: "MVL",
+  ক্রুসেডার্স: "CRS",
+  ফ্যালকনস: "FLC",
+  নাইটস: "KNT",
+  স্ট্রাইকার্স: "STR",
+  চ্যালেঞ্জার্স: "CHL",
+  মিরপুর: "MIR",
+  ধানমন্ডি: "DMD",
+  গুলশান: "GLS",
+  উত্তরা: "UTR",
+  মতিঝিল: "MTJ",
+  মোহাম্মদপুর: "MHP",
+  বাড্ডা: "BDA",
+  বনশ্রী: "BNS",
+  লালবাগ: "LBG",
+  ওয়ারী: "WAR",
+  খিলগাঁও: "KHG",
+  যাত্রাবাড়ী: "JTB",
+  মহাখালী: "MHK",
+  তেজগাঁও: "TJG",
+  পল্টন: "PLT",
+  রামপুরা: "RMP",
+  বাসাবো: "BSB",
+  মালিবাগ: "MLB",
+  কমলাপুর: "KML",
+  ফার্মগেট: "FMG",
+  কাফরুল: "KFR",
+  শ্যামলী: "SYM",
+  চকবাজার: "CKB",
+  কেরানীগঞ্জ: "KRG",
+};
+
+/**
+ * Derives a clean 3-5 character shortName for a team (Bengali or English).
+ */
+export function generateTeamShortName(teamName: string, index?: number): string {
+  const trimmed = teamName.trim();
+
+  // If contains ASCII letters, extract uppercase initials or leading letters
+  const asciiWords = trimmed.match(/[a-zA-Z]+/g);
+  if (asciiWords && asciiWords.length > 0) {
+    if (asciiWords.length >= 2) {
+      const initials = asciiWords.map((w) => w[0].toUpperCase()).join("");
+      return initials.slice(0, 5);
+    }
+    return asciiWords[0].slice(0, 4).toUpperCase();
+  }
+
+  // Check known Bengali cricket keywords
+  const words = trimmed.split(/\s+/);
+  if (words.length >= 2) {
+    const firstWordShort = CRICKET_KEYWORD_SHORT_MAP[words[0]];
+    const secondWordShort = CRICKET_KEYWORD_SHORT_MAP[words[1]];
+    if (firstWordShort && secondWordShort) {
+      return (firstWordShort.slice(0, 2) + secondWordShort.slice(0, 2)).toUpperCase();
+    }
+    if (secondWordShort) {
+      return secondWordShort;
+    }
+    if (firstWordShort) {
+      return firstWordShort;
+    }
+  } else if (words.length === 1 && CRICKET_KEYWORD_SHORT_MAP[words[0]]) {
+    return CRICKET_KEYWORD_SHORT_MAP[words[0]];
+  }
+
+  // Fallback: take first letter of each Bengali word up to 4 chars
+  const banglaInitials = words
+    .map((w) => Array.from(w)[0])
+    .filter(Boolean)
+    .join("");
+
+  if (banglaInitials.length >= 2) {
+    return banglaInitials.slice(0, 4);
+  }
+
+  return `T-${index ?? 1}`;
+}
+
+/**
+ * Generates a URL-safe random-suffix joinCode for Captain Squad Links.
+ * Example: "mirpur-titans-7k2m"
+ */
+export function generateJoinCode(teamName: string): string {
+  const baseSlug = slugifyTitle(teamName).slice(0, 20) || "team";
+  const randomSuffix = crypto.randomBytes(2).toString("hex");
+  return `${baseSlug}-${randomSuffix}`;
+}
+
+/**
+ * Bulk adds multiple teams from newline-separated text.
+ * Batch inserts teams with sequential registrationOrder and unique joinCodes.
+ * Speed requirement: 24 teams added in <10 seconds.
+ */
+export async function bulkAddTeams(
+  tournamentId: string,
+  teamNamesText: string,
+  userId: string | null | undefined
+) {
+  // 1. Check authority
+  const authCheck = await checkStaffAuthority({
+    tournamentId,
+    userId,
+    requiredRole: "SCORER",
+  });
+  if (!authCheck.authorized) {
+    throw new TeamServiceError(
+      authCheck.error?.message || bn.auth.unauthorizedStaff,
+      authCheck.error?.status || 403,
+      authCheck.error?.code || "UNAUTHORIZED"
+    );
+  }
+
+  // 2. Validate input
+  const parsed = BulkAddTeamsSchema.safeParse({ tournamentId, teamNamesText });
+  if (!parsed.success) {
+    throw new TeamServiceError(
+      parsed.error.issues[0]?.message || "Invalid input",
+      400,
+      "VALIDATION_ERROR"
+    );
+  }
+
+  const rawLines = teamNamesText.split(/\r?\n/);
+  const teamNames = rawLines
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+
+  if (teamNames.length === 0) {
+    throw new TeamServiceError(
+      "কমপক্ষে একটি দলের নাম লিখুন",
+      400,
+      "EMPTY_TEAM_NAMES"
+    );
+  }
+
+  // 3. Check tournament existence
+  const tournament = await db.tournament.findUnique({
+    where: { id: tournamentId },
+    select: { id: true, deletedAt: true },
+  });
+  if (!tournament || tournament.deletedAt) {
+    throw new TeamServiceError(
+      bn.squad.tournamentNotFound,
+      404,
+      "TOURNAMENT_NOT_FOUND"
+    );
+  }
+
+  // 4. Determine starting registrationOrder
+  const maxOrderResult = await db.tournamentTeam.aggregate({
+    where: { tournamentId },
+    _max: { registrationOrder: true },
+  });
+  let nextOrder = (maxOrderResult._max.registrationOrder ?? 0) + 1;
+
+  // 5. Build items for batch insertion
+  const teamsToCreate = teamNames.map((name) => {
+    const regOrder = nextOrder++;
+    const shortName = generateTeamShortName(name, regOrder);
+    const joinCode = generateJoinCode(name);
+    return {
+      tournamentId,
+      name,
+      shortName,
+      joinCode,
+      registrationOrder: regOrder,
+      approvalStatus: TeamApprovalStatus.APPROVED,
+      registrationOpen: true,
+      squadLocked: false,
+    };
+  });
+
+  // 6. Fast batch insert via createMany in transaction
+  await db.$transaction(async (tx) => {
+    await tx.tournamentTeam.createMany({
+      data: teamsToCreate,
+    });
+  });
+
+  // Return the newly created teams
+  const createdTeams = await db.tournamentTeam.findMany({
+    where: {
+      tournamentId,
+      joinCode: { in: teamsToCreate.map((t) => t.joinCode) },
+    },
+    orderBy: { registrationOrder: "asc" },
+  });
+
+  return createdTeams;
+}
+
+/**
+ * Retrieves team details, tournament rules, existing squad, and locked status for /squad/[joinCode].
+ * Zero-OAuth friendly.
+ */
+export async function getTeamByJoinCode(joinCode: string) {
+  if (!joinCode || typeof joinCode !== "string") {
+    throw new TeamServiceError(bn.squad.teamNotFound, 404, "INVALID_JOIN_CODE");
+  }
+
+  const cleanCode = joinCode.trim().toLowerCase();
+
+  const team = await db.tournamentTeam.findUnique({
+    where: { joinCode: cleanCode },
+    include: {
+      tournament: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          pitchType: true,
+          rulesJson: true,
+          status: true,
+        },
+      },
+      squad: {
+        where: { isActive: true },
+        include: {
+          player: {
+            select: {
+              id: true,
+              khelaghorId: true,
+              name: true,
+              area: true,
+              playingRole: true,
+              isMinor: true,
+            },
+          },
+        },
+        orderBy: [{ isCaptain: "desc" }, { createdAt: "asc" }],
+      },
+      matchesAsTeamA: {
+        where: { status: { in: ["LIVE", "COMPLETED"] } },
+        select: { id: true },
+      },
+      matchesAsTeamB: {
+        where: { status: { in: ["LIVE", "COMPLETED"] } },
+        select: { id: true },
+      },
+    },
+  });
+
+  if (!team || team.deletedAt) {
+    throw new TeamServiceError(bn.squad.teamNotFound, 404, "TEAM_NOT_FOUND");
+  }
+
+  // A team's squad is locked if manually locked or if either match has started
+  const hasStartedMatch =
+    team.matchesAsTeamA.length > 0 || team.matchesAsTeamB.length > 0;
+  const isLocked = team.squadLocked || hasStartedMatch;
+
+  return {
+    team: {
+      id: team.id,
+      name: team.name,
+      shortName: team.shortName,
+      joinCode: team.joinCode,
+      captainName: team.captainName,
+      approvalStatus: team.approvalStatus,
+      squadLocked: team.squadLocked,
+    },
+    tournament: team.tournament,
+    squad: team.squad,
+    isLocked,
+  };
+}
+
+/**
+ * Submits squad players for a team via zero-login Captain Squad Link.
+ * Rate-limited via RATE_LIMIT_PRESETS.CAPTAIN_SQUAD_SUBMIT.
+ * Rejects edits if squad is locked.
+ * Enforces tournament-wide single player enrollment via @@unique([tournamentId, playerId]).
+ */
+export async function submitCaptainSquad(
+  joinCode: string,
+  rawInput: unknown,
+  clientIp: string
+) {
+  // 1. Rate-limit check
+  const rl = rateLimiter.check(clientIp, RATE_LIMIT_PRESETS.CAPTAIN_SQUAD_SUBMIT);
+  if (!rl.success) {
+    throw new TeamServiceError(
+      bn.rateLimit.tooManyRequests,
+      429,
+      "RATE_LIMITED"
+    );
+  }
+
+  // 2. Validate payload
+  const parsed = CaptainSquadSubmitSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0];
+    throw new TeamServiceError(
+      firstIssue?.message || "Invalid squad data",
+      400,
+      "VALIDATION_ERROR"
+    );
+  }
+
+  const { players } = parsed.data;
+
+  // 3. Verify exactly 0 or 1 captain designated
+  const captainCount = players.filter((p) => p.isCaptain).length;
+  if (captainCount > 1) {
+    throw new TeamServiceError(
+      bn.squad.singleCaptainRequired,
+      400,
+      "MULTIPLE_CAPTAINS"
+    );
+  }
+
+  // 4. Fetch team & verify lock state
+  const teamData = await getTeamByJoinCode(joinCode);
+  if (teamData.isLocked) {
+    throw new TeamServiceError(
+      bn.squad.squadLockedDesc,
+      400,
+      "SQUAD_LOCKED"
+    );
+  }
+
+  const tournamentId = teamData.tournament.id;
+  const teamId = teamData.team.id;
+
+  // 5. Enforce playersPerTeam ceiling if specified
+  const rules = teamData.tournament.rulesJson as { playersPerTeam?: number };
+  const maxPlayers = rules?.playersPerTeam ?? 9;
+  if (players.length > maxPlayers) {
+    throw new TeamServiceError(
+      `${bn.squad.maxPlayersReached} (${maxPlayers})`,
+      400,
+      "MAX_PLAYERS_EXCEEDED"
+    );
+  }
+
+  // 6. Execute atomic squad synchronization inside transaction
+  try {
+    const result = await db.$transaction(async (tx) => {
+      const resolvedPlayerIds: Array<{
+        playerId: string;
+        jerseyNo: number | null;
+        isCaptain: boolean;
+      }> = [];
+
+      for (const p of players) {
+        let resolvedPlayerId: string;
+
+        // If player provided Khelaghor ID, lookup and verify
+        if (p.khelaghorId) {
+          const parsedId = parseKhelaghorId(p.khelaghorId);
+          if (!parsedId) {
+            throw new TeamServiceError(
+              bn.squad.playerLookupFailed,
+              400,
+              "INVALID_KHELAGHOR_ID"
+            );
+          }
+
+          const existingPlayer = await tx.player.findUnique({
+            where: { khelaghorId: p.khelaghorId.toUpperCase() },
+          });
+
+          if (!existingPlayer || existingPlayer.deletedAt) {
+            throw new TeamServiceError(
+              bn.squad.playerLookupFailed,
+              404,
+              "PLAYER_NOT_FOUND"
+            );
+          }
+
+          // Check if already in another team in this tournament
+          const otherEnrollment = await tx.squadMember.findFirst({
+            where: {
+              tournamentId,
+              playerId: existingPlayer.id,
+              teamId: { not: teamId },
+            },
+          });
+
+          if (otherEnrollment) {
+            throw new TeamServiceError(
+              bn.squad.duplicatePlayerInTournament,
+              400,
+              "DUPLICATE_PLAYER_IN_TOURNAMENT"
+            );
+          }
+
+          resolvedPlayerId = existingPlayer.id;
+        } else {
+          // Create shadow player profile
+          const tempId = `TEMP-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+          const shadow = await tx.player.create({
+            data: {
+              name: p.name,
+              area: p.area || null,
+              playingRole: p.playingRole,
+              isMinor: p.isMinor,
+              khelaghorId: tempId,
+              isClaimed: false,
+              isPublic: true,
+            },
+          });
+
+          const finalKhelaghorId = generateKhelaghorId(shadow.seqNo);
+          await tx.player.update({
+            where: { id: shadow.id },
+            data: { khelaghorId: finalKhelaghorId },
+          });
+
+          resolvedPlayerId = shadow.id;
+        }
+
+        resolvedPlayerIds.push({
+          playerId: resolvedPlayerId,
+          jerseyNo: p.jerseyNo ?? null,
+          isCaptain: p.isCaptain ?? false,
+        });
+      }
+
+      // Check for internal duplicates within the submitted array
+      const idSet = new Set<string>();
+      for (const item of resolvedPlayerIds) {
+        if (idSet.has(item.playerId)) {
+          throw new TeamServiceError(
+            bn.squad.duplicatePlayerInTournament,
+            400,
+            "DUPLICATE_PLAYER_IN_SUBMISSION"
+          );
+        }
+        idSet.add(item.playerId);
+      }
+
+      // Clean existing squad for this team
+      await tx.squadMember.deleteMany({
+        where: { teamId },
+      });
+
+      // Insert new squad members
+      for (const item of resolvedPlayerIds) {
+        await tx.squadMember.create({
+          data: {
+            tournamentId,
+            teamId,
+            playerId: item.playerId,
+            jerseyNo: item.jerseyNo,
+            isCaptain: item.isCaptain,
+            joinedVia: "CAPTAIN_LINK",
+            isApproved: true,
+          },
+        });
+      }
+
+      // Update captainName on team if designated
+      const captainItem = players.find((p) => p.isCaptain);
+      if (captainItem) {
+        await tx.tournamentTeam.update({
+          where: { id: teamId },
+          data: { captainName: captainItem.name },
+        });
+      }
+
+      return { count: resolvedPlayerIds.length };
+    });
+
+    return {
+      success: true,
+      message: bn.squad.squadSubmitted,
+      count: result.count,
+    };
+  } catch (err: unknown) {
+    if (err instanceof TeamServiceError) {
+      throw err;
+    }
+    // Handle Prisma unique constraint violation for [tournamentId, playerId]
+    if (
+      err instanceof Prisma.PrismaClientKnownRequestError &&
+      err.code === "P2002"
+    ) {
+      throw new TeamServiceError(
+        bn.squad.duplicatePlayerInTournament,
+        400,
+        "DUPLICATE_PLAYER_IN_TOURNAMENT"
+      );
+    }
+    throw err;
+  }
+}
+
+/**
+ * Registers a team publicly via Facebook/social link (/register/[slug]).
+ * Landed in approvalStatus: PENDING.
+ * Rate-limited via RATE_LIMIT_PRESETS.PUBLIC_REGISTRATION.
+ * Hides phone number with HMAC-SHA256.
+ */
+export async function registerPublicTeam(
+  tournamentSlug: string,
+  rawInput: unknown,
+  clientIp: string
+) {
+  // 1. Rate-limit check
+  const rl = rateLimiter.check(clientIp, RATE_LIMIT_PRESETS.PUBLIC_REGISTRATION);
+  if (!rl.success) {
+    throw new TeamServiceError(
+      bn.rateLimit.tooManyRequests,
+      429,
+      "RATE_LIMITED"
+    );
+  }
+
+  // 2. Validate input
+  const parsed = PublicTeamRegisterSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0];
+    throw new TeamServiceError(
+      firstIssue?.message || "Invalid registration data",
+      400,
+      "VALIDATION_ERROR"
+    );
+  }
+
+  const { teamName, captainName, captainPhone, players } = parsed.data;
+
+  // 3. Find tournament & check public registration open
+  const tournament = await db.tournament.findUnique({
+    where: { slug: tournamentSlug },
+    select: {
+      id: true,
+      publicRegistrationOpen: true,
+      deletedAt: true,
+      rulesJson: true,
+    },
+  });
+
+  if (!tournament || tournament.deletedAt) {
+    throw new TeamServiceError(
+      bn.squad.tournamentNotFound,
+      404,
+      "TOURNAMENT_NOT_FOUND"
+    );
+  }
+
+  if (!tournament.publicRegistrationOpen) {
+    throw new TeamServiceError(
+      bn.registration.registrationClosed,
+      400,
+      "REGISTRATION_CLOSED"
+    );
+  }
+
+  // 4. Normalize and hash phone
+  const normalizedPhone = normalizePhone(captainPhone);
+  const phoneSecret =
+    process.env.PHONE_HMAC_SECRET ||
+    "59e94d704ba247b0464ac5f8ecc9c35035cc38432b55ca9b1c4ae1c9adf9ca18";
+  const captainPhoneHmac = hashPhoneHmac(normalizedPhone, phoneSecret);
+
+  // 5. Generate identifiers
+  const shortName = generateTeamShortName(teamName);
+  const joinCode = generateJoinCode(teamName);
+
+  // 6. Transactionally create team with PENDING status and unapproved squad members
+  try {
+    const createdTeam = await db.$transaction(async (tx) => {
+      const team = await tx.tournamentTeam.create({
+        data: {
+          tournamentId: tournament.id,
+          name: teamName,
+          shortName,
+          joinCode,
+          captainName,
+          captainPhoneHmac,
+          approvalStatus: TeamApprovalStatus.PENDING,
+          registrationOrder: null, // Assigned upon approval
+          registrationOpen: true,
+          squadLocked: false,
+        },
+      });
+
+      // Create shadow players and unapproved squad members
+      for (let i = 0; i < players.length; i++) {
+        const p = players[i];
+        const tempId = `TEMP-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`;
+        const shadow = await tx.player.create({
+          data: {
+            name: p.name,
+            area: p.area || null,
+            playingRole: p.playingRole,
+            khelaghorId: tempId,
+            isClaimed: false,
+            isPublic: true,
+          },
+        });
+
+        const finalKhelaghorId = generateKhelaghorId(shadow.seqNo);
+        await tx.player.update({
+          where: { id: shadow.id },
+          data: { khelaghorId: finalKhelaghorId },
+        });
+
+        await tx.squadMember.create({
+          data: {
+            tournamentId: tournament.id,
+            teamId: team.id,
+            playerId: shadow.id,
+            isCaptain: i === 0,
+            joinedVia: "PUBLIC_REGISTRATION",
+            isApproved: false, // Hidden until organizer approves team
+          },
+        });
+      }
+
+      return team;
+    });
+
+    return {
+      success: true,
+      message: bn.registration.regSuccessPendingTitle,
+      teamId: createdTeam.id,
+      approvalStatus: TeamApprovalStatus.PENDING,
+    };
+  } catch (err: unknown) {
+    if (
+      err instanceof Prisma.PrismaClientKnownRequestError &&
+      err.code === "P2002"
+    ) {
+      throw new TeamServiceError(
+        bn.squad.duplicatePlayerInTournament,
+        400,
+        "DUPLICATE_PLAYER_IN_TOURNAMENT"
+      );
+    }
+    throw err;
+  }
+}
+
+/**
+ * Approves or rejects a pending team in the organizer approval queue.
+ * On APPROVE: assigns next sequential registrationOrder and marks squad members approved.
+ */
+export async function approveOrRejectTeam(
+  tournamentId: string,
+  teamId: string,
+  action: "APPROVE" | "REJECT",
+  userId: string | null | undefined
+) {
+  const authCheck = await checkStaffAuthority({
+    tournamentId,
+    userId,
+    requiredRole: "SCORER",
+  });
+  if (!authCheck.authorized) {
+    throw new TeamServiceError(
+      authCheck.error?.message || bn.auth.unauthorizedStaff,
+      authCheck.error?.status || 403,
+      authCheck.error?.code || "UNAUTHORIZED"
+    );
+  }
+
+  const team = await db.tournamentTeam.findFirst({
+    where: { id: teamId, tournamentId, deletedAt: null },
+  });
+
+  if (!team) {
+    throw new TeamServiceError(bn.squad.teamNotFound, 404, "TEAM_NOT_FOUND");
+  }
+
+  if (action === "APPROVE") {
+    return await db.$transaction(async (tx) => {
+      // Find next registrationOrder
+      const maxOrderResult = await tx.tournamentTeam.aggregate({
+        where: { tournamentId, approvalStatus: TeamApprovalStatus.APPROVED },
+        _max: { registrationOrder: true },
+      });
+      const nextOrder = (maxOrderResult._max.registrationOrder ?? 0) + 1;
+
+      const updated = await tx.tournamentTeam.update({
+        where: { id: teamId },
+        data: {
+          approvalStatus: TeamApprovalStatus.APPROVED,
+          registrationOrder: team.registrationOrder ?? nextOrder,
+        },
+      });
+
+      await tx.squadMember.updateMany({
+        where: { teamId },
+        data: { isApproved: true },
+      });
+
+      return updated;
+    });
+  } else {
+    return await db.$transaction(async (tx) => {
+      const updated = await tx.tournamentTeam.update({
+        where: { id: teamId },
+        data: {
+          approvalStatus: TeamApprovalStatus.REJECTED,
+        },
+      });
+
+      await tx.squadMember.updateMany({
+        where: { teamId },
+        data: { isApproved: false },
+      });
+
+      return updated;
+    });
+  }
+}
+
+/**
+ * Toggles squad lock for a team.
+ */
+export async function toggleSquadLock(
+  tournamentId: string,
+  teamId: string,
+  locked: boolean,
+  userId: string | null | undefined
+) {
+  const authCheck = await checkStaffAuthority({
+    tournamentId,
+    userId,
+    requiredRole: "SCORER",
+  });
+  if (!authCheck.authorized) {
+    throw new TeamServiceError(
+      authCheck.error?.message || bn.auth.unauthorizedStaff,
+      authCheck.error?.status || 403,
+      authCheck.error?.code || "UNAUTHORIZED"
+    );
+  }
+
+  const team = await db.tournamentTeam.findFirst({
+    where: { id: teamId, tournamentId, deletedAt: null },
+  });
+
+  if (!team) {
+    throw new TeamServiceError(bn.squad.teamNotFound, 404, "TEAM_NOT_FOUND");
+  }
+
+  const updated = await db.tournamentTeam.update({
+    where: { id: teamId },
+    data: { squadLocked: locked },
+  });
+
+  return updated;
+}
+
+/**
+ * Fetches all teams for a tournament (categorized into Approved, Pending, Rejected) for the Organizer Dashboard.
+ */
+export async function getTournamentTeams(
+  tournamentId: string,
+  userId: string | null | undefined
+) {
+  const authCheck = await checkStaffAuthority({
+    tournamentId,
+    userId,
+    requiredRole: "SCORER",
+  });
+  if (!authCheck.authorized) {
+    throw new TeamServiceError(
+      authCheck.error?.message || bn.auth.unauthorizedStaff,
+      authCheck.error?.status || 403,
+      authCheck.error?.code || "UNAUTHORIZED"
+    );
+  }
+
+  const teams = await db.tournamentTeam.findMany({
+    where: { tournamentId, deletedAt: null },
+    include: {
+      squad: {
+        where: { isActive: true },
+        include: {
+          player: {
+            select: {
+              id: true,
+              khelaghorId: true,
+              name: true,
+              area: true,
+              playingRole: true,
+              isMinor: true,
+            },
+          },
+        },
+        orderBy: [{ isCaptain: "desc" }, { createdAt: "asc" }],
+      },
+      _count: {
+        select: {
+          squad: true,
+          matchesAsTeamA: true,
+          matchesAsTeamB: true,
+        },
+      },
+    },
+    orderBy: [
+      { registrationOrder: "asc" },
+      { createdAt: "asc" },
+    ],
+  });
+
+  return teams;
+}
