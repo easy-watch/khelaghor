@@ -168,7 +168,24 @@ describe("Task P.2: Admin Duplicate-Player Merge Tool", () => {
         khelaghorId: tempId,
       },
     });
-    const finalKhelaghorId = generateKhelaghorId(shadow.seqNo);
+    let seq = shadow.seqNo;
+    let finalKhelaghorId = generateKhelaghorId(seq);
+    let attempts = 0;
+    while (attempts < 50) {
+      const collision = await db.player.findUnique({
+        where: { khelaghorId: finalKhelaghorId },
+        select: { id: true },
+      });
+      if (!collision || collision.id === shadow.id) {
+        break;
+      }
+      const nextSeqRes = await db.$queryRaw<Array<{ nextval: bigint }>>`
+        SELECT nextval('"Player_seqNo_seq"')
+      `;
+      seq = Number(nextSeqRes[0].nextval);
+      finalKhelaghorId = generateKhelaghorId(seq);
+      attempts++;
+    }
     return await db.player.update({
       where: { id: shadow.id },
       data: { khelaghorId: finalKhelaghorId },

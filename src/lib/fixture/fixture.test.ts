@@ -729,4 +729,196 @@ describe("Task 2.3: 3-Mode Fixtures, Schedule/Ground & Round-by-Round Progressio
       ).toBe(true);
     });
   });
+
+  describe("6. H7 Tournament Integrity: Concurrency, Prior-Round Completion, Target Size & Lucky Loser Recreate", () => {
+    it("prevents duplicate matchNo or duplicate teams under concurrent double-tap generateFixtures calls", async () => {
+      for (let i = 1; i <= 4; i++) {
+        await db.tournamentTeam.create({
+          data: {
+            tournamentId,
+            name: `কনকারেন্ট দল ${i}`,
+            shortName: `CD${i}`,
+            joinCode: `cd-${i}-${Date.now()}`,
+            registrationOrder: i,
+            approvalStatus: "APPROVED",
+          },
+        });
+      }
+
+      const [res1, res2] = await Promise.allSettled([
+        generateFixtures({
+          tournamentId,
+          userId: organizerUserId,
+          input: { roundNumber: 1, mode: "REGISTRATION_ORDER" },
+        }),
+        generateFixtures({
+          tournamentId,
+          userId: organizerUserId,
+          input: { roundNumber: 1, mode: "REGISTRATION_ORDER" },
+        }),
+      ]);
+
+      const fulfilled = [res1, res2].filter((r) => r.status === "fulfilled");
+      const rejected = [res1, res2].filter((r) => r.status === "rejected");
+
+      expect(fulfilled.length).toBe(1);
+      expect(rejected.length).toBe(1);
+
+      const matches = await db.match.findMany({
+        where: { tournamentId, roundNumber: 1, deletedAt: null },
+        orderBy: { matchNo: "asc" },
+      });
+      expect(matches.length).toBe(2);
+      expect(matches.map((m) => m.matchNo)).toEqual([1, 2]);
+    });
+
+    it("blocks advancing to Round 2 while Round 1 still has unfinished matches (PRIOR_ROUND_INCOMPLETE)", async () => {
+      for (let i = 1; i <= 4; i++) {
+        await db.tournamentTeam.create({
+          data: {
+            tournamentId,
+            name: `গার্ড দল ${i}`,
+            shortName: `GD${i}`,
+            joinCode: `gd-${i}-${Date.now()}`,
+            registrationOrder: i,
+            approvalStatus: "APPROVED",
+          },
+        });
+      }
+
+      const r1 = await generateFixtures({
+        tournamentId,
+        userId: organizerUserId,
+        input: { roundNumber: 1, mode: "REGISTRATION_ORDER" },
+      });
+
+      // Complete only 1 of 2 matches
+      await db.match.update({
+        where: { id: r1.matches[0].id },
+        data: { status: MatchStatus.COMPLETED, winnerTeamId: r1.matches[0].teamAId },
+      });
+
+      await expect(
+        generateFixtures({
+          tournamentId,
+          userId: organizerUserId,
+          input: { roundNumber: 2, mode: "REGISTRATION_ORDER" },
+        })
+      ).rejects.toMatchObject({ code: "PRIOR_ROUND_INCOMPLETE" });
+
+      // Finish second match via WALKOVER -> now advancing succeeds
+      await recordWalkover({
+        tournamentId,
+        matchId: r1.matches[1].id,
+        userId: organizerUserId,
+        input: { winnerTeamId: r1.matches[1].teamAId! },
+      });
+
+      const r2 = await generateFixtures({
+        tournamentId,
+        userId: organizerUserId,
+        input: { roundNumber: 2, mode: "REGISTRATION_ORDER" },
+      });
+      expect(r2.matchCount).toBe(1);
+    });
+
+    it("auto-assigns exact Byes when targetSize is specified (e.g., 6 teams -> targetSize 4 gives 2 Byes + 2 matches)", async () => {
+      for (let i = 1; i <= 6; i++) {
+        await db.tournamentTeam.create({
+          data: {
+            tournamentId,
+            name: `টার্গেট দল ${i}`,
+            shortName: `TD${i}`,
+            joinCode: `td-${i}-${Date.now()}`,
+            registrationOrder: i,
+            approvalStatus: "APPROVED",
+          },
+        });
+      }
+
+      const r1 = await generateFixtures({
+        tournamentId,
+        userId: organizerUserId,
+        input: {
+          roundNumber: 1,
+          mode: "REGISTRATION_ORDER",
+          targetSize: 4,
+        },
+      });
+
+      expect(r1.byeCount).toBe(2);
+      expect(r1.matchCount).toBe(2);
+    });
+
+    it(
+      "clears stale luckyLoserRound and recomputes isEliminated when recreating a round without that lucky loser",
+      async () => {
+      for (let i = 1; i <= 6; i++) {
+        await db.tournamentTeam.create({
+          data: {
+            tournamentId,
+            name: `রিক্রিয়েট দল ${i}`,
+            shortName: `RC${i}`,
+            joinCode: `rc-${i}-${Date.now()}`,
+            registrationOrder: i,
+            approvalStatus: "APPROVED",
+          },
+        });
+      }
+
+      const r1 = await generateFixtures({
+        tournamentId,
+        userId: organizerUserId,
+        input: { roundNumber: 1, mode: "REGISTRATION_ORDER" },
+      });
+
+      for (const m of r1.matches) {
+        await recordWalkover({
+          tournamentId,
+          matchId: m.id,
+          userId: organizerUserId,
+          input: { winnerTeamId: m.teamAId! },
+        });
+      }
+
+      const r2Candidates = await getEligibleTeamsForRound(tournamentId, 2);
+      const ll1 = r2Candidates.eliminatedTeamsFromPriorRound[0];
+      const ll2 = r2Candidates.eliminatedTeamsFromPriorRound[1];
+
+      // Create Round 2 with ll1 as lucky loser
+      await generateFixtures({
+        tournamentId,
+        userId: organizerUserId,
+        input: {
+          roundNumber: 2,
+          mode: "REGISTRATION_ORDER",
+          luckyLoserTeamIds: [ll1.id],
+        },
+      });
+
+      let ll1Row = await db.tournamentTeam.findUnique({ where: { id: ll1.id } });
+      expect(ll1Row?.luckyLoserRound).toBe(2);
+      expect(ll1Row?.isEliminated).toBe(false);
+
+      // Recreate Round 2 with ll2 instead of ll1
+      await generateFixtures({
+        tournamentId,
+        userId: organizerUserId,
+        input: {
+          roundNumber: 2,
+          mode: "REGISTRATION_ORDER",
+          luckyLoserTeamIds: [ll2.id],
+          recreate: true,
+        },
+      });
+
+      ll1Row = await db.tournamentTeam.findUnique({ where: { id: ll1.id } });
+      const ll2Row = await db.tournamentTeam.findUnique({ where: { id: ll2.id } });
+
+      expect(ll1Row?.luckyLoserRound).toBeNull();
+      expect(ll1Row?.isEliminated).toBe(true);
+      expect(ll2Row?.luckyLoserRound).toBe(2);
+      expect(ll2Row?.isEliminated).toBe(false);
+    }, 20000);
+  });
 });

@@ -19,6 +19,7 @@ import {
   MoMSuggestion,
 } from "@/lib/cricket/mom-suggest";
 import { recordAnalyticsEvent } from "@/lib/analytics/analytics-service";
+import { recomputeTournamentEliminations } from "@/lib/fixture/elimination-service";
 
 export class QuickResultServiceError extends Error {
   readonly status: 400 | 401 | 403 | 404;
@@ -75,6 +76,7 @@ export async function checkDownstreamLocked(
         matchNo: true,
         roundNumber: true,
         status: true,
+        isBye: true,
         deletedAt: true,
       },
     });
@@ -82,8 +84,10 @@ export async function checkDownstreamLocked(
     if (
       nextMatch &&
       !nextMatch.deletedAt &&
+      !nextMatch.isBye &&
       (nextMatch.status === MatchStatus.LIVE ||
-        nextMatch.status === MatchStatus.COMPLETED)
+        nextMatch.status === MatchStatus.COMPLETED ||
+        nextMatch.status === MatchStatus.WALKOVER)
     ) {
       return { locked: true, lockedMatch: nextMatch };
     }
@@ -95,12 +99,13 @@ export async function checkDownstreamLocked(
       tournamentId: match.tournamentId,
       roundNumber: { gt: match.roundNumber },
       deletedAt: null,
+      isBye: false,
       OR: [
         { teamAId: match.winnerTeamId },
         { teamBId: match.winnerTeamId },
       ],
       status: {
-        in: [MatchStatus.LIVE, MatchStatus.COMPLETED],
+        in: [MatchStatus.LIVE, MatchStatus.COMPLETED, MatchStatus.WALKOVER],
       },
     },
     select: {
@@ -1183,44 +1188,80 @@ export async function saveQuickResult({
         }
       }
 
-      // (b) Round-by-Round mode: check if oldWinnerId is assigned to any higher-round SCHEDULED match
-      const higherScheduled = await tx.match.findMany({
+      // (b) Round-by-Round mode: check if oldWinnerId is assigned to any higher-round SCHEDULED or BYE match
+      const higherDownstream = await tx.match.findMany({
         where: {
           tournamentId,
           roundNumber: { gt: match.roundNumber },
           deletedAt: null,
-          status: MatchStatus.SCHEDULED,
-          OR: [{ teamAId: oldWinnerId }, { teamBId: oldWinnerId }],
+          OR: [
+            { status: MatchStatus.SCHEDULED },
+            { isBye: true },
+          ],
+          AND: [
+            { OR: [{ teamAId: oldWinnerId }, { teamBId: oldWinnerId }, { winnerTeamId: oldWinnerId }] },
+          ],
+        },
+        select: {
+          id: true,
+          roundNumber: true,
+          isBye: true,
+          teamAId: true,
+          teamBId: true,
+          winnerTeamId: true,
         },
       });
 
-      for (const hm of higherScheduled) {
-        if (hm.id !== match.nextMatchId) {
-          const updateData: { teamAId?: string | null; teamBId?: string | null } = {};
-          if (hm.teamAId === oldWinnerId) updateData.teamAId = newWinnerId;
-          if (hm.teamBId === oldWinnerId) updateData.teamBId = newWinnerId;
-          await tx.match.update({
-            where: { id: hm.id },
-            data: updateData,
+      const newWinnerTeam = newWinnerId
+        ? await tx.tournamentTeam.findUnique({
+            where: { id: newWinnerId },
+            select: { name: true },
+          })
+        : null;
+
+      for (const hm of higherDownstream) {
+        if (hm.id === match.nextMatchId) continue;
+
+        if (newWinnerId) {
+          const conflictInRound = await tx.match.findFirst({
+            where: {
+              tournamentId,
+              roundNumber: hm.roundNumber,
+              deletedAt: null,
+              id: { not: hm.id },
+              OR: [{ teamAId: newWinnerId }, { teamBId: newWinnerId }],
+            },
+            select: { id: true },
           });
+
+          if (conflictInRound) {
+            throw new QuickResultServiceError(
+              "নতুন বিজয়ী দল ইতিমধ্যে পরবর্তী রাউন্ডের অন্য ম্যাচে যুক্ত রয়েছে — আগে পরবর্তী রাউন্ড পুনর্গঠন করুন",
+              400,
+              "DOWNSTREAM_TEAM_CONFLICT"
+            );
+          }
         }
-      }
 
-      // (c) Team elimination flip: old winner is eliminated, new winner is active, new loser is eliminated
-      await tx.tournamentTeam.update({
-        where: { id: oldWinnerId },
-        data: { isEliminated: true },
-      });
-
-      if (newWinnerId) {
-        await tx.tournamentTeam.update({
-          where: { id: newWinnerId },
-          data: { isEliminated: false },
-        });
-        const newLoserId = newWinnerId === teamAId ? teamBId : teamAId;
-        await tx.tournamentTeam.update({
-          where: { id: newLoserId },
-          data: { isEliminated: true },
+        const updateData: {
+          teamAId?: string | null;
+          teamBId?: string | null;
+          teamASource?: string | null;
+          winnerTeamId?: string | null;
+        } = {};
+        if (hm.teamAId === oldWinnerId) {
+          updateData.teamAId = newWinnerId;
+          if (hm.isBye && newWinnerTeam) {
+            updateData.teamASource = newWinnerTeam.name;
+          }
+        }
+        if (hm.teamBId === oldWinnerId) updateData.teamBId = newWinnerId;
+        if (hm.isBye && hm.winnerTeamId === oldWinnerId) {
+          updateData.winnerTeamId = newWinnerId;
+        }
+        await tx.match.update({
+          where: { id: hm.id },
+          data: updateData,
         });
       }
     } else if (oldWinnerId === null && newWinnerId) {
@@ -1244,16 +1285,6 @@ export async function saveQuickResult({
           }
         }
       }
-
-      const loserTeamId = newWinnerId === teamAId ? teamBId : teamAId;
-      await tx.tournamentTeam.update({
-        where: { id: loserTeamId },
-        data: { isEliminated: true },
-      });
-      await tx.tournamentTeam.update({
-        where: { id: newWinnerId },
-        data: { isEliminated: false },
-      });
     }
 
     // Clean up any removed player stats if editing
@@ -1271,7 +1302,7 @@ export async function saveQuickResult({
     const isEdit = match.status === MatchStatus.COMPLETED || match.winnerTeamId !== null;
     const rulesSnapshot = (match.rulesSnapshotJson ?? tournament.rulesJson) as Prisma.InputJsonValue;
 
-    const updatedMatch = await tx.match.update({
+    await tx.match.update({
       where: { id: matchId },
       data: {
         status: MatchStatus.COMPLETED,
@@ -1287,6 +1318,13 @@ export async function saveQuickResult({
         ogVersion: isEdit ? { increment: 1 } : (match.ogVersion || 1),
         ogImageUrl: null,
       },
+    });
+
+    // Recompute team eliminations & stale luckyLoserRound atomically after match update
+    await recomputeTournamentEliminations(tournamentId, tx);
+
+    const updatedMatch = await tx.match.findUniqueOrThrow({
+      where: { id: matchId },
       include: {
         teamA: {
           select: { id: true, name: true, shortName: true, isEliminated: true, squadLocked: true },

@@ -256,6 +256,58 @@ describe("Task 1.5 & Task 3.2: 3 Viral Bangla Share Cards & Staff R2 OG Preview"
       expect(drawnTexts.some((t) => t.includes("মিরপুর ইনডোর সংলগ্ন মাঠ"))).toBe(true);
       expect(drawnTexts.some((t) => t.includes("khelaghor.app"))).toBe(true);
     });
+
+    it("renders one-page day fixture-list card in 1-column and 2-column layouts", async () => {
+      const { renderDayFixtureListCardToCanvas } = await import("./canvas-card");
+      const { mockCanvas, drawnTexts } = createMockCanvas();
+
+      await renderDayFixtureListCardToCanvas(mockCanvas, {
+        tournamentName: "বিজয় দিবস নকআউট কাপ",
+        dateLabel: "১ম রাউন্ড",
+        venue: "মিরপুর মাঠ",
+        matches: [
+          {
+            matchNo: 1,
+            roundName: "১ম রাউন্ড",
+            matchTime: "সকাল ৯:০০",
+            groundName: "মাঠ ১",
+            teamAName: "টাইগার্স",
+            teamBName: "লায়ন্স",
+            statusLabel: "নির্ধারিত",
+          },
+          {
+            matchNo: 2,
+            roundName: "১ম রাউন্ড",
+            matchTime: "সকাল ১১:০০",
+            teamAName: "ঈগলস",
+            teamBName: "বাই",
+            isBye: true,
+            statusLabel: "বাই",
+          },
+        ],
+      });
+
+      expect(mockCanvas.width).toBe(1200);
+      expect(mockCanvas.height).toBe(630);
+      expect(drawnTexts.some((t) => t.includes("আজকের খেলার সূচি"))).toBe(true);
+      expect(drawnTexts.some((t) => t.includes("টাইগার্স"))).toBe(true);
+
+      // 2-column compact layout (> 5 matches)
+      const { mockCanvas: mockCanvas2, drawnTexts: drawnTexts2 } = createMockCanvas();
+      await renderDayFixtureListCardToCanvas(mockCanvas2, {
+        tournamentName: "বিজয় দিবস নকআউট কাপ",
+        dateLabel: "১ম রাউন্ড",
+        matches: Array.from({ length: 8 }, (_, idx) => ({
+          matchNo: idx + 1,
+          roundName: "১ম রাউন্ড",
+          matchTime: "বিকাল ৩:০০",
+          teamAName: `দল এ${idx + 1}`,
+          teamBName: `দল বি${idx + 1}`,
+        })),
+      });
+
+      expect(drawnTexts2.some((t) => t.includes("দল এ8 বনাম দল বি8"))).toBe(true);
+    });
   });
 
   describe("3. Card 2: 'ম্যাচ ফলাফল ও ম্যান অব দ্য ম্যাচ' (Result + MoM Card)", () => {

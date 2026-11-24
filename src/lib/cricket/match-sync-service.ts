@@ -14,6 +14,7 @@ import {
 } from "./scoring-reducer";
 import { autoSuggestMoM, calculateImpactPoints } from "./mom-suggest";
 import { checkDownstreamLocked } from "@/lib/match/quick-result-service";
+import { recomputeTournamentEliminations } from "@/lib/fixture/elimination-service";
 import { recordAnalyticsEvent } from "@/lib/analytics/analytics-service";
 import { BatchSyncRequestInput, BatchSyncRequestSchema } from "./match-sync-schema";
 import {
@@ -1024,13 +1025,6 @@ export async function syncMatchEventsBatch({
             }
           }
         }
-
-        if (isKnockoutRound && !isNowCompleted) {
-          await tx.tournamentTeam.updateMany({
-            where: { id: { in: [match.teamAId, match.teamBId] } },
-            data: { isEliminated: false },
-          });
-        }
       }
 
       if (isNowCompleted && newWinnerId) {
@@ -1052,19 +1046,6 @@ export async function syncMatchEventsBatch({
               });
             }
           }
-        }
-
-        if (isKnockoutRound) {
-          const loserTeamId =
-            newWinnerId === match.teamAId ? match.teamBId : match.teamAId;
-          await tx.tournamentTeam.update({
-            where: { id: loserTeamId },
-            data: { isEliminated: true },
-          });
-          await tx.tournamentTeam.update({
-            where: { id: newWinnerId },
-            data: { isEliminated: false },
-          });
         }
       }
 
@@ -1130,6 +1111,10 @@ export async function syncMatchEventsBatch({
           scorerEpoch: true,
         },
       });
+
+      if (isKnockoutRound) {
+        await recomputeTournamentEliminations(match.tournamentId, tx);
+      }
 
       if (!wasCompleted && isNowCompleted) {
         newlyCompleted = true;

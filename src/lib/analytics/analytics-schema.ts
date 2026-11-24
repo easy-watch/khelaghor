@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const CardTypeEnum = z.enum([
   "FIXTURE",
+  "DAY_FIXTURES",
   "RESULT",
   "CHAMPION",
   "POINTS_TABLE",

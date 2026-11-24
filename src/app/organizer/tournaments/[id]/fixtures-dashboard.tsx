@@ -24,9 +24,12 @@ import {
   Printer,
   KeyRound,
   Radio,
+  Image as ImageIcon,
 } from "lucide-react";
 import { FixtureMode } from "@/lib/fixture/fixture-schema";
 import { ScorerPinManager } from "@/components/scorer/scorer-pin-manager";
+import { ShareCardModal } from "@/components/cards/share-card-modal";
+import type { DayFixtureListCardData } from "@/lib/cards/canvas-card";
 
 export interface FixtureTeam {
   id: string;
@@ -117,6 +120,10 @@ export function FixturesDashboard({
   const [showPinManager, setShowPinManager] = useState(false);
   const [pinDefaultMatchId, setPinDefaultMatchId] = useState<string | null>(null);
 
+  // Target bracket size & one-page day fixture-list card state
+  const [targetSize, setTargetSize] = useState<number | null>(null);
+  const [showDayFixturesCard, setShowDayFixturesCard] = useState(false);
+
   const refreshFixtures = async () => {
     try {
       const res = await fetch(`/api/tournaments/${tournamentId}/fixtures`);
@@ -145,6 +152,7 @@ export function FixturesDashboard({
   const openGenerateModal = (targetRound: number) => {
     setSelectedByes([]);
     setSelectedLuckyLosers([]);
+    setTargetSize(null);
     setGenMode("REGISTRATION_ORDER");
     setDefaultGround("");
     setDefaultTime("");
@@ -175,6 +183,10 @@ export function FixturesDashboard({
         luckyLoserTeamIds: selectedLuckyLosers,
         recreate,
       };
+
+      if (targetSize !== null) {
+        payload.targetSize = targetSize;
+      }
 
       if (defaultGround.trim()) {
         payload.defaultGroundName = defaultGround.trim();
@@ -321,6 +333,19 @@ export function FixturesDashboard({
                 >
                   <Sparkles className="size-4" />
                   <span>{bn.fixtures.nextRoundBtn}</span>
+                </Button>
+              )}
+
+              {activeRound && activeRound.matches.length > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowDayFixturesCard(true)}
+                  className="text-xs border-amber-300 text-amber-800 hover:bg-amber-50 gap-1.5"
+                >
+                  <ImageIcon className="size-3.5 text-amber-600" />
+                  <span>{bn.cards.dayFixtureListBtn}</span>
                 </Button>
               )}
 
@@ -827,6 +852,105 @@ export function FixturesDashboard({
               </div>
             </div>
 
+            {/* Target Size Selector (Next-Round Bracket Alignment: 4 / 8 / 16 / 2) */}
+            <div className="space-y-2 pt-2 border-t border-border">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-foreground">
+                  {bn.fixtures.targetSizeTitle}
+                </label>
+                <span className="text-[10px] text-muted-foreground">
+                  মোট দল: {toBengaliDigits(eligiblePoolForNewRound.length)}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {[null, 2, 4, 8, 16].map((size) => {
+                  const isActive = targetSize === size;
+                  return (
+                    <button
+                      key={size ?? "auto"}
+                      type="button"
+                      onClick={() => setTargetSize(size)}
+                      className={cn(
+                        "px-2.5 py-1 rounded-full text-xs font-medium border transition-colors",
+                        isActive
+                          ? "bg-emerald-600 text-white border-emerald-600"
+                          : "bg-background text-foreground border-border hover:bg-muted/50"
+                      )}
+                    >
+                      {size === null
+                        ? bn.fixtures.targetSizeAuto
+                        : `${toBengaliDigits(size)} দল`}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {targetSize !== null && (() => {
+                const baseCount =
+                  (nextTargetRoundNumber === 1
+                    ? approvedTeams.length
+                    : advancingTeams.length) + selectedLuckyLosers.length;
+                const byesForNextRound =
+                  baseCount > targetSize && baseCount < targetSize * 2
+                    ? targetSize * 2 - baseCount
+                    : 0;
+                const luckyLosersForTarget =
+                  baseCount < targetSize ? targetSize - baseCount : 0;
+
+                return (
+                  <div className="rounded-lg bg-emerald-50/80 border border-emerald-200 p-2 text-[11px] text-emerald-900 space-y-1.5">
+                    {byesForNextRound > 0 && (
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span>
+                          পরবর্তী ধাপে {toBengaliDigits(targetSize)} দল পেতে{" "}
+                          <strong>{toBengaliDigits(byesForNextRound)}টি বাই</strong> প্রয়োজন।
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const autoIds = eligiblePoolForNewRound
+                              .slice(0, byesForNextRound)
+                              .map((t) => t.id);
+                            setSelectedByes(autoIds);
+                          }}
+                          className="px-2 py-0.5 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-700"
+                        >
+                          {bn.fixtures.targetSizeApplyByes}
+                        </button>
+                      </div>
+                    )}
+                    {luckyLosersForTarget > 0 && eliminatedTeams.length > 0 && (
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span>
+                          {toBengaliDigits(targetSize)} দলের রাউন্ড পূর্ণ করতে{" "}
+                          <strong>{toBengaliDigits(luckyLosersForTarget)}টি লাকি লুজার</strong> প্রয়োজন।
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const needed = targetSize - (nextTargetRoundNumber === 1 ? approvedTeams.length : advancingTeams.length);
+                            if (needed > 0) {
+                              setSelectedLuckyLosers(
+                                eliminatedTeams.slice(0, needed).map((t) => t.id)
+                              );
+                            }
+                          }}
+                          className="px-2 py-0.5 rounded bg-amber-600 text-white font-semibold hover:bg-amber-700"
+                        >
+                          {bn.fixtures.targetSizeApplyLuckyLosers}
+                        </button>
+                      </div>
+                    )}
+                    {byesForNextRound === 0 && luckyLosersForTarget === 0 && (
+                      <span>
+                        বর্তমান {toBengaliDigits(baseCount)}টি দল সরাসরি {toBengaliDigits(targetSize)} দলের লক্ষ্যমাত্রার সাথে সামঞ্জস্যপূর্ণ।
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
+
             {/* Byes Section */}
             <div className="space-y-1.5 pt-2 border-t border-border">
               <label className="text-xs font-semibold text-foreground flex items-center justify-between">
@@ -1197,6 +1321,39 @@ export function FixturesDashboard({
           )}
           defaultMatchId={pinDefaultMatchId}
           onClose={() => setShowPinManager(false)}
+        />
+      )}
+
+      {/* One-Page Day Fixture-List Card Modal */}
+      {showDayFixturesCard && activeRound && (
+        <ShareCardModal
+          isOpen={showDayFixturesCard}
+          onClose={() => setShowDayFixturesCard(false)}
+          defaultType="DAY_FIXTURES"
+          tournamentId={tournamentId}
+          isStaff={true}
+          dayFixturesData={{
+            tournamentName,
+            dateLabel: activeRound.roundName,
+            matches: activeRound.matches.map((m) => ({
+              matchNo: m.matchNo,
+              roundName: m.roundName,
+              matchTime: m.scheduledAt
+                ? formatBanglaDate(m.scheduledAt)
+                : "নির্ধারিত সময়",
+              groundName: m.groundName,
+              teamAName: m.teamA?.name || "দল ১",
+              teamBName: m.teamB?.name || "দল ২",
+              isBye: m.isBye,
+              statusLabel: m.isBye
+                ? "বাই"
+                : m.status === "COMPLETED" || m.status === "WALKOVER"
+                ? "সমাপ্ত"
+                : m.status === "LIVE"
+                ? "লাইভ"
+                : "নির্ধারিত",
+            })),
+          } satisfies DayFixtureListCardData}
         />
       )}
     </div>

@@ -3,11 +3,13 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import {
   FixtureCardData,
+  DayFixtureListCardData,
   ResultCardData,
   ChampionCardData,
   PointsTableCardData,
   PlayerOfficialCardData,
   renderFixtureCardToCanvas,
+  renderDayFixtureListCardToCanvas,
   renderResultCardToCanvas,
   renderChampionCardToCanvas,
   renderPointsTableCardToCanvas,
@@ -30,7 +32,7 @@ import {
 } from "lucide-react";
 import { trackPublicEvent } from "@/lib/analytics/analytics-client";
 
-export type CardType = "FIXTURE" | "RESULT" | "CHAMPION" | "POINTS_TABLE" | "PLAYER";
+export type CardType = "FIXTURE" | "DAY_FIXTURES" | "RESULT" | "CHAMPION" | "POINTS_TABLE" | "PLAYER";
 
 export interface ShareCardModalProps {
   isOpen: boolean;
@@ -41,6 +43,7 @@ export interface ShareCardModalProps {
   matchId?: string;
   isStaff?: boolean;
   fixtureData?: FixtureCardData;
+  dayFixturesData?: DayFixtureListCardData;
   resultData?: ResultCardData;
   championData?: ChampionCardData;
   pointsTableData?: PointsTableCardData;
@@ -56,6 +59,7 @@ export function ShareCardModal({
   matchId,
   isStaff = false,
   fixtureData,
+  dayFixturesData,
   resultData,
   championData,
   pointsTableData,
@@ -65,12 +69,13 @@ export function ShareCardModal({
   const availableTypes = useMemo<CardType[]>(() => {
     const list: CardType[] = [];
     if (fixtureData) list.push("FIXTURE");
+    if (dayFixturesData) list.push("DAY_FIXTURES");
     if (resultData) list.push("RESULT");
     if (championData) list.push("CHAMPION");
     if (pointsTableData) list.push("POINTS_TABLE");
     if (playerData) list.push("PLAYER");
     return list;
-  }, [fixtureData, resultData, championData, pointsTableData, playerData]);
+  }, [fixtureData, dayFixturesData, resultData, championData, pointsTableData, playerData]);
 
   const [selectedType, setSelectedType] = useState<CardType | null>(null);
 
@@ -104,6 +109,8 @@ export function ShareCardModal({
     try {
       if (activeType === "FIXTURE" && fixtureData) {
         await renderFixtureCardToCanvas(canvas, fixtureData);
+      } else if (activeType === "DAY_FIXTURES" && dayFixturesData) {
+        await renderDayFixtureListCardToCanvas(canvas, dayFixturesData);
       } else if (activeType === "RESULT" && resultData) {
         await renderResultCardToCanvas(canvas, resultData);
       } else if (activeType === "CHAMPION" && championData) {
@@ -116,6 +123,8 @@ export function ShareCardModal({
         await renderPlayerCardToCanvas(canvas, playerData);
       } else if (resultData) {
         await renderResultCardToCanvas(canvas, resultData);
+      } else if (dayFixturesData) {
+        await renderDayFixtureListCardToCanvas(canvas, dayFixturesData);
       } else if (fixtureData) {
         await renderFixtureCardToCanvas(canvas, fixtureData);
       }
@@ -127,7 +136,7 @@ export function ShareCardModal({
     } finally {
       setIsRendering(false);
     }
-  }, [activeType, fixtureData, resultData, championData, pointsTableData, playerData]);
+  }, [activeType, fixtureData, dayFixturesData, resultData, championData, pointsTableData, playerData]);
 
   useEffect(() => {
     if (isOpen) {
@@ -352,6 +361,7 @@ export function ShareCardModal({
             <Sparkles className="size-5 text-amber-500" />
             <h3 className="font-extrabold text-base sm:text-lg text-foreground">
               {activeType === "FIXTURE" && bn.cards.fixtureCardTitle}
+              {activeType === "DAY_FIXTURES" && bn.cards.dayFixtureListTitle}
               {activeType === "RESULT" && bn.cards.resultCardTitle}
               {activeType === "CHAMPION" && bn.cards.championCardTitle}
               {activeType === "POINTS_TABLE" && (bn.pointsTable.title || "পয়েন্টস টেবিল")}

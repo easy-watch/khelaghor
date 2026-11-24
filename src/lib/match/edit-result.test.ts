@@ -542,6 +542,85 @@ describe("Task 2.5: Edit Match Result — Safe Re-Advance / Downstream Lock Guar
       expect(r2Updated?.teamAId).toBe(teamBId);
       expect(r2Updated?.teamBId).toBe(teamCId);
     });
+
+    it("updates downstream BYE match and clears stale luckyLoserRound when Round 1 winner is edited", async () => {
+      const r1Match = await db.match.create({
+        data: {
+          tournamentId,
+          matchNo: 12,
+          roundNumber: 1,
+          roundName: "১ম রাউন্ড",
+          teamAId,
+          teamBId,
+          status: MatchStatus.SCHEDULED,
+        },
+      });
+
+      // Team A wins initially
+      await saveQuickResult({
+        tournamentId,
+        matchId: r1Match.id,
+        input: {
+          firstBattingTeamId: teamAId,
+          innings1: { battingTeamId: teamAId, bowlingTeamId: teamBId, runs: 80, wickets: 3, overs: "8.0" },
+          innings2: { battingTeamId: teamBId, bowlingTeamId: teamAId, runs: 60, wickets: 7, overs: "8.0" },
+          winnerTeamId: teamAId,
+          resultType: "BY_RUNS",
+          marginRuns: 20,
+          playerStats: [],
+        },
+        userId: organizerUserId,
+      });
+
+      // Suppose Team A received a BYE in Round 2 (and Team B was marked luckyLoserRound=2 before Round 2 matches ran)
+      const r2ByeMatch = await db.match.create({
+        data: {
+          tournamentId,
+          matchNo: 13,
+          roundNumber: 2,
+          roundName: "২য় রাউন্ড",
+          isBye: true,
+          status: MatchStatus.COMPLETED,
+          resultType: MatchResultType.BYE,
+          teamAId,
+          teamASource: "দল এ",
+          teamBId: null,
+          teamBSource: "বাই",
+          winnerTeamId: teamAId,
+        },
+      });
+
+      await db.tournamentTeam.update({
+        where: { id: teamBId },
+        data: { luckyLoserRound: 2, isEliminated: false },
+      });
+
+      // Edit Round 1 so Team B is now the winner
+      await editMatchResult({
+        tournamentId,
+        matchId: r1Match.id,
+        input: {
+          firstBattingTeamId: teamAId,
+          innings1: { battingTeamId: teamAId, bowlingTeamId: teamBId, runs: 80, wickets: 3, overs: "8.0" },
+          innings2: { battingTeamId: teamBId, bowlingTeamId: teamAId, runs: 82, wickets: 4, overs: "7.5" },
+          winnerTeamId: teamBId,
+          resultType: "BY_WICKETS",
+          marginWickets: 4,
+          playerStats: [],
+        },
+        userId: organizerUserId,
+      });
+
+      const updatedBye = await db.match.findUnique({ where: { id: r2ByeMatch.id } });
+      expect(updatedBye?.teamAId).toBe(teamBId);
+      expect(updatedBye?.winnerTeamId).toBe(teamBId);
+
+      const teamADb = await db.tournamentTeam.findUnique({ where: { id: teamAId } });
+      const teamBDb = await db.tournamentTeam.findUnique({ where: { id: teamBId } });
+      expect(teamADb?.isEliminated).toBe(true);
+      expect(teamBDb?.isEliminated).toBe(false);
+      expect(teamBDb?.luckyLoserRound).toBeNull();
+    });
   });
 
   describe("4. ogVersion Increments and ogImageUrl Clearance", () => {

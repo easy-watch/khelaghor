@@ -32,6 +32,25 @@ export interface FixtureCardData {
   pitchInfo?: string | null;
 }
 
+export interface DayFixtureListItem {
+  matchNo: number;
+  roundName: string;
+  matchTime: string;
+  groundName?: string | null;
+  teamAName: string;
+  teamBName: string;
+  isBye?: boolean;
+  statusLabel?: string | null;
+}
+
+export interface DayFixtureListCardData {
+  tournamentName: string;
+  title?: string;
+  dateLabel: string;
+  venue?: string | null;
+  matches: DayFixtureListItem[];
+}
+
 export interface PlayerCardInfo {
   name: string;
   khelaghorId?: string | null;
@@ -635,6 +654,178 @@ export async function renderFixtureCardToCanvas(
   ctx.font = getCanvasFont(600, 17);
   ctx.textAlign = "center";
   ctx.fillText("লাইভ স্কোর ও বল-বাই-বল আপডেট দেখুন: khelaghor.app", CARD_WIDTH / 2, 545);
+
+  drawCardWatermark(ctx);
+}
+
+// ============================================================================
+// 1B. "আজকের খেলার সূচি" (ONE-PAGE DAY FIXTURE-LIST CARD)
+// ============================================================================
+
+/**
+ * Client-side renderer for the one-page "আজকের খেলার সূচি" (Day Fixture-List Card)
+ * onto a 1200x630 HTML5 Canvas. Supports 1-column layout (<= 5 matches) and
+ * 2-column compact grid (6-12 matches) so an entire day's schedule fits on one page.
+ */
+export async function renderDayFixtureListCardToCanvas(
+  canvas: HTMLCanvasElement,
+  data: DayFixtureListCardData
+): Promise<void> {
+  await waitForBanglaFonts();
+
+  canvas.width = CARD_WIDTH;
+  canvas.height = CARD_HEIGHT;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    throw new Error("Unable to obtain 2D canvas context");
+  }
+
+  drawCardBackground(ctx);
+
+  const headerSubtitle = `${data.dateLabel}${data.venue ? ` • ${data.venue}` : ""}`;
+  drawCardHeader(ctx, data.tournamentName, headerSubtitle);
+
+  // Hero Banner
+  ctx.fillStyle = "rgba(245, 158, 11, 0.18)";
+  ctx.strokeStyle = "#f59e0b";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  safeRoundRect(ctx, CARD_WIDTH / 2 - 220, 96, 440, 38, 19);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#fef08a";
+  ctx.font = getCanvasFont(700, 20);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(
+    `📅  ${data.title || "আজকের খেলার সূচি"} (${toBengaliDigits(data.matches.length)}টি ম্যাচ)`,
+    CARD_WIDTH / 2,
+    115
+  );
+
+  const matches = data.matches;
+  if (matches.length === 0) {
+    ctx.fillStyle = "#a7f3d0";
+    ctx.font = getCanvasFont(600, 24);
+    ctx.textAlign = "center";
+    ctx.fillText("কোনো ম্যাচ পাওয়া যায়নি", CARD_WIDTH / 2, 330);
+    drawCardWatermark(ctx);
+    return;
+  }
+
+  const useTwoColumns = matches.length > 5;
+  const visibleMatches = matches.slice(0, 12);
+  const startY = 152;
+
+  if (!useTwoColumns) {
+    const rowX = 60;
+    const rowW = CARD_WIDTH - 120;
+    const rowH = 68;
+    const gap = 10;
+
+    visibleMatches.forEach((m, idx) => {
+      const y = startY + idx * (rowH + gap);
+
+      ctx.fillStyle = "rgba(2, 44, 34, 0.85)";
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.35)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      safeRoundRect(ctx, rowX, y, rowW, rowH, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // Match No Badge
+      ctx.fillStyle = "rgba(245, 158, 11, 0.2)";
+      ctx.beginPath();
+      safeRoundRect(ctx, rowX + 14, y + 14, 96, 40, 8);
+      ctx.fill();
+
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = getCanvasFont(700, 16);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`ম্যাচ ${toBengaliDigits(m.matchNo)}`, rowX + 62, y + 34);
+
+      // Teams
+      ctx.fillStyle = "#ffffff";
+      ctx.font = getCanvasFont(700, 21);
+      ctx.textAlign = "left";
+      const matchupText = m.isBye
+        ? `${m.teamAName} (বাই — সরাসরি পরবর্তী রাউন্ড)`
+        : `${m.teamAName}  বনাম  ${m.teamBName}`;
+      ctx.fillText(matchupText, rowX + 128, y + 26);
+
+      // Meta line: round, time, ground
+      ctx.fillStyle = "#6ee7b7";
+      ctx.font = getCanvasFont(500, 14);
+      const metaParts = [m.roundName, m.matchTime];
+      if (m.groundName) metaParts.push(m.groundName);
+      ctx.fillText(metaParts.join(" • "), rowX + 128, y + 50);
+
+      // Status pill on right
+      if (m.statusLabel) {
+        ctx.fillStyle = "rgba(16, 185, 129, 0.2)";
+        ctx.beginPath();
+        safeRoundRect(ctx, rowX + rowW - 155, y + 18, 140, 32, 8);
+        ctx.fill();
+
+        ctx.fillStyle = "#d1fae5";
+        ctx.font = getCanvasFont(600, 14);
+        ctx.textAlign = "center";
+        ctx.fillText(m.statusLabel, rowX + rowW - 85, y + 34);
+      }
+    });
+  } else {
+    const colGap = 20;
+    const colW = (CARD_WIDTH - 120 - colGap) / 2;
+    const rowH = 58;
+    const rowGap = 9;
+
+    visibleMatches.forEach((m, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const x = 60 + col * (colW + colGap);
+      const y = startY + row * (rowH + rowGap);
+
+      ctx.fillStyle = "rgba(2, 44, 34, 0.85)";
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.35)";
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      safeRoundRect(ctx, x, y, colW, rowH, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Match No Pill
+      ctx.fillStyle = "rgba(245, 158, 11, 0.2)";
+      ctx.beginPath();
+      safeRoundRect(ctx, x + 10, y + 12, 74, 34, 7);
+      ctx.fill();
+
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = getCanvasFont(700, 14);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`ম্যাচ ${toBengaliDigits(m.matchNo)}`, x + 47, y + 29);
+
+      // Matchup
+      ctx.fillStyle = "#ffffff";
+      ctx.font = getCanvasFont(700, 16);
+      ctx.textAlign = "left";
+      const matchupText = m.isBye
+        ? `${m.teamAName} (বাই)`
+        : `${m.teamAName} বনাম ${m.teamBName}`;
+      ctx.fillText(matchupText, x + 96, y + 22);
+
+      // Time & Ground
+      ctx.fillStyle = "#6ee7b7";
+      ctx.font = getCanvasFont(500, 13);
+      const metaParts = [m.matchTime];
+      if (m.groundName) metaParts.push(m.groundName);
+      if (m.statusLabel) metaParts.push(m.statusLabel);
+      ctx.fillText(metaParts.join(" • "), x + 96, y + 43);
+    });
+  }
 
   drawCardWatermark(ctx);
 }

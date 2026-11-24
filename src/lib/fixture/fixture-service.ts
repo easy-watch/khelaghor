@@ -16,6 +16,10 @@ import {
   RecordWalkoverInput,
   RecordWalkoverSchema,
 } from "./fixture-schema";
+import {
+  recomputeTournamentEliminations,
+  type EliminationDbClient,
+} from "./elimination-service";
 
 export class FixtureServiceError extends Error {
   readonly status: 400 | 401 | 403 | 404;
@@ -88,14 +92,15 @@ interface TeamRef {
  */
 export async function getEligibleTeamsForRound(
   tournamentId: string,
-  targetRoundNumber: number
+  targetRoundNumber: number,
+  txDb: EliminationDbClient = db
 ): Promise<{
   eligibleTeams: TeamRef[];
   eliminatedTeamsFromPriorRound: TeamRef[];
   priorRoundCompleted: boolean;
 }> {
   if (targetRoundNumber === 1) {
-    const teams = await db.tournamentTeam.findMany({
+    const teams = await txDb.tournamentTeam.findMany({
       where: {
         tournamentId,
         approvalStatus: "APPROVED",
@@ -126,7 +131,7 @@ export async function getEligibleTeamsForRound(
   const priorRoundNumber = targetRoundNumber - 1;
 
   // Fetch matches from prior round (manually ensuring deletedAt: null)
-  const priorMatches = await db.match.findMany({
+  const priorMatches = await txDb.match.findMany({
     where: {
       tournamentId,
       roundNumber: priorRoundNumber,
@@ -136,6 +141,7 @@ export async function getEligibleTeamsForRound(
       id: true,
       matchNo: true,
       status: true,
+      resultType: true,
       winnerTeamId: true,
       teamAId: true,
       teamBId: true,
@@ -145,12 +151,12 @@ export async function getEligibleTeamsForRound(
 
   if (priorMatches.length === 0) {
     // If no matches exist in the entire tournament yet, treat as initial round
-    const totalMatchCount = await db.match.count({
+    const totalMatchCount = await txDb.match.count({
       where: { tournamentId, deletedAt: null },
     });
 
     if (totalMatchCount === 0) {
-      const teams = await db.tournamentTeam.findMany({
+      const teams = await txDb.tournamentTeam.findMany({
         where: {
           tournamentId,
           approvalStatus: "APPROVED",
@@ -186,7 +192,11 @@ export async function getEligibleTeamsForRound(
   }
 
   const priorRoundCompleted = priorMatches.every(
-    (m) => m.status === MatchStatus.COMPLETED || m.status === MatchStatus.WALKOVER
+    (m) =>
+      m.status === MatchStatus.COMPLETED ||
+      m.status === MatchStatus.WALKOVER ||
+      m.isBye ||
+      m.resultType === MatchResultType.BYE
   );
 
   const winnerIds = new Set<string>();
@@ -205,7 +215,7 @@ export async function getEligibleTeamsForRound(
   }
 
   // Fetch all candidate teams
-  const allCandidateTeams = await db.tournamentTeam.findMany({
+  const allCandidateTeams = await txDb.tournamentTeam.findMany({
     where: {
       tournamentId,
       approvalStatus: "APPROVED",
@@ -307,205 +317,52 @@ export async function generateFixtures({
 
   const targetRoundNumber = parsed.roundNumber;
 
-  // 3. Check for existing matches in this round
-  const existingMatchesInRound = await db.match.findMany({
-    where: {
-      tournamentId,
-      roundNumber: targetRoundNumber,
-      deletedAt: null,
-    },
-    select: {
-      id: true,
-      status: true,
-    },
-  });
+  // 3-9. Execute entire check + promotion + match creation atomically with an
+  // advisory lock per tournament so concurrent/double-tap requests cannot create
+  // duplicate match numbers or duplicate teams in the same round.
+  return await db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`fixture-gen:${tournamentId}`}))`;
 
-  if (existingMatchesInRound.length > 0) {
-    const hasActiveMatches = existingMatchesInRound.some(
-      (m) =>
-        m.status === MatchStatus.LIVE ||
-        m.status === MatchStatus.COMPLETED ||
-        m.status === MatchStatus.WALKOVER
-    );
-
-    if (hasActiveMatches) {
-      throw new FixtureServiceError(
-        "এই রাউন্ডের ম্যাচ ইতিমধ্যে শুরু হয়ে গেছে বা সম্পন্ন হয়েছে — এটি পুনরায় তৈরি করা যাবে না।",
-        400,
-        "ROUND_ALREADY_ACTIVE"
-      );
-    }
-
-    if (!parsed.recreate) {
-      throw new FixtureServiceError(
-        "এই রাউন্ডের ফিক্সচার ইতিমধ্যে তৈরি রয়েছে। পরিবর্তন করতে চাইলে 'পুনর্গঠন' করুন।",
-        400,
-        "ROUND_ALREADY_EXISTS"
-      );
-    }
-  }
-
-  // 4. Promote Lucky Losers if requested
-  if (parsed.luckyLoserTeamIds && parsed.luckyLoserTeamIds.length > 0) {
-    await db.tournamentTeam.updateMany({
+    // 3. Check for existing matches in this round
+    const existingMatchesInRound = await tx.match.findMany({
       where: {
-        id: { in: parsed.luckyLoserTeamIds },
         tournamentId,
-        approvalStatus: "APPROVED",
+        roundNumber: targetRoundNumber,
         deletedAt: null,
       },
-      data: {
-        luckyLoserRound: targetRoundNumber,
-        isEliminated: false,
+      select: {
+        id: true,
+        status: true,
+        isBye: true,
       },
     });
-  }
 
-  // 5. Fetch eligible teams
-  const { eligibleTeams } = await getEligibleTeamsForRound(
-    tournamentId,
-    targetRoundNumber
-  );
-
-  if (eligibleTeams.length < 2) {
-    throw new FixtureServiceError(
-      bn.fixtures.noApprovedTeams,
-      400,
-      "NOT_ENOUGH_TEAMS"
-    );
-  }
-
-  const teamMap = new Map(eligibleTeams.map((t) => [t.id, t]));
-
-  // 6. Handle explicit Bye teams
-  const byeSet = new Set(parsed.byeTeamIds || []);
-  for (const byeId of byeSet) {
-    if (!teamMap.has(byeId)) {
-      throw new FixtureServiceError(
-        `বাই প্রাপ্ত দল (ID: ${byeId}) এই রাউন্ডে উত্তীর্ণ দলের তালিকায় নেই`,
-        400,
-        "INVALID_BYE_TEAM"
+    if (existingMatchesInRound.length > 0) {
+      const hasActiveMatches = existingMatchesInRound.some(
+        (m) =>
+          !m.isBye &&
+          (m.status === MatchStatus.LIVE ||
+            m.status === MatchStatus.COMPLETED ||
+            m.status === MatchStatus.WALKOVER)
       );
-    }
-  }
 
-  const byeTeams: TeamRef[] = [];
-  const playingTeams: TeamRef[] = [];
-
-  for (const team of eligibleTeams) {
-    if (byeSet.has(team.id)) {
-      byeTeams.push(team);
-    } else {
-      playingTeams.push(team);
-    }
-  }
-
-  // 7. Determine Round Name
-  const totalTeamCount = eligibleTeams.length;
-  const roundName =
-    parsed.roundName?.trim() ||
-    getDefaultRoundName(totalTeamCount, targetRoundNumber);
-
-  // 8. Generate Match Pairs according to chosen mode
-  interface PairItem {
-    teamA: TeamRef;
-    teamB: TeamRef;
-    groundName?: string | null;
-    scheduledAt?: Date | null;
-  }
-
-  const regularPairs: PairItem[] = [];
-
-  if (parsed.mode === "REGISTRATION_ORDER") {
-    // Sort by registrationOrder ASC
-    const sorted = [...playingTeams].sort((a, b) => {
-      const ordA = a.registrationOrder ?? 999999;
-      const ordB = b.registrationOrder ?? 999999;
-      if (ordA !== ordB) return ordA - ordB;
-      return a.createdAt.getTime() - b.createdAt.getTime();
-    });
-
-    for (let i = 0; i < sorted.length; i += 2) {
-      if (i + 1 < sorted.length) {
-        regularPairs.push({
-          teamA: sorted[i],
-          teamB: sorted[i + 1],
-        });
-      } else {
-        // Odd team out automatically gets a Bye!
-        byeTeams.push(sorted[i]);
-      }
-    }
-  } else if (parsed.mode === "DIGITAL_LOTTERY") {
-    // Transparent random shuffle
-    const shuffled = shuffleArray(playingTeams);
-
-    for (let i = 0; i < shuffled.length; i += 2) {
-      if (i + 1 < shuffled.length) {
-        regularPairs.push({
-          teamA: shuffled[i],
-          teamB: shuffled[i + 1],
-        });
-      } else {
-        // Odd team out automatically gets a Bye!
-        byeTeams.push(shuffled[i]);
-      }
-    }
-  } else if (parsed.mode === "MANUAL") {
-    if (!parsed.manualPairs || parsed.manualPairs.length === 0) {
-      throw new FixtureServiceError(
-        "ম্যানুয়াল মোডে কমপক্ষে একটি ম্যাচ জোড়া নির্বাচন আবশ্যক",
-        400,
-        "MISSING_MANUAL_PAIRS"
-      );
-    }
-
-    const assignedTeamIds = new Set<string>();
-
-    for (const pair of parsed.manualPairs) {
-      const teamA = teamMap.get(pair.teamAId);
-      const teamB = teamMap.get(pair.teamBId);
-
-      if (!teamA || !teamB) {
+      if (hasActiveMatches) {
         throw new FixtureServiceError(
-          "নির্বাচিত দলগুলো এই রাউন্ডে উত্তীর্ণ দলের তালিকায় নেই",
+          "এই রাউন্ডের ম্যাচ ইতিমধ্যে শুরু হয়ে গেছে বা সম্পন্ন হয়েছে — এটি পুনরায় তৈরি করা যাবে না।",
           400,
-          "TEAM_NOT_FOUND"
+          "ROUND_ALREADY_ACTIVE"
         );
       }
 
-      if (assignedTeamIds.has(teamA.id) || assignedTeamIds.has(teamB.id)) {
+      if (!parsed.recreate) {
         throw new FixtureServiceError(
-          `দল "${assignedTeamIds.has(teamA.id) ? teamA.name : teamB.name}" একাধিক ম্যাচে অন্তর্ভুক্ত করা হয়েছে`,
+          "এই রাউন্ডের ফিক্সচার ইতিমধ্যে তৈরি রয়েছে। পরিবর্তন করতে চাইলে 'পুনর্গঠন' করুন।",
           400,
-          "DUPLICATE_TEAM_IN_ROUND"
+          "ROUND_ALREADY_EXISTS"
         );
       }
 
-      if (byeSet.has(teamA.id) || byeSet.has(teamB.id)) {
-        throw new FixtureServiceError(
-          "বাই প্রাপ্ত দলকে কোনো ম্যাচে অন্তর্ভুক্ত করা যাবে না",
-          400,
-          "BYE_TEAM_IN_MATCH"
-        );
-      }
-
-      assignedTeamIds.add(teamA.id);
-      assignedTeamIds.add(teamB.id);
-
-      regularPairs.push({
-        teamA,
-        teamB,
-        groundName: pair.groundName,
-        scheduledAt: pair.scheduledAt ? new Date(pair.scheduledAt) : null,
-      });
-    }
-  }
-
-  // 9. Execute DB transaction to save matches and clean up if recreate
-  return await db.$transaction(async (tx) => {
-    // If recreating, soft-delete prior scheduled matches in this round
-    if (parsed.recreate && existingMatchesInRound.length > 0) {
+      // Soft-delete prior scheduled/bye matches in this round when recreating
       await tx.match.updateMany({
         where: {
           tournamentId,
@@ -516,6 +373,237 @@ export async function generateFixtures({
           deletedAt: new Date(),
         },
       });
+
+      // Clear any luckyLoserRound previously assigned for this round so stale
+      // lucky losers do not leak into the recreated round.
+      await tx.tournamentTeam.updateMany({
+        where: {
+          tournamentId,
+          luckyLoserRound: targetRoundNumber,
+          deletedAt: null,
+        },
+        data: {
+          luckyLoserRound: null,
+        },
+      });
+    }
+
+    // 4. Verify prior round is completed (COMPLETED, BYE, or WALKOVER) before advancing
+    if (targetRoundNumber > 1) {
+      const priorCheck = await getEligibleTeamsForRound(
+        tournamentId,
+        targetRoundNumber,
+        tx
+      );
+      if (!priorCheck.priorRoundCompleted) {
+        throw new FixtureServiceError(
+          bn.fixtures.roundInProgress,
+          400,
+          "PRIOR_ROUND_INCOMPLETE"
+        );
+      }
+    }
+
+    // 5. Promote Lucky Losers if requested (deduplicated)
+    const uniqueLuckyLoserIds = Array.from(
+      new Set(parsed.luckyLoserTeamIds || [])
+    );
+    if (uniqueLuckyLoserIds.length > 0) {
+      await tx.tournamentTeam.updateMany({
+        where: {
+          id: { in: uniqueLuckyLoserIds },
+          tournamentId,
+          approvalStatus: "APPROVED",
+          deletedAt: null,
+        },
+        data: {
+          luckyLoserRound: targetRoundNumber,
+          isEliminated: false,
+        },
+      });
+    }
+
+    // 6. Fetch eligible teams inside the transaction
+    const { eligibleTeams } = await getEligibleTeamsForRound(
+      tournamentId,
+      targetRoundNumber,
+      tx
+    );
+
+    if (eligibleTeams.length < 2) {
+      throw new FixtureServiceError(
+        bn.fixtures.noApprovedTeams,
+        400,
+        "NOT_ENOUGH_TEAMS"
+      );
+    }
+
+    const teamMap = new Map(eligibleTeams.map((t) => [t.id, t]));
+
+    // 7. Handle explicit Bye teams (or auto-derive byes from targetSize if provided)
+    const byeSet = new Set(parsed.byeTeamIds || []);
+    for (const byeId of byeSet) {
+      if (!teamMap.has(byeId)) {
+        throw new FixtureServiceError(
+          `বাই প্রাপ্ত দল (ID: ${byeId}) এই রাউন্ডে উত্তীর্ণ দলের তালিকায় নেই`,
+          400,
+          "INVALID_BYE_TEAM"
+        );
+      }
+    }
+
+    if (
+      parsed.targetSize &&
+      byeSet.size === 0 &&
+      parsed.mode !== "MANUAL" &&
+      eligibleTeams.length > parsed.targetSize &&
+      eligibleTeams.length < parsed.targetSize * 2
+    ) {
+      const byesNeeded = parsed.targetSize * 2 - eligibleTeams.length;
+      const candidatePool =
+        parsed.mode === "DIGITAL_LOTTERY"
+          ? shuffleArray(eligibleTeams)
+          : eligibleTeams;
+      for (let i = 0; i < byesNeeded && i < candidatePool.length; i++) {
+        byeSet.add(candidatePool[i].id);
+      }
+    }
+
+    const byeTeams: TeamRef[] = [];
+    const playingTeams: TeamRef[] = [];
+
+    for (const team of eligibleTeams) {
+      if (byeSet.has(team.id)) {
+        byeTeams.push(team);
+      } else {
+        playingTeams.push(team);
+      }
+    }
+
+    // 8. Determine Round Name
+    const totalTeamCount = eligibleTeams.length;
+    const roundName =
+      parsed.roundName?.trim() ||
+      getDefaultRoundName(totalTeamCount, targetRoundNumber);
+
+    // 9. Generate Match Pairs according to chosen mode
+    interface PairItem {
+      teamA: TeamRef;
+      teamB: TeamRef;
+      groundName?: string | null;
+      scheduledAt?: Date | null;
+    }
+
+    const regularPairs: PairItem[] = [];
+
+    if (parsed.mode === "REGISTRATION_ORDER") {
+      // Sort by registrationOrder ASC
+      const sorted = [...playingTeams].sort((a, b) => {
+        const ordA = a.registrationOrder ?? 999999;
+        const ordB = b.registrationOrder ?? 999999;
+        if (ordA !== ordB) return ordA - ordB;
+        return a.createdAt.getTime() - b.createdAt.getTime();
+      });
+
+      for (let i = 0; i < sorted.length; i += 2) {
+        if (i + 1 < sorted.length) {
+          regularPairs.push({
+            teamA: sorted[i],
+            teamB: sorted[i + 1],
+          });
+        } else {
+          // Odd team out automatically gets a Bye!
+          byeTeams.push(sorted[i]);
+        }
+      }
+    } else if (parsed.mode === "DIGITAL_LOTTERY") {
+      // Transparent random shuffle
+      const shuffled = shuffleArray(playingTeams);
+
+      for (let i = 0; i < shuffled.length; i += 2) {
+        if (i + 1 < shuffled.length) {
+          regularPairs.push({
+            teamA: shuffled[i],
+            teamB: shuffled[i + 1],
+          });
+        } else {
+          // Odd team out automatically gets a Bye!
+          byeTeams.push(shuffled[i]);
+        }
+      }
+    } else if (parsed.mode === "MANUAL") {
+      if (!parsed.manualPairs || parsed.manualPairs.length === 0) {
+        throw new FixtureServiceError(
+          "ম্যানুয়াল মোডে কমপক্ষে একটি ম্যাচ জোড়া নির্বাচন আবশ্যক",
+          400,
+          "MISSING_MANUAL_PAIRS"
+        );
+      }
+
+      const assignedTeamIds = new Set<string>();
+
+      for (const pair of parsed.manualPairs) {
+        const teamA = teamMap.get(pair.teamAId);
+        const teamB = teamMap.get(pair.teamBId);
+
+        if (!teamA || !teamB) {
+          throw new FixtureServiceError(
+            "নির্বাচিত দলগুলো এই রাউন্ডে উত্তীর্ণ দলের তালিকায় নেই",
+            400,
+            "TEAM_NOT_FOUND"
+          );
+        }
+
+        if (assignedTeamIds.has(teamA.id) || assignedTeamIds.has(teamB.id)) {
+          throw new FixtureServiceError(
+            `দল "${assignedTeamIds.has(teamA.id) ? teamA.name : teamB.name}" একাধিক ম্যাচে অন্তর্ভুক্ত করা হয়েছে`,
+            400,
+            "DUPLICATE_TEAM_IN_ROUND"
+          );
+        }
+
+        if (byeSet.has(teamA.id) || byeSet.has(teamB.id)) {
+          throw new FixtureServiceError(
+            "বাই প্রাপ্ত দলকে কোনো ম্যাচে অন্তর্ভুক্ত করা যাবে না",
+            400,
+            "BYE_TEAM_IN_MATCH"
+          );
+        }
+
+        assignedTeamIds.add(teamA.id);
+        assignedTeamIds.add(teamB.id);
+
+        regularPairs.push({
+          teamA,
+          teamB,
+          groundName: pair.groundName,
+          scheduledAt: pair.scheduledAt ? new Date(pair.scheduledAt) : null,
+        });
+      }
+    }
+
+    // Defense-in-depth: ensure no team appears twice across byes and matches
+    const roundAssignedIds = new Set<string>();
+    for (const bt of byeTeams) {
+      if (roundAssignedIds.has(bt.id)) {
+        throw new FixtureServiceError(
+          `দল "${bt.name}" এই রাউন্ডে একাধিকবার অন্তর্ভুক্ত হয়েছে`,
+          400,
+          "DUPLICATE_TEAM_IN_ROUND"
+        );
+      }
+      roundAssignedIds.add(bt.id);
+    }
+    for (const p of regularPairs) {
+      if (roundAssignedIds.has(p.teamA.id) || roundAssignedIds.has(p.teamB.id)) {
+        throw new FixtureServiceError(
+          `দল "${roundAssignedIds.has(p.teamA.id) ? p.teamA.name : p.teamB.name}" এই রাউন্ডে একাধিকবার অন্তর্ভুক্ত হয়েছে`,
+          400,
+          "DUPLICATE_TEAM_IN_ROUND"
+        );
+      }
+      roundAssignedIds.add(p.teamA.id);
+      roundAssignedIds.add(p.teamB.id);
     }
 
     // Determine the next matchNo for this tournament
@@ -589,6 +677,8 @@ export async function generateFixtures({
       });
       createdMatches.push(match);
     }
+
+    await recomputeTournamentEliminations(tournamentId, tx);
 
     return {
       roundNumber: targetRoundNumber,
@@ -723,8 +813,6 @@ export async function recordWalkover({
     );
   }
 
-  const loserId = winnerId === match.teamAId ? match.teamBId : match.teamAId;
-
   return await db.$transaction(async (tx) => {
     const updatedMatch = await tx.match.update({
       where: { id: matchId },
@@ -736,14 +824,7 @@ export async function recordWalkover({
       },
     });
 
-    if (loserId) {
-      await tx.tournamentTeam.update({
-        where: { id: loserId },
-        data: {
-          isEliminated: true,
-        },
-      });
-    }
+    await recomputeTournamentEliminations(tournamentId, tx);
 
     return updatedMatch;
   });

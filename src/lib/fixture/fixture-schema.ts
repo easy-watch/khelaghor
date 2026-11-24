@@ -26,6 +26,7 @@ export const GenerateFixturesSchema = z.object({
   manualPairs: z.array(ManualPairSchema).optional(),
   defaultGroundName: z.string().optional(),
   defaultScheduledAt: z.union([z.string(), z.date()]).optional(),
+  targetSize: z.number().int().min(2).optional(),
   recreate: z.boolean().default(false),
 }).superRefine((data, ctx) => {
   if (data.mode === "MANUAL") {
