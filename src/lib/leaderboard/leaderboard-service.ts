@@ -209,6 +209,7 @@ export async function getTopRunScorers(
           photoUrl: true,
           isMinor: true,
           hidePhotoPublicly: true,
+          isPublic: true,
           deletedAt: true,
         },
       },
@@ -344,7 +345,7 @@ export async function getTopRunScorers(
       playerName: item.player.name,
       khelaghorId: item.player.khelaghorId,
       photoUrl:
-        item.player.isMinor || item.player.hidePhotoPublicly
+        item.player.isMinor || item.player.hidePhotoPublicly || !item.player.isPublic
           ? null
           : item.player.photoUrl,
       isMinor: item.player.isMinor,
@@ -407,6 +408,7 @@ export async function getTopWicketTakers(
           photoUrl: true,
           isMinor: true,
           hidePhotoPublicly: true,
+          isPublic: true,
           deletedAt: true,
         },
       },
@@ -549,7 +551,7 @@ export async function getTopWicketTakers(
       playerName: item.player.name,
       khelaghorId: item.player.khelaghorId,
       photoUrl:
-        item.player.isMinor || item.player.hidePhotoPublicly
+        item.player.isMinor || item.player.hidePhotoPublicly || !item.player.isPublic
           ? null
           : item.player.photoUrl,
       isMinor: item.player.isMinor,
@@ -617,6 +619,7 @@ export async function getMostSixesHitters(
           photoUrl: true,
           isMinor: true,
           hidePhotoPublicly: true,
+          isPublic: true,
           deletedAt: true,
         },
       },
@@ -713,7 +716,7 @@ export async function getMostSixesHitters(
       playerName: item.player.name,
       khelaghorId: item.player.khelaghorId,
       photoUrl:
-        item.player.isMinor || item.player.hidePhotoPublicly
+        item.player.isMinor || item.player.hidePhotoPublicly || !item.player.isPublic
           ? null
           : item.player.photoUrl,
       isMinor: item.player.isMinor,
@@ -773,6 +776,7 @@ export async function getMostManOfTheMatches(
           photoUrl: true,
           isMinor: true,
           hidePhotoPublicly: true,
+          isPublic: true,
           deletedAt: true,
         },
       },
@@ -892,7 +896,7 @@ export async function getMostManOfTheMatches(
       playerName: item.player.name,
       khelaghorId: item.player.khelaghorId,
       photoUrl:
-        item.player.isMinor || item.player.hidePhotoPublicly
+        item.player.isMinor || item.player.hidePhotoPublicly || !item.player.isPublic
           ? null
           : item.player.photoUrl,
       isMinor: item.player.isMinor,

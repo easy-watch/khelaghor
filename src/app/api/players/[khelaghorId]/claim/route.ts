@@ -6,6 +6,7 @@ import {
   claimPlayerRateLimiter,
   PlayerPassportError,
 } from "@/lib/player/player-passport-service";
+import { RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
 import { bn } from "@/lib/i18n/bn";
 
 function getClientIp(req: NextRequest): string {
@@ -27,6 +28,21 @@ export async function POST(
     return NextResponse.json(
       { error: bn.playerPassport.unauthorizedClaimError, code: "UNAUTHORIZED" },
       { status: 401 }
+    );
+  }
+
+  // Guard against brute-forcing verification on a single target profile
+  const targetRateLimit = claimPlayerRateLimiter.check(
+    `claim-target:${khelaghorId.toUpperCase()}`,
+    RATE_LIMIT_PRESETS.CLAIM_TARGET_BURST
+  );
+  if (!targetRateLimit.success) {
+    return NextResponse.json(
+      {
+        error: bn.playerPassport.rateLimitedClaimError,
+        code: "RATE_LIMITED",
+      },
+      { status: 429, headers: targetRateLimit.headers }
     );
   }
 

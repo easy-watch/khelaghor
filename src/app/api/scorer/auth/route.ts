@@ -41,6 +41,19 @@ export async function POST(req: NextRequest) {
   }
 
   const ip = getClientIp(req);
+
+  // Match-level burst cap against distributed brute-force PIN attacks
+  const matchBurst = rateLimiter.check(
+    `scorer-pin-match:${parsed.data.matchId}`,
+    RATE_LIMIT_PRESETS.SCORER_PIN_MATCH_BURST
+  );
+  if (!matchBurst.success) {
+    return NextResponse.json(
+      { error: bn.scorerPin.rateLimitedError, code: "RATE_LIMITED" },
+      { status: 429, headers: matchBurst.headers }
+    );
+  }
+
   const rateCheck = rateLimiter.check(
     `scorer-pin:${ip}:${parsed.data.matchId}`,
     RATE_LIMIT_PRESETS.SCORER_PIN_AUTH

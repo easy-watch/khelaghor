@@ -20,10 +20,20 @@ const BANGLA_TO_ASCII_DIGITS: Record<string, string> = {
 };
 
 function getScorerPinSecret(overrideSecret?: string): string {
+  if (overrideSecret) return overrideSecret;
+  if (process.env.SCORER_PIN_SECRET) return process.env.SCORER_PIN_SECRET;
+  if (process.env.NODE_ENV === "production") {
+    const authSecret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
+    if (!authSecret) {
+      throw new ScorerPinError(
+        "সার্ভার কনফিগারেশন ত্রুটি: SCORER_PIN_SECRET বা AUTH_SECRET সেট করা নেই",
+        400,
+        "CONFIG_ERROR"
+      );
+    }
+    return authSecret;
+  }
   return (
-    overrideSecret ||
-    process.env.SCORER_PIN_SECRET ||
-    process.env.PHONE_HMAC_SECRET ||
     process.env.AUTH_SECRET ||
     process.env.NEXTAUTH_SECRET ||
     "khelaghor-dev-auth-secret-minimum-32-chars"

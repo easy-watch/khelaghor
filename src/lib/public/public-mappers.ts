@@ -118,10 +118,12 @@ export function toPublicPlayerMeta(player: {
   photoUrl?: string | null;
   isMinor?: boolean | null;
   hidePhotoPublicly?: boolean | null;
+  isPublic?: boolean | null;
 }): PublicPlayerMetaDto {
   const isMinor = Boolean(player.isMinor);
   const hidePhotoPublicly = Boolean(player.hidePhotoPublicly);
-  const maskPhoto = isMinor || hidePhotoPublicly;
+  const isPublic = player.isPublic !== undefined && player.isPublic !== null ? Boolean(player.isPublic) : true;
+  const maskPhoto = isMinor || hidePhotoPublicly || !isPublic;
 
   return {
     id: player.id,
@@ -297,6 +299,7 @@ export function toPublicMatchApi(raw: {
     photoUrl?: string | null;
     isMinor?: boolean | null;
     hidePhotoPublicly?: boolean | null;
+    isPublic?: boolean | null;
   } | null;
 }): PublicApiMatchDto {
   return {
@@ -338,7 +341,9 @@ export function toPublicMatchApi(raw: {
           name: raw.momPlayer.name,
           khelaghorId: raw.momPlayer.khelaghorId,
           photoUrl:
-            raw.momPlayer.isMinor || raw.momPlayer.hidePhotoPublicly
+            raw.momPlayer.isMinor ||
+            raw.momPlayer.hidePhotoPublicly ||
+            raw.momPlayer.isPublic === false
               ? null
               : raw.momPlayer.photoUrl ?? null,
         }

@@ -12,9 +12,19 @@ declare module "next-auth" {
     };
   }
 }
+function getAuthSecret(): string {
+  const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("AUTH_SECRET or NEXTAUTH_SECRET must be configured in production");
+    }
+    return "khelaghor-dev-auth-secret-minimum-32-chars";
+  }
+  return secret;
+}
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
-  secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET || "khelaghor-dev-auth-secret-minimum-32-chars",
+  secret: getAuthSecret(),
   session: { strategy: "jwt" },
   providers: [
     Google({

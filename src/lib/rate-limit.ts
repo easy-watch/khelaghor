@@ -153,6 +153,16 @@ export const RATE_LIMIT_PRESETS = {
     limit: 10,
     windowMs: 15 * 60 * 1000,
   },
+  /** Squad lookup: 60 requests per minute per IP (guards /api/squad/[joinCode] against joinCode enumeration) */
+  SQUAD_LOOKUP: {
+    limit: 60,
+    windowMs: 60 * 1000,
+  },
+  /** Captain squad submit per-IP burst cap: 30 requests per 15 minutes across all teams */
+  SQUAD_SUBMIT_IP_BURST: {
+    limit: 30,
+    windowMs: 15 * 60 * 1000,
+  },
   /** Public team registration: 3 registrations per hour per team/phone+IP */
   PUBLIC_REGISTRATION: {
     limit: 3,
@@ -173,6 +183,11 @@ export const RATE_LIMIT_PRESETS = {
     limit: 30,
     windowMs: 60 * 1000,
   },
+  /** Target player claim burst cap: 10 attempts per 10 minutes per khelaghorId */
+  CLAIM_TARGET_BURST: {
+    limit: 10,
+    windowMs: 10 * 60 * 1000,
+  },
   /** Public analytics events: 20 requests per minute per IP (prevents spam flooding) */
   ANALYTICS_EVENT: {
     limit: 20,
@@ -181,6 +196,11 @@ export const RATE_LIMIT_PRESETS = {
   /** Scorer PIN authentication: 10 attempts per 10 minutes per IP+match */
   SCORER_PIN_AUTH: {
     limit: 10,
+    windowMs: 10 * 60 * 1000,
+  },
+  /** Scorer PIN match burst cap: 25 attempts per 10 minutes per match (guards against distributed PIN brute-force) */
+  SCORER_PIN_MATCH_BURST: {
+    limit: 25,
     windowMs: 10 * 60 * 1000,
   },
   /** Public match live polling: 120 requests per minute per IP (generous for spectators polling every 10-15s) */

@@ -15,12 +15,12 @@ import {
 } from "./team-schema";
 
 export class TeamServiceError extends Error {
-  readonly status: 400 | 401 | 403 | 404 | 429;
+  readonly status: 400 | 401 | 403 | 404 | 429 | 500;
   readonly code: string;
 
   constructor(
     message: string,
-    status: 400 | 401 | 403 | 404 | 429,
+    status: 400 | 401 | 403 | 404 | 429 | 500,
     code: string
   ) {
     super(message);
@@ -300,6 +300,7 @@ export async function getTeamByJoinCode(joinCode: string) {
           pitchType: true,
           rulesJson: true,
           status: true,
+          deletedAt: true,
         },
       },
       squad: {
@@ -315,6 +316,7 @@ export async function getTeamByJoinCode(joinCode: string) {
               isMinor: true,
               photoUrl: true,
               hidePhotoPublicly: true,
+              isPublic: true,
               battingStyle: true,
               bowlingStyle: true,
               deletedAt: true,
@@ -334,7 +336,13 @@ export async function getTeamByJoinCode(joinCode: string) {
     },
   });
 
-  if (!team || team.deletedAt) {
+  if (
+    !team ||
+    team.deletedAt ||
+    !team.tournament ||
+    team.tournament.deletedAt !== null ||
+    team.tournament.status === "ARCHIVED"
+  ) {
     throw new TeamServiceError(bn.squad.teamNotFound, 404, "TEAM_NOT_FOUND");
   }
 
@@ -343,7 +351,7 @@ export async function getTeamByJoinCode(joinCode: string) {
     team.matchesAsTeamA.length > 0 || team.matchesAsTeamB.length > 0;
   const isLocked = team.squadLocked || hasStartedMatch;
 
-  // Filter soft-deleted squad players and mask minor photos
+  // Filter soft-deleted squad players and mask minor or private photos
   const sanitizedSquad = team.squad
     .filter((s) => s.player.deletedAt === null)
     .map((s) => ({
@@ -351,7 +359,7 @@ export async function getTeamByJoinCode(joinCode: string) {
       player: {
         ...s.player,
         photoUrl:
-          s.player.isMinor || s.player.hidePhotoPublicly
+          s.player.isMinor || s.player.hidePhotoPublicly || !s.player.isPublic
             ? null
             : s.player.photoUrl,
       },
@@ -384,7 +392,20 @@ export async function submitCaptainSquad(
   rawInput: unknown,
   clientIp: string
 ) {
-  // 1. Rate-limit check (scoped by joinCode + IP so captains on shared ground Wi-Fi/CGNAT don't lock each other out)
+  // 1a. IP burst rate-limit check (prevents bot spray across many joinCodes from 1 IP)
+  const ipBurst = rateLimiter.check(
+    `squad-submit-ip:${clientIp}`,
+    RATE_LIMIT_PRESETS.SQUAD_SUBMIT_IP_BURST
+  );
+  if (!ipBurst.success) {
+    throw new TeamServiceError(
+      bn.rateLimit.tooManyRequests,
+      429,
+      "RATE_LIMITED"
+    );
+  }
+
+  // 1b. Per-joinCode+IP rate-limit check (10 submits per 15 mins for the captain)
   const rl = rateLimiter.check(
     `squad-submit:${joinCode}:${clientIp}`,
     RATE_LIMIT_PRESETS.CAPTAIN_SQUAD_SUBMIT
@@ -666,9 +687,17 @@ export async function registerPublicTeam(
 
   // (b) Strict per-phone/team+IP limit (3 per hour) to stop spam retries
   const normalizedPhone = normalizePhone(captainPhone);
-  const phoneSecret =
-    process.env.PHONE_HMAC_SECRET ||
-    "59e94d704ba247b0464ac5f8ecc9c35035cc38432b55ca9b1c4ae1c9adf9ca18";
+  let phoneSecret = process.env.PHONE_HMAC_SECRET;
+  if (!phoneSecret) {
+    if (process.env.NODE_ENV === "production") {
+      throw new TeamServiceError(
+        "সার্ভার কনফিগারেশন ত্রুটি: PHONE_HMAC_SECRET সেট করা নেই",
+        500,
+        "CONFIG_ERROR"
+      );
+    }
+    phoneSecret = "59e94d704ba247b0464ac5f8ecc9c35035cc38432b55ca9b1c4ae1c9adf9ca18";
+  }
   const captainPhoneHmac = hashPhoneHmac(normalizedPhone, phoneSecret);
 
   const rl = rateLimiter.check(
@@ -1078,6 +1107,7 @@ export async function getTeamJoinDetails(
               playingRole: true,
               isMinor: true,
               hidePhotoPublicly: true,
+              isPublic: true,
               battingStyle: true,
               bowlingStyle: true,
               deletedAt: true,
@@ -1115,7 +1145,7 @@ export async function getTeamJoinDetails(
   const rules = team.tournament.rulesJson as { playersPerTeam?: number } | null;
   const maxPlayers = rules?.playersPerTeam ?? 9;
 
-  // Filter out any soft-deleted squad players and enforce Under-18 photo privacy
+  // Filter out any soft-deleted squad players and enforce Under-18 / privacy photo masking
   const activeSquad = team.squad
     .filter((s) => s.player.deletedAt === null)
     .map((s) => ({
@@ -1123,7 +1153,7 @@ export async function getTeamJoinDetails(
       player: {
         ...s.player,
         photoUrl:
-          s.player.isMinor || s.player.hidePhotoPublicly
+          s.player.isMinor || s.player.hidePhotoPublicly || !s.player.isPublic
             ? null
             : s.player.photoUrl,
       },

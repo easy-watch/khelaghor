@@ -6,6 +6,8 @@ import {
 } from "@/lib/team/team-service";
 import { bn } from "@/lib/i18n/bn";
 
+import { rateLimiter, RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
+
 function getClientIp(req: NextRequest): string {
   const forwarded = req.headers.get("x-forwarded-for");
   if (forwarded) {
@@ -19,14 +21,26 @@ function getClientIp(req: NextRequest): string {
 }
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ joinCode: string }> }
 ) {
   const { joinCode } = await params;
+  const clientIp = getClientIp(req);
+
+  const rateCheck = rateLimiter.check(
+    `squad-lookup:${clientIp}`,
+    RATE_LIMIT_PRESETS.SQUAD_LOOKUP
+  );
+  if (!rateCheck.success) {
+    return NextResponse.json(
+      { error: bn.rateLimit.tooManyRequests, code: "RATE_LIMITED" },
+      { status: 429, headers: rateCheck.headers }
+    );
+  }
 
   try {
     const data = await getTeamByJoinCode(joinCode);
-    return NextResponse.json({ success: true, ...data });
+    return NextResponse.json({ success: true, ...data }, { headers: rateCheck.headers });
   } catch (error) {
     if (error instanceof TeamServiceError) {
       return NextResponse.json(
