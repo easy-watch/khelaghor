@@ -269,6 +269,13 @@ export class OfflineMatchStore {
       const session = await requestToPromise(
         sessionStore.get(this.matchId) as IDBRequest<OfflineMatchSession | undefined>
       );
+
+      // H3: Lock stale devices to read-only
+      if (session?.isStaleEpoch) {
+        await txDone(tx);
+        throw new Error("STALE_EPOCH_READ_ONLY: Match is in stale epoch; scoring is locked to read-only.");
+      }
+
       const clientUuid = eventInput.clientUuid || generateClientUuid();
 
       const existingRecord = await requestToPromise(
@@ -334,9 +341,13 @@ export class OfflineMatchStore {
     });
   }
 
-  async getUnsyncedEvents(): Promise<QueuedScoringEvent[]> {
+  async getUnsyncedEvents(targetEpoch?: number): Promise<QueuedScoringEvent[]> {
     const all = await this.getAllEvents();
-    return all.filter((item) => !item.synced);
+    return all.filter(
+      (item) =>
+        !item.synced &&
+        (targetEpoch === undefined || item.scorerEpoch === targetEpoch)
+    );
   }
 
   async markEventsSynced(
@@ -461,18 +472,10 @@ export class OfflineMatchStore {
         });
       }
 
-      for (const item of items) {
-        if (!item.synced && !(serverEvents?.some((se) => se.clientUuid === item.clientUuid))) {
-          eventStore.put({
-            ...item,
-            scorerEpoch: newEpoch,
-            event: {
-              ...item.event,
-              scorerEpoch: newEpoch,
-            },
-          });
-        }
-      }
+      // H3: Do NOT rewrite older unsynced events' scorerEpoch to newEpoch.
+      // This prevents stale scorer devices from silently merging conflicting unsynced events
+      // into an active scorer's stream after takeover. Unsynced events retain their original
+      // epoch and can still be exported for backup.
 
       await txDone(tx);
     });

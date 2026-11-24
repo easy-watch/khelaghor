@@ -516,6 +516,8 @@ describe("Task 4.3: Scorer Staff PIN-Link & Epoch Takeover", () => {
     const takeoverRes = await takeoverPost(
       new NextRequest(`http://localhost/api/matches/${match1Id}/takeover`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm: true }),
       }),
       { params: Promise.resolve({ id: match1Id }) }
     );

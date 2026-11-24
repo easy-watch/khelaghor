@@ -79,6 +79,7 @@ export const ScoringEventSchema = z.object({
 export const BatchLineupItemSchema = z.object({
   playerId: z.string().min(1),
   teamId: z.string().min(1),
+  playerName: z.string().min(1).max(100).optional(),
   battingOrder: z.number().int().min(1).max(30).nullish(),
   isPlayingXI: z.boolean().optional(),
   isSubstitute: z.boolean().optional(),

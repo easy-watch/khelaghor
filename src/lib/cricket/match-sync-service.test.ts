@@ -23,6 +23,7 @@ vi.mock("@/auth", () => ({
 }));
 
 import { POST as batchRoutePost } from "@/app/api/matches/[id]/events/batch/route";
+import { POST as takeoverRoutePost } from "@/app/api/matches/[id]/takeover/route";
 
 describe("Task 4.2: Idempotent Epoch-Guarded Batch Sync API (POST /api/matches/[id]/events/batch)", () => {
   let scorerUserId: string;
@@ -611,5 +612,162 @@ describe("Task 4.2: Idempotent Epoch-Guarded Batch Sync API (POST /api/matches/[
     expect(groups[0].standings[0].points).toBe(2);
     expect(groups[0].standings[1].teamId).toBe(teamBId);
     expect(groups[0].standings[1].points).toBe(0);
+  });
+
+  it("H2: auto-creates mid-match added player from payload.lineup and resolves them in batch sync without unknown player error", async () => {
+    const newPlayerId = u("p-inline-midmatch");
+    const midMatchPlayer = {
+      playerId: newPlayerId,
+      teamId: teamAId,
+      playerName: "মাশরাফি নতুন",
+      isPlayingXI: true,
+    };
+
+    // Ensure player does NOT exist in DB initially
+    const preCheck = await db.player.findUnique({ where: { id: newPlayerId } });
+    expect(preCheck).toBeNull();
+
+    const events: ScoringEvent[] = [
+      {
+        clientUuid: u("h2-start"),
+        eventKind: "MATCH_START",
+        sequenceNo: 1,
+        teamAId,
+        teamBId,
+        tossWonByTeamId: teamAId,
+        tossDecision: "BAT",
+      },
+      {
+        clientUuid: u("h2-inn1-start"),
+        eventKind: "INNINGS_START",
+        sequenceNo: 2,
+        inningsNo: 1,
+        battingTeamId: teamAId,
+        bowlingTeamId: teamBId,
+        strikerId: newPlayerId,
+        nonStrikerId: a2Id,
+        bowlerId: b1Id,
+      },
+      {
+        clientUuid: u("h2-b1"),
+        eventKind: "BALL",
+        sequenceNo: 3,
+        inningsNo: 1,
+        strikerId: newPlayerId,
+        nonStrikerId: a2Id,
+        bowlerId: b1Id,
+        runsOffBat: 4,
+        runsRan: 0,
+        extraType: "NONE",
+        extraRuns: 0,
+        isLegalDelivery: true,
+        isWicket: false,
+      },
+    ];
+
+    const res = await syncMatchEventsBatch({
+      matchId,
+      userId: scorerUserId,
+      input: {
+        scorerEpoch: 1,
+        lineup: [midMatchPlayer],
+        events,
+      },
+    });
+
+    expect(res.success).toBe(true);
+    expect(res.appliedCount).toBe(3);
+
+    // Player should now exist in Player table with auto-created name
+    const createdPlayer = await db.player.findUnique({ where: { id: newPlayerId } });
+    expect(createdPlayer).not.toBeNull();
+    expect(createdPlayer!.name).toBe("মাশরাফি নতুন");
+
+    // MatchLineup should have this player
+    const lineupEntry = await db.matchLineup.findUnique({
+      where: { matchId_playerId: { matchId, playerId: newPlayerId } },
+    });
+    expect(lineupEntry).not.toBeNull();
+    expect(lineupEntry!.teamId).toBe(teamAId);
+
+    // Player should be in the batting card with 4 runs
+    const strikerStat = res.matchState.innings[1].battingCard.find(
+      (b) => b.playerId === newPlayerId
+    );
+    expect(strikerStat).toBeDefined();
+    expect(strikerStat!.runs).toBe(4);
+  });
+
+  it("H3: requires confirmation on takeover route, and isolates events across epochs", async () => {
+    mockAuth.mockResolvedValue({
+      user: { id: scorerUserId, email: "scorer@khelaghor.test" },
+    });
+
+    // 1. Takeover route without confirm: true must fail with 400 CONFIRMATION_REQUIRED
+    const reqNoConfirm = new NextRequest(`http://localhost/api/matches/${matchId}/takeover`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    const resNoConfirm = await takeoverRoutePost(reqNoConfirm, {
+      params: Promise.resolve({ id: matchId }),
+    });
+    expect(resNoConfirm.status).toBe(400);
+    const dataNoConfirm = await resNoConfirm.json();
+    expect(dataNoConfirm.code).toBe("CONFIRMATION_REQUIRED");
+
+    // 2. Takeover route with confirm: true succeeds and increments epoch
+    const reqConfirm = new NextRequest(`http://localhost/api/matches/${matchId}/takeover`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ confirm: true }),
+    });
+    const resConfirm = await takeoverRoutePost(reqConfirm, {
+      params: Promise.resolve({ id: matchId }),
+    });
+    expect(resConfirm.status).toBe(200);
+    const dataConfirm = await resConfirm.json();
+    expect(dataConfirm.scorerEpoch).toBe(2);
+
+    // 3. Stale batch sync from old epoch (scorerEpoch: 1) is rejected with 409
+    await expect(
+      syncMatchEventsBatch({
+        matchId,
+        userId: scorerUserId,
+        input: {
+          scorerEpoch: 1,
+          events: [
+            {
+              clientUuid: u("stale-ev-1"),
+              eventKind: "BALL",
+              sequenceNo: 1,
+              inningsNo: 1,
+              runsOffBat: 1,
+            },
+          ],
+        },
+      })
+    ).rejects.toThrow(BatchSyncError);
+
+    // 4. Batch sync with scorerEpoch: 2 but containing an event claiming epoch: 1 is rejected with 409
+    await expect(
+      syncMatchEventsBatch({
+        matchId,
+        userId: scorerUserId,
+        input: {
+          scorerEpoch: 2,
+          events: [
+            {
+              clientUuid: u("epoch-mismatch-ev"),
+              eventKind: "BALL",
+              sequenceNo: 1,
+              scorerEpoch: 1, // Mismatched old epoch!
+              inningsNo: 1,
+              runsOffBat: 1,
+            },
+          ],
+        },
+      })
+    ).rejects.toThrow(BatchSyncError);
   });
 });

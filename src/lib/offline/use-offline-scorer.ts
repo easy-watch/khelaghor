@@ -61,6 +61,8 @@ export function useOfflineScorer(options: UseOfflineScorerOptions) {
   const [lastSyncOutcome, setLastSyncOutcome] = useState<SyncBatchOutcome | null>(
     null
   );
+  const [lastSyncError, setLastSyncError] = useState<string | null>(null);
+  const [syncAttemptCount, setSyncAttemptCount] = useState(0);
   const [queueStatus, setQueueStatus] = useState<OfflineQueueStatus>({
     matchId,
     pendingCount: 0,
@@ -100,15 +102,41 @@ export function useOfflineScorer(options: UseOfflineScorerOptions) {
   const syncNow = useCallback(async () => {
     if (isSyncing) return null;
     setIsSyncing(true);
+    setSyncAttemptCount((c) => c + 1);
     try {
-      const outcome = await syncMatchEventsQueue(matchId, { store });
+      const outcome = await syncMatchEventsQueue(matchId, {
+        store,
+        // H2: Include full lineup so mid-match added players are resolved on the server
+        lineup: cachedLineup.map((p) => ({
+          playerId: p.playerId,
+          teamId: p.teamId,
+          playerName: p.playerName,
+          battingOrder: p.battingOrder,
+          isPlayingXI: p.isPlayingXI,
+          isSubstitute: p.isSubstitute,
+        })),
+      });
       setLastSyncOutcome(outcome);
+
+      // H1: Track sync errors for visible feedback
+      if (outcome.status === "OFFLINE_OR_RETRYABLE") {
+        setLastSyncError(outcome.message);
+      } else if (outcome.status === "REJECTED") {
+        setLastSyncError(outcome.message);
+      } else {
+        setLastSyncError(null);
+        setSyncAttemptCount(0);
+      }
+
       await refreshFromStore();
       return outcome;
+    } catch (err) {
+      setLastSyncError(err instanceof Error ? err.message : "Unexpected sync error");
+      return null;
     } finally {
       setIsSyncing(false);
     }
-  }, [isSyncing, matchId, refreshFromStore, store]);
+  }, [isSyncing, matchId, refreshFromStore, store, cachedLineup]);
 
   // Initialize IndexedDB session, persistent storage, and Service Worker on mount
   useEffect(() => {
@@ -196,6 +224,48 @@ export function useOfflineScorer(options: UseOfflineScorerOptions) {
     };
   }, [refreshFromStore, syncNow]);
 
+  // H1: Retry sync on visibilitychange (tab-switch / phone unlock)
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible" && isOnline) {
+        refreshFromStore(true)
+          .then((status) => {
+            if (status.pendingCount > 0 && !status.isStaleEpoch) {
+              return syncNow();
+            }
+            return null;
+          })
+          .catch(() => {});
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [isOnline, refreshFromStore, syncNow]);
+
+  // H1: Periodic retry every 30s while online with pending events
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!isOnline || queueStatus.isStaleEpoch || queueStatus.pendingCount === 0) return;
+
+    const intervalId = setInterval(() => {
+      refreshFromStore(true)
+        .then((status) => {
+          if (status.pendingCount > 0 && !status.isStaleEpoch) {
+            return syncNow();
+          }
+          return null;
+        })
+        .catch(() => {});
+    }, 30_000);
+
+    return () => clearInterval(intervalId);
+  }, [isOnline, queueStatus.isStaleEpoch, queueStatus.pendingCount, refreshFromStore, syncNow]);
+
   const enqueueEvent = useCallback(
     async (
       eventInput: Omit<ScoringEvent, "sequenceNo" | "clientUuid"> & {
@@ -203,6 +273,10 @@ export function useOfflineScorer(options: UseOfflineScorerOptions) {
         sequenceNo?: number;
       }
     ) => {
+      if (queueStatus.isStaleEpoch) {
+        console.warn("Cannot enqueue event on stale epoch scorer device");
+        return null;
+      }
       const queued = await store.enqueueEvent(eventInput);
       const status = await refreshFromStore();
 
@@ -214,7 +288,7 @@ export function useOfflineScorer(options: UseOfflineScorerOptions) {
       }
       return queued;
     },
-    [refreshFromStore, store, syncNow]
+    [queueStatus.isStaleEpoch, refreshFromStore, store, syncNow]
   );
 
   const copyBackup = useCallback(async () => {
@@ -264,6 +338,8 @@ export function useOfflineScorer(options: UseOfflineScorerOptions) {
     lineup: cachedLineup,
     matchState,
     lastSyncOutcome,
+    lastSyncError,
+    syncAttemptCount,
     enqueueEvent,
     syncNow,
     copyBackup,

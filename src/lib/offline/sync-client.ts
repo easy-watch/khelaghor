@@ -23,10 +23,16 @@ export type SyncBatchOutcome =
       message: string;
     };
 
+export const SYNC_FETCH_TIMEOUT_MS = 12_000;
+
 export interface SyncMatchQueueOptions {
   store?: OfflineMatchStore;
   fetchFn?: typeof fetch;
   batchSize?: number;
+  /** Fetch timeout in ms. Defaults to SYNC_FETCH_TIMEOUT_MS (12s). */
+  fetchTimeoutMs?: number;
+  /** Optional lineup payload to include in the batch sync request (H2: mid-match player resolution). */
+  lineup?: Array<{ playerId: string; teamId: string; playerName?: string | null; battingOrder?: number | null; isPlayingXI?: boolean; isSubstitute?: boolean }>;
 }
 
 /**
@@ -41,6 +47,7 @@ export async function syncMatchEventsQueue(
   const store = options.store ?? createOfflineMatchStore(matchId);
   const fetchFn = options.fetchFn ?? fetch;
   const batchSize = options.batchSize ?? 100;
+  const fetchTimeoutMs = options.fetchTimeoutMs ?? SYNC_FETCH_TIMEOUT_MS;
 
   const session = await store.getSession();
   if (!session) {
@@ -61,7 +68,8 @@ export async function syncMatchEventsQueue(
     };
   }
 
-  const unsynced = await store.getUnsyncedEvents();
+  // H3: Only sync events belonging to the current session epoch
+  const unsynced = await store.getUnsyncedEvents(session.scorerEpoch);
   if (unsynced.length === 0) {
     return {
       status: "IDLE",
@@ -76,6 +84,8 @@ export async function syncMatchEventsQueue(
   const clientUuids = chunk.map((item) => item.clientUuid);
 
   let response: Response;
+  const abortController = new AbortController();
+  const timeoutId = setTimeout(() => abortController.abort(), fetchTimeoutMs);
   try {
     response = await fetchFn(`/api/matches/${encodeURIComponent(matchId)}/events/batch`, {
       method: "POST",
@@ -85,14 +95,24 @@ export async function syncMatchEventsQueue(
       body: JSON.stringify({
         scorerEpoch: session.scorerEpoch,
         events: chunk.map((item) => item.event),
+        ...(options.lineup ? { lineup: options.lineup } : {}),
       }),
+      signal: abortController.signal,
     });
   } catch (err) {
+    clearTimeout(timeoutId);
+    const isTimeout =
+      err instanceof DOMException && err.name === "AbortError";
     return {
       status: "OFFLINE_OR_RETRYABLE",
-      message: err instanceof Error ? err.message : "Network error",
+      message: isTimeout
+        ? "Fetch timeout after " + fetchTimeoutMs + "ms"
+        : err instanceof Error
+          ? err.message
+          : "Network error",
     };
   }
+  clearTimeout(timeoutId);
 
   if (response.status === 409) {
     let body: { code?: string; currentScorerEpoch?: number; scorerEpoch?: number; error?: string } =

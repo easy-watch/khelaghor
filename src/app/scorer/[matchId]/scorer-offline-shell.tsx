@@ -108,6 +108,8 @@ export function ScorerOfflineShell({
     rules: activeRules,
     lineup,
     matchState,
+    lastSyncError,
+    syncAttemptCount,
     enqueueEvent,
     syncNow,
     copyBackup,
@@ -177,6 +179,8 @@ export function ScorerOfflineShell({
     try {
       const res = await fetch(`/api/matches/${matchId}/takeover`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm: true }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -412,20 +416,147 @@ export function ScorerOfflineShell({
           </div>
         )}
 
+        {/* Sync Error / Retry Feedback Banner (H1) */}
+        {lastSyncError && !queueStatus.isStaleEpoch && (
+          <div className="rounded-2xl border-2 border-amber-500 bg-amber-50 p-3.5 space-y-2.5 shadow-sm">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="size-5 text-amber-600 shrink-0 mt-0.5" />
+              <div className="space-y-1 min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <h2 className="font-extrabold text-sm text-amber-950">
+                    {bn.offline.syncErrorBanner}
+                  </h2>
+                  {syncAttemptCount > 0 && (
+                    <Badge className="bg-amber-200 text-amber-950 border-amber-300 text-[10px] font-black">
+                      {bn.offline.syncRetryCountLabel} {toBengaliDigits(syncAttemptCount)}
+                    </Badge>
+                  )}
+                  {queueStatus.pendingCount > 0 && (
+                    <Badge className="bg-amber-200 text-amber-950 border-amber-300 text-[10px] font-black">
+                      {bn.offline.pendingEventsLabel} {toBengaliDigits(queueStatus.pendingCount)}
+                    </Badge>
+                  )}
+                </div>
+                <p className="text-xs font-medium text-amber-900">
+                  {lastSyncError.toLowerCase().includes("timeout")
+                    ? bn.offline.syncFetchTimeout
+                    : lastSyncError.toLowerCase().includes("unauthor") ||
+                        lastSyncError.toLowerCase().includes("unauth") ||
+                        lastSyncError.includes("401") ||
+                        lastSyncError.includes("403")
+                      ? bn.offline.syncAuthError
+                      : lastSyncError.toLowerCase().includes("rejected") ||
+                          lastSyncError.includes("422")
+                        ? bn.offline.syncRejectedError
+                        : lastSyncError}
+                </p>
+                <p className="text-[11px] text-amber-800">
+                  {bn.offline.syncBackupHint}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-1.5 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleCopyBackup}
+                className="min-h-[48px] bg-white border-2 border-amber-300 text-amber-950 text-xs font-bold gap-1 px-1.5"
+              >
+                {copiedBackup ? (
+                  <Check className="size-4 text-emerald-600" />
+                ) : (
+                  <Copy className="size-4" />
+                )}
+                <span className="truncate">
+                  {copiedBackup ? bn.offline.exportCopied : bn.offline.exportCopyBtn}
+                </span>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={downloadBackup}
+                className="min-h-[48px] bg-white border-2 border-amber-300 text-amber-950 text-xs font-bold gap-1 px-1.5"
+              >
+                <Download className="size-4" />
+                <span className="truncate">{bn.offline.exportDownloadBtn}</span>
+              </Button>
+              <Button
+                type="button"
+                disabled={isSyncing || !isOnline}
+                onClick={syncNow}
+                className="min-h-[48px] bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold gap-1 px-1.5"
+              >
+                <RefreshCw className={cn("size-4", isSyncing && "animate-spin")} />
+                <span className="truncate">
+                  {isSyncing ? bn.offline.syncing : bn.offline.syncNowBtn}
+                </span>
+              </Button>
+            </div>
+          </div>
+        )}
+
         {/* Stale Epoch Banner (409 STALE_SCORER_EPOCH) */}
         {queueStatus.isStaleEpoch && (
           <div className="rounded-2xl border-2 border-rose-500 bg-rose-50 p-3.5 space-y-3 shadow-sm">
             <div className="flex items-start gap-2.5">
               <AlertTriangle className="size-5 text-rose-600 shrink-0 mt-0.5" />
               <div className="space-y-1 min-w-0">
-                <h2 className="font-extrabold text-sm text-rose-950">
-                  {bn.offline.staleEpochTitle}
-                </h2>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <h2 className="font-extrabold text-sm text-rose-950">
+                    {bn.offline.staleEpochTitle}
+                  </h2>
+                  <Badge className="bg-rose-200 text-rose-900 border-rose-300 text-[10px] font-black">
+                    {bn.offline.staleReadOnlyNotice}
+                  </Badge>
+                </div>
                 <p className="text-xs font-medium text-rose-800">
                   {bn.offline.staleEpochDesc}
                 </p>
               </div>
             </div>
+
+            {/* H3: Option to export unsynced balls from stale device */}
+            {queueStatus.pendingCount > 0 && (
+              <div className="rounded-xl border border-rose-200 bg-white p-2.5 space-y-2">
+                <div className="flex items-center justify-between text-xs font-extrabold text-rose-950">
+                  <span>{bn.offline.staleExportTitle}</span>
+                  <Badge className="bg-rose-100 text-rose-900 border-rose-300 font-extrabold text-[11px]">
+                    {bn.offline.stalePendingLabel} {toBengaliDigits(queueStatus.pendingCount)}
+                  </Badge>
+                </div>
+                <p className="text-[11px] text-slate-600">
+                  {bn.offline.staleExportDesc}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleCopyBackup}
+                    className="min-h-[48px] bg-rose-50 border-2 border-rose-300 text-rose-950 text-xs font-bold gap-1.5"
+                  >
+                    {copiedBackup ? (
+                      <Check className="size-4 text-emerald-600" />
+                    ) : (
+                      <Copy className="size-4" />
+                    )}
+                    <span className="truncate">
+                      {copiedBackup ? bn.offline.exportCopied : bn.offline.exportCopyBtn}
+                    </span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={downloadBackup}
+                    className="min-h-[48px] bg-rose-50 border-2 border-rose-300 text-rose-950 text-xs font-bold gap-1.5"
+                  >
+                    <Download className="size-4" />
+                    <span className="truncate">{bn.offline.exportDownloadBtn}</span>
+                  </Button>
+                </div>
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-2">
               <Button
                 type="button"

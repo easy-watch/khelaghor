@@ -689,6 +689,26 @@ export const bn = {
       "আপনার সব বল এবং স্কোর ফোনের IndexedDB-তে নিরাপদে জমা থাকবে।",
     retryConnection: "সংযোগ পরীক্ষা করুন",
     backToHome: "হোমপেজে ফিরুন",
+    // H1: Sync error/retry feedback
+    syncErrorBanner: "সিঙ্ক ব্যর্থ হয়েছে!",
+    syncErrorDesc:
+      "সার্ভারে ডাটা পাঠানো যাচ্ছে না। আপনার বল নিরাপদে ফোনে জমা আছে।",
+    syncRetryingLabel: "পুনরায় চেষ্টা হচ্ছে...",
+    syncRetryCountLabel: "চেষ্টা:",
+    syncFetchTimeout: "সার্ভার সংযোগ সময়সীমা অতিক্রম (Timeout)",
+    syncAuthError: "অনুমোদন ব্যর্থ — লগইন পরীক্ষা করুন",
+    syncRejectedError: "সার্ভার ইভেন্ট প্রত্যাখ্যান করেছে",
+    syncBackupHint:
+      "ব্যাকআপ কপি / ডাউনলোড করে রাখুন, তারপর সমস্যা সমাধানের চেষ্টা করুন।",
+    // H3: Stale device export
+    staleExportTitle: "আপনার অসিঙ্কড বল রপ্তানি করুন",
+    staleExportDesc:
+      "এই ডিভাইসে জমা থাকা বলগুলো ব্যাকআপ নিন — নতুন স্কোরারকে পাঠাতে পারবেন।",
+    stalePendingLabel: "অসিঙ্কড বল:",
+    staleReadOnlyNotice:
+      "এই ডিভাইসটি এখন রিড-অনলি। নতুন বল যোগ করা বন্ধ আছে।",
+    // H3: Takeover confirmation
+    takeoverConfirmRequired: "নিশ্চিতকরণ প্রয়োজন",
   },
   scorer: {
     pageTitle: "লাইভ বল-বাই-বল স্কোরার",

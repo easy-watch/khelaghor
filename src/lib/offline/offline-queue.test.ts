@@ -412,10 +412,190 @@ describe("Task 4.2: IndexedDB Offline Queue, Persistent Storage, Epoch Sync & JS
     expect(haltedOutcome.status).toBe("STALE_EPOCH");
     expect(followUpFetch).not.toHaveBeenCalled();
 
-    // Adopting server epoch clears stale flag and updates pending events
+    // Adopting server epoch clears stale flag and updates session epoch
     await store.adoptServerEpoch(2);
     const statusAfterAdopt = await store.getQueueStatus({ isOnline: true });
     expect(statusAfterAdopt.isStaleEpoch).toBe(false);
     expect(statusAfterAdopt.scorerEpoch).toBe(2);
+  });
+
+  it("H1: AbortController times out hung sync fetch (~12s default / custom timeout)", async () => {
+    const idb = createMemoryIdbFactory();
+    const matchId = "match-h1-timeout";
+    const store = new OfflineMatchStore(matchId, idb);
+
+    await store.initSession({
+      matchId,
+      tournamentId: "tourney-1",
+      scorerEpoch: 1,
+      rules: defaultRules,
+      lineup,
+    });
+
+    await store.enqueueEvent({
+      clientUuid: "h1-ev-1",
+      eventKind: "BALL",
+      inningsNo: 1,
+      runsOffBat: 1,
+    });
+
+    // Simulate hung fetch that respects AbortSignal
+    const hungFetch = vi.fn((_url: string | URL | Request, init?: RequestInit) => {
+      return new Promise<Response>((_resolve, reject) => {
+        if (init?.signal) {
+          init.signal.addEventListener("abort", () => {
+            const abortErr = new DOMException("The operation was aborted.", "AbortError");
+            reject(abortErr);
+          });
+        }
+      });
+    }) as unknown as typeof fetch;
+
+    const outcome = await syncMatchEventsQueue(matchId, {
+      store,
+      fetchFn: hungFetch,
+      fetchTimeoutMs: 50, // fast timeout for test
+    });
+
+    expect(outcome.status).toBe("OFFLINE_OR_RETRYABLE");
+    if (outcome.status === "OFFLINE_OR_RETRYABLE") {
+      expect(outcome.message).toContain("Fetch timeout after 50ms");
+    }
+
+    // Events remain safely queued
+    const status = await store.getQueueStatus({ isOnline: true });
+    expect(status.pendingCount).toBe(1);
+  });
+
+  it("H2: forwards mid-match added lineup players in batch sync body", async () => {
+    const idb = createMemoryIdbFactory();
+    const matchId = "match-h2-lineup";
+    const store = new OfflineMatchStore(matchId, idb);
+
+    await store.initSession({
+      matchId,
+      tournamentId: "tourney-1",
+      scorerEpoch: 1,
+      rules: defaultRules,
+      lineup,
+    });
+
+    await store.enqueueEvent({
+      clientUuid: "h2-ev-1",
+      eventKind: "BALL",
+      inningsNo: 1,
+      runsOffBat: 4,
+    });
+
+    let capturedBody: Record<string, unknown> | null = null;
+    const inspectFetch = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      capturedBody = JSON.parse(init?.body as string);
+      return new Response(
+        JSON.stringify({
+          success: true,
+          appliedCount: 1,
+          duplicateCount: 0,
+          lastSyncedSeq: 1,
+          scorerEpoch: 1,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }) as unknown as typeof fetch;
+
+    const midMatchPlayer = {
+      playerId: "p-new-inline",
+      teamId: "tA",
+      playerName: "মাশরাফি (নতুন)",
+      isPlayingXI: true,
+    };
+
+    const outcome = await syncMatchEventsQueue(matchId, {
+      store,
+      fetchFn: inspectFetch,
+      lineup: [...lineup, midMatchPlayer],
+    });
+
+    expect(outcome.status).toBe("SYNCED");
+    expect(capturedBody).not.toBeNull();
+    expect(capturedBody!.lineup).toBeDefined();
+    expect((capturedBody!.lineup as Array<{ playerId: string }>).some(
+      (p) => p.playerId === "p-new-inline"
+    )).toBe(true);
+  });
+
+  it("H3: locks stale devices to read-only, isolates unsynced events from new epoch, and permits JSON export", async () => {
+    const idb = createMemoryIdbFactory();
+    const matchId = "match-h3-isolation";
+    const store = new OfflineMatchStore(matchId, idb);
+
+    await store.initSession({
+      matchId,
+      tournamentId: "tourney-1",
+      scorerEpoch: 1,
+      rules: defaultRules,
+      lineup,
+    });
+
+    // Score 2 balls under epoch 1
+    await store.enqueueEvent({
+      clientUuid: "h3-ev-1",
+      eventKind: "BALL",
+      inningsNo: 1,
+      runsOffBat: 1,
+    });
+    await store.enqueueEvent({
+      clientUuid: "h3-ev-2",
+      eventKind: "BALL",
+      inningsNo: 1,
+      runsOffBat: 2,
+    });
+
+    // Mark stale epoch (device B took over at epoch 2)
+    await store.markStaleEpoch(2);
+
+    // 1. Attempting to enqueue a new event MUST throw or reject on stale device
+    await expect(
+      store.enqueueEvent({
+        clientUuid: "h3-ev-3-stale-attempt",
+        eventKind: "BALL",
+        inningsNo: 1,
+        runsOffBat: 6,
+      })
+    ).rejects.toThrow("STALE_EPOCH_READ_ONLY");
+
+    // 2. Unsynced balls can still be exported for safe sharing/backup
+    const backup = await exportMatchEventsJson(matchId, store);
+    const parsedBackup = JSON.parse(backup.json);
+    expect(parsedBackup.isStaleEpoch).toBe(true);
+    expect(parsedBackup.pendingCount).toBe(2);
+    expect(parsedBackup.events).toHaveLength(2);
+
+    // 3. When adopting server epoch 2 with server events, older unsynced events retain epoch 1
+    await store.adoptServerEpoch(2, [
+      {
+        clientUuid: "server-ev-1",
+        eventKind: "BALL",
+        sequenceNo: 1,
+        scorerEpoch: 2,
+        inningsNo: 1,
+        runsOffBat: 4,
+        runsRan: 0,
+        extraType: "NONE",
+        extraRuns: 0,
+        isLegalDelivery: true,
+        isWicket: false,
+      },
+    ]);
+
+    // getUnsyncedEvents(2) only returns events for epoch 2, isolating epoch 1 events
+    const unsyncedEpoch2 = await store.getUnsyncedEvents(2);
+    expect(unsyncedEpoch2).toHaveLength(0);
+
+    // All events still contain the historical epoch 1 unsynced events
+    const allEvents = await store.getAllEvents();
+    const epoch1Events = allEvents.filter((e) => e.scorerEpoch === 1);
+    expect(epoch1Events).toHaveLength(2);
+    expect(epoch1Events[0].scorerEpoch).toBe(1);
+    expect(epoch1Events[1].scorerEpoch).toBe(1);
   });
 });

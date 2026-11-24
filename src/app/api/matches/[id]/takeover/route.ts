@@ -30,6 +30,20 @@ export async function POST(
 
   const { id: matchId } = await params;
 
+  // H3: Require explicit confirmation to prevent accidental takeover
+  let body: { confirm?: boolean } = {};
+  try {
+    body = (await req.json()) as typeof body;
+  } catch {
+    // empty body is treated as missing confirmation
+  }
+  if (body.confirm !== true) {
+    return NextResponse.json(
+      { error: bn.offline.takeoverConfirmRequired, code: "CONFIRMATION_REQUIRED" },
+      { status: 400 }
+    );
+  }
+
   try {
     const result = await takeoverMatchScoring({
       matchId,

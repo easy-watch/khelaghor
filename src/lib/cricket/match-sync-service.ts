@@ -16,6 +16,7 @@ import { autoSuggestMoM, calculateImpactPoints } from "./mom-suggest";
 import { checkDownstreamLocked } from "@/lib/match/quick-result-service";
 import { recomputeTournamentEliminations } from "@/lib/fixture/elimination-service";
 import { recordAnalyticsEvent } from "@/lib/analytics/analytics-service";
+import { generateKhelaghorId } from "@/lib/security/khelaghor-id";
 import { BatchSyncRequestInput, BatchSyncRequestSchema } from "./match-sync-schema";
 import {
   ExtraType,
@@ -405,6 +406,10 @@ export async function syncMatchEventsBatch({
 
       // 2. Epoch guard (reject stale devices with 409 STALE_SCORER_EPOCH)
       if (payload.scorerEpoch !== match.scorerEpoch) {
+        // H3: Audit log stale epoch rejection for organizer visibility
+        console.warn(
+          `[STALE_EPOCH_REJECT] matchId=${matchId} incoming=${payload.scorerEpoch} current=${match.scorerEpoch} userId=${userId ?? "none"} staffId=${staffId ?? "none"}`
+        );
         throw new BatchSyncError(
           bn.scorer.staleEpochApiError,
           409,
@@ -416,15 +421,65 @@ export async function syncMatchEventsBatch({
         );
       }
 
-      // 3. Upsert optional lineup entries passed with the batch (e.g. initial XI)
+      // 3. Upsert optional lineup entries passed with the batch (e.g. initial XI + mid-match adds)
       if (payload.lineup && payload.lineup.length > 0) {
         const validTeamIds = new Set([match.teamAId, match.teamBId]);
         for (const item of payload.lineup) {
           if (!validTeamIds.has(item.teamId)) continue;
-          const playerExists = await tx.player.findFirst({
+          let playerExists = await tx.player.findFirst({
             where: { id: item.playerId, deletedAt: null },
             select: { id: true },
           });
+
+          // H2: Auto-create player if not found and playerName is provided (mid-match quick-add)
+          if (!playerExists && item.playerName) {
+            const tempId = `TEMP-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+            const created = await tx.player.create({
+              data: {
+                id: item.playerId,
+                name: item.playerName,
+                khelaghorId: tempId,
+                playingRole: "ALL_ROUNDER",
+                isClaimed: false,
+                isPublic: true,
+              },
+              select: { id: true, seqNo: true },
+            });
+
+            let finalKhelaghorId = generateKhelaghorId(created.seqNo);
+            const collision = await tx.player.findUnique({
+              where: { khelaghorId: finalKhelaghorId },
+              select: { id: true },
+            });
+            if (collision && collision.id !== created.id) {
+              finalKhelaghorId = `KG-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+            }
+            await tx.player.update({
+              where: { id: created.id },
+              data: { khelaghorId: finalKhelaghorId },
+            });
+            playerExists = { id: created.id };
+
+            // Also add to squad if not already a member
+            const existingSquad = await tx.squadMember.findFirst({
+              where: {
+                playerId: item.playerId,
+                teamId: item.teamId,
+              },
+              select: { id: true },
+            });
+            if (!existingSquad) {
+              await tx.squadMember.create({
+                data: {
+                  tournamentId: match.tournamentId,
+                  playerId: item.playerId,
+                  teamId: item.teamId,
+                  isActive: true,
+                },
+              });
+            }
+          }
+
           if (!playerExists) continue;
 
           await tx.matchLineup.upsert({
@@ -505,6 +560,23 @@ export async function syncMatchEventsBatch({
         }
       }
 
+      // H2: Also ensure any player present in payload.lineup is included in lineupPlayers
+      if (payload.lineup) {
+        for (const item of payload.lineup) {
+          if (!seenLineupIds.has(item.playerId)) {
+            seenLineupIds.add(item.playerId);
+            lineupPlayers.push({
+              playerId: item.playerId,
+              teamId: item.teamId,
+              playerName: item.playerName || item.playerId,
+              battingOrder: item.battingOrder ?? null,
+              isPlayingXI: item.isPlayingXI ?? true,
+              isSubstitute: item.isSubstitute ?? false,
+            });
+          }
+        }
+      }
+
       const playerTeamMap = new Map<string, string>();
       for (const lp of lineupPlayers) {
         playerTeamMap.set(lp.playerId, lp.teamId);
@@ -524,6 +596,18 @@ export async function syncMatchEventsBatch({
       let duplicateCount = 0;
 
       for (const rawEv of payload.events) {
+        // H3: Reject any event explicitly specifying a mismatched scorerEpoch
+        if (rawEv.scorerEpoch !== undefined && rawEv.scorerEpoch !== match.scorerEpoch) {
+          throw new BatchSyncError(
+            bn.scorer.staleEpochApiError,
+            409,
+            "STALE_SCORER_EPOCH",
+            {
+              currentScorerEpoch: match.scorerEpoch,
+              eventScorerEpoch: rawEv.scorerEpoch,
+            }
+          );
+        }
         if (existingUuids.has(rawEv.clientUuid) || batchSeenUuids.has(rawEv.clientUuid)) {
           duplicateCount += 1;
           continue;
