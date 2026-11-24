@@ -13,7 +13,7 @@ export default function robots(): MetadataRoute.Robots {
           "/terms",
           "/googleca28fa3f12ab6abe.html",
         ],
-        disallow: ["/squad/", "/organizer/", "/api/", "/spike/"],
+        disallow: ["/squad/", "/organizer/", "/api/", "/spike/", "/p/", "/join/"],
       },
     ],
   };

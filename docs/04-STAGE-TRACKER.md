@@ -91,7 +91,7 @@
   - *Done Criteria:* 5 MB phone photo compresses to <=120 KB WebP in browser and uploads cleanly on 3G.
 - [x] **5.3 Instant Official Bangla Player Card:** *(Optional Claude Polish)* Auto-generated BPL-style Player Card right after registration with 1-tap Download & Share.
   - *Done Criteria:* Player downloads crisp Bangla Player Card within 2 seconds of submitting join form.
-- [ ] **5.4 Public Player Passport (`/p/[khelaghorId]`) & Shadow Claiming:** `noindex`, rate-limited public career profile (computing `matchesPlayed` from `MatchLineup`, enforcing `isPublic`/U18 flags) + Google-backed "Claim My Profile" flow merging Captain/Organizer-entered Shadow Profiles into permanent player accounts.
+- [x] **5.4 Public Player Passport (`/p/[khelaghorId]`) & Shadow Claiming:** `noindex`, rate-limited public career profile (computing `matchesPlayed` from `MatchLineup`, enforcing `isPublic`/U18 flags) + Google-backed "Claim My Profile" flow merging Captain/Organizer-entered Shadow Profiles into permanent player accounts.
   - *Done Criteria:* Claiming a Shadow Profile merges past history without duplicate rows; no public player-list endpoint exists.
 
 ---
