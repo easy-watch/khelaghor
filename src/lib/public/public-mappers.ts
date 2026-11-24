@@ -22,6 +22,12 @@ export interface PublicTeamSummaryDto {
   themeColor: string | null;
 }
 
+export interface PublicStaffDto {
+  id: string;
+  role: string;
+  label: string | null;
+}
+
 export interface PublicApiTournamentDto {
   id: string;
   slug: string;
@@ -36,6 +42,7 @@ export interface PublicApiTournamentDto {
   ogImageUrl: string | null;
   ogVersion: number;
   rulesJson: unknown;
+  staff?: PublicStaffDto[];
   teams: Array<{
     id: string;
     name: string;
@@ -159,6 +166,11 @@ export function toPublicTournamentApi(raw: {
   ogImageUrl?: string | null;
   ogVersion: number;
   rulesJson?: unknown;
+  staff?: Array<{
+    id: string;
+    role: string;
+    label?: string | null;
+  }>;
   teams?: Array<{
     id: string;
     name: string;
@@ -166,6 +178,7 @@ export function toPublicTournamentApi(raw: {
     themeColor?: string | null;
     isEliminated: boolean;
     registrationOrder?: number | null;
+    approvalStatus?: string | null;
   }>;
   matches?: Array<{
     id: string;
@@ -197,14 +210,23 @@ export function toPublicTournamentApi(raw: {
     ogImageUrl: raw.ogImageUrl ?? null,
     ogVersion: raw.ogVersion,
     rulesJson: raw.rulesJson ?? null,
-    teams: (raw.teams ?? []).map((t) => ({
-      id: t.id,
-      name: t.name,
-      shortName: t.shortName,
-      themeColor: t.themeColor ?? null,
-      isEliminated: Boolean(t.isEliminated),
-      registrationOrder: t.registrationOrder ?? null,
-    })),
+    staff: raw.staff
+      ? raw.staff.map((s) => ({
+          id: s.id,
+          role: s.role,
+          label: s.label ?? null,
+        }))
+      : undefined,
+    teams: (raw.teams ?? [])
+      .filter((t) => !t.approvalStatus || t.approvalStatus === "APPROVED")
+      .map((t) => ({
+        id: t.id,
+        name: t.name,
+        shortName: t.shortName,
+        themeColor: t.themeColor ?? null,
+        isEliminated: Boolean(t.isEliminated),
+        registrationOrder: t.registrationOrder ?? null,
+      })),
     matches: (raw.matches ?? []).map((m) => ({
       id: m.id,
       matchNo: m.matchNo,

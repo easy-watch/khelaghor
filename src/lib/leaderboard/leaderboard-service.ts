@@ -24,6 +24,7 @@ export interface PlayerLeaderboardMeta {
   teamName: string;
   teamShortName: string;
   teamColor: string | null;
+  hasPartialStats: boolean;
 }
 
 export interface RunScorerEntry extends PlayerLeaderboardMeta {
@@ -225,6 +226,8 @@ export async function getTopRunScorers(
   const teamMap = await getTournamentTeamMap(tournamentId);
   const playerTeamMap = await getPlayerTeamMap(tournamentId, teamMap);
 
+  const safeLimit = Math.min(Math.max(limit, 1), 50);
+
   // Group by player
   const playerStatsMap = new Map<
     string,
@@ -238,6 +241,7 @@ export async function getTopRunScorers(
       innings: number;
       highScore: number;
       isNotOutHighScore: boolean;
+      hasPartialStats: boolean;
     }
   >();
 
@@ -256,6 +260,7 @@ export async function getTopRunScorers(
         innings: 0,
         highScore: 0,
         isNotOutHighScore: false,
+        hasPartialStats: false,
       };
       playerStatsMap.set(row.playerId, pData);
     }
@@ -264,6 +269,10 @@ export async function getTopRunScorers(
     pData.ballsFaced += row.ballsFaced;
     pData.fours += row.fours;
     pData.sixes += row.sixes;
+
+    if (row.isPartial) {
+      pData.hasPartialStats = true;
+    }
 
     // Count innings if player batted
     if (row.ballsFaced > 0 || row.runs > 0 || row.isOut) {
@@ -289,10 +298,16 @@ export async function getTopRunScorers(
     // 1. Most runs
     if (b.runs !== a.runs) return b.runs - a.runs;
 
-    // 2. Higher strike rate (safe against division by zero)
-    const srA = a.ballsFaced > 0 ? (a.runs / a.ballsFaced) * 100 : 0;
-    const srB = b.ballsFaced > 0 ? (b.runs / b.ballsFaced) * 100 : 0;
-    if (Math.abs(srB - srA) > 0.001) return srB - srA;
+    // 2. Higher strike rate (safe against division by zero and unrecorded balls in partial entries)
+    if (a.ballsFaced > 0 && b.ballsFaced > 0) {
+      const srA = (a.runs / a.ballsFaced) * 100;
+      const srB = (b.runs / b.ballsFaced) * 100;
+      if (Math.abs(srB - srA) > 0.001) return srB - srA;
+    } else if (a.ballsFaced > 0 && b.ballsFaced === 0) {
+      return -1;
+    } else if (a.ballsFaced === 0 && b.ballsFaced > 0) {
+      return 1;
+    }
 
     // 3. More sixes
     if (b.sixes !== a.sixes) return b.sixes - a.sixes;
@@ -307,7 +322,7 @@ export async function getTopRunScorers(
     return a.player.name.localeCompare(b.player.name, "bn");
   });
 
-  const sliced = candidates.slice(0, limit);
+  const sliced = candidates.slice(0, safeLimit);
 
   return sliced.map((item, index) => {
     const rank = index + 1;
@@ -338,6 +353,7 @@ export async function getTopRunScorers(
       teamName: assignedTeam?.name ?? "অজ্ঞাত দল",
       teamShortName: assignedTeam?.shortName ?? "দল",
       teamColor: assignedTeam?.themeColor ?? null,
+      hasPartialStats: item.hasPartialStats,
       runs: item.runs,
       formattedRuns: toBengaliDigits(item.runs),
       innings: item.innings,
@@ -408,6 +424,8 @@ export async function getTopWicketTakers(
   const teamMap = await getTournamentTeamMap(tournamentId);
   const playerTeamMap = await getPlayerTeamMap(tournamentId, teamMap);
 
+  const safeLimit = Math.min(Math.max(limit, 1), 50);
+
   const playerStatsMap = new Map<
     string,
     {
@@ -420,6 +438,7 @@ export async function getTopWicketTakers(
       innings: number;
       bestWickets: number;
       bestRuns: number;
+      hasPartialStats: boolean;
     }
   >();
 
@@ -438,6 +457,7 @@ export async function getTopWicketTakers(
         innings: 0,
         bestWickets: 0,
         bestRuns: Infinity,
+        hasPartialStats: false,
       };
       playerStatsMap.set(row.playerId, pData);
     }
@@ -446,6 +466,10 @@ export async function getTopWicketTakers(
     pData.ballsBowled += row.ballsBowled;
     pData.runsConceded += row.runsConceded;
     pData.maidens += row.maidens;
+
+    if (row.isPartial) {
+      pData.hasPartialStats = true;
+    }
 
     if (row.ballsBowled > 0) {
       pData.innings += 1;
@@ -471,10 +495,16 @@ export async function getTopWicketTakers(
     // 1. Most wickets
     if (b.wickets !== a.wickets) return b.wickets - a.wickets;
 
-    // 2. Lower economy rate (safe against division by zero)
-    const econA = a.ballsBowled > 0 ? a.runsConceded / (a.ballsBowled / 6) : 0;
-    const econB = b.ballsBowled > 0 ? b.runsConceded / (b.ballsBowled / 6) : 0;
-    if (Math.abs(econA - econB) > 0.001) return econA - econB;
+    // 2. Lower economy rate (safe against ballsBowled = 0 in partial entries)
+    if (a.ballsBowled > 0 && b.ballsBowled > 0) {
+      const econA = a.runsConceded / (a.ballsBowled / 6);
+      const econB = b.runsConceded / (b.ballsBowled / 6);
+      if (Math.abs(econA - econB) > 0.001) return econA - econB;
+    } else if (a.ballsBowled > 0 && b.ballsBowled === 0) {
+      return -1;
+    } else if (a.ballsBowled === 0 && b.ballsBowled > 0) {
+      return 1;
+    }
 
     // 3. Lower bowling average
     const avgA = a.wickets > 0 ? a.runsConceded / a.wickets : 0;
@@ -491,7 +521,7 @@ export async function getTopWicketTakers(
     return a.player.name.localeCompare(b.player.name, "bn");
   });
 
-  const sliced = candidates.slice(0, limit);
+  const sliced = candidates.slice(0, safeLimit);
 
   return sliced.map((item, index) => {
     const rank = index + 1;
@@ -528,6 +558,7 @@ export async function getTopWicketTakers(
       teamName: assignedTeam?.name ?? "অজ্ঞাত দল",
       teamShortName: assignedTeam?.shortName ?? "দল",
       teamColor: assignedTeam?.themeColor ?? null,
+      hasPartialStats: item.hasPartialStats,
       wickets: item.wickets,
       formattedWickets: toBengaliDigits(item.wickets),
       innings: item.innings,
@@ -603,6 +634,8 @@ export async function getMostSixesHitters(
   const teamMap = await getTournamentTeamMap(tournamentId);
   const playerTeamMap = await getPlayerTeamMap(tournamentId, teamMap);
 
+  const safeLimit = Math.min(Math.max(limit, 1), 50);
+
   const playerStatsMap = new Map<
     string,
     {
@@ -612,6 +645,7 @@ export async function getMostSixesHitters(
       runs: number;
       fours: number;
       innings: number;
+      hasPartialStats: boolean;
     }
   >();
 
@@ -627,6 +661,7 @@ export async function getMostSixesHitters(
         runs: 0,
         fours: 0,
         innings: 0,
+        hasPartialStats: false,
       };
       playerStatsMap.set(row.playerId, pData);
     }
@@ -634,6 +669,9 @@ export async function getMostSixesHitters(
     pData.sixes += row.sixes;
     pData.runs += row.runs;
     pData.fours += row.fours;
+    if (row.isPartial) {
+      pData.hasPartialStats = true;
+    }
     if (row.ballsFaced > 0 || row.runs > 0 || row.isOut) {
       pData.innings += 1;
     }
@@ -662,7 +700,7 @@ export async function getMostSixesHitters(
     return a.player.name.localeCompare(b.player.name, "bn");
   });
 
-  const sliced = candidates.slice(0, limit);
+  const sliced = candidates.slice(0, safeLimit);
 
   return sliced.map((item, index) => {
     const rank = index + 1;
@@ -684,6 +722,7 @@ export async function getMostSixesHitters(
       teamName: assignedTeam?.name ?? "অজ্ঞাত দল",
       teamShortName: assignedTeam?.shortName ?? "দল",
       teamColor: assignedTeam?.themeColor ?? null,
+      hasPartialStats: item.hasPartialStats,
       sixes: item.sixes,
       formattedSixes: toBengaliDigits(item.sixes),
       runs: item.runs,
@@ -743,6 +782,8 @@ export async function getMostManOfTheMatches(
   const teamMap = await getTournamentTeamMap(tournamentId);
   const playerTeamMap = await getPlayerTeamMap(tournamentId, teamMap);
 
+  const safeLimit = Math.min(Math.max(limit, 1), 50);
+
   // 2. Fetch player match stats to count matches played and total impact points
   const stats = await db.playerMatchStats.findMany({
     where: {
@@ -760,22 +801,26 @@ export async function getMostManOfTheMatches(
       playerId: true,
       teamId: true,
       impactPoints: true,
+      isPartial: true,
     },
   });
 
   const playerStatsSummary = new Map<
     string,
-    { matchesPlayed: number; totalImpactPoints: number; teamId?: string }
+    { matchesPlayed: number; totalImpactPoints: number; teamId?: string; hasPartialStats: boolean }
   >();
 
   for (const s of stats) {
     let summary = playerStatsSummary.get(s.playerId);
     if (!summary) {
-      summary = { matchesPlayed: 0, totalImpactPoints: 0, teamId: s.teamId };
+      summary = { matchesPlayed: 0, totalImpactPoints: 0, teamId: s.teamId, hasPartialStats: false };
       playerStatsSummary.set(s.playerId, summary);
     }
     summary.matchesPlayed += 1;
     summary.totalImpactPoints += s.impactPoints;
+    if (s.isPartial) {
+      summary.hasPartialStats = true;
+    }
   }
 
   // 3. Count MoM awards per player
@@ -809,6 +854,7 @@ export async function getMostManOfTheMatches(
       matchesPlayed: summary?.matchesPlayed ?? item.momCount,
       totalImpactPoints: summary ? Math.round(summary.totalImpactPoints * 10) / 10 : 0,
       teamId: summary?.teamId,
+      hasPartialStats: summary?.hasPartialStats ?? false,
     };
   });
 
@@ -831,7 +877,7 @@ export async function getMostManOfTheMatches(
     return a.player.name.localeCompare(b.player.name, "bn");
   });
 
-  const sliced = candidates.slice(0, limit);
+  const sliced = candidates.slice(0, safeLimit);
 
   return sliced.map((item, index) => {
     const rank = index + 1;
@@ -855,6 +901,7 @@ export async function getMostManOfTheMatches(
       teamName: assignedTeam?.name ?? "অজ্ঞাত দল",
       teamShortName: assignedTeam?.shortName ?? "দল",
       teamColor: assignedTeam?.themeColor ?? null,
+      hasPartialStats: item.hasPartialStats,
       momCount: item.momCount,
       formattedMomCount: toBengaliDigits(item.momCount),
       matchesPlayed: item.matchesPlayed,
@@ -873,7 +920,8 @@ export async function getTournamentLeaderboards(
   options?: { limit?: number }
 ): Promise<TournamentLeaderboards> {
   const tournament = await validateTournament(tournamentId);
-  const limit = options?.limit ?? 10;
+  const rawLimit = options?.limit ?? 10;
+  const limit = Math.min(Math.max(rawLimit, 1), 50);
 
   const [topRuns, topWickets, mostSixes, mostMom] = await Promise.all([
     getTopRunScorers(tournamentId, limit),

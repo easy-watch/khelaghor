@@ -153,6 +153,14 @@ function RunsTable({ topRuns }: { topRuns: RunScorerEntry[] }) {
                 <span className="text-xs text-muted-foreground">
                   {topRuns[0].khelaghorId}
                 </span>
+                {topRuns[0].hasPartialStats && (
+                  <span
+                    className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
+                    title={bn.leaderboard.partialTooltip}
+                  >
+                    * {bn.leaderboard.partialBadge}
+                  </span>
+                )}
               </div>
               <h4 className="font-bold text-base text-foreground mt-0.5">
                 {topRuns[0].playerName}
@@ -203,6 +211,14 @@ function RunsTable({ topRuns }: { topRuns: RunScorerEntry[] }) {
                   <span className="text-[11px] text-muted-foreground shrink-0">
                     {player.khelaghorId}
                   </span>
+                  {player.hasPartialStats && (
+                    <span
+                      className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
+                      title={bn.leaderboard.partialTooltip}
+                    >
+                      * {bn.leaderboard.partialBadge}
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
                   <span className="truncate">{player.teamName}</span>
@@ -229,6 +245,14 @@ function RunsTable({ topRuns }: { topRuns: RunScorerEntry[] }) {
           </div>
         ))}
       </div>
+
+      {/* Partial Stats Footnote */}
+      {topRuns.some((p) => p.hasPartialStats) && (
+        <div className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-muted/40 border border-border text-xs text-muted-foreground">
+          <span className="font-bold text-amber-500">*</span>
+          <span>{bn.leaderboard.partialFootnote}</span>
+        </div>
+      )}
     </div>
   );
 }
@@ -256,6 +280,14 @@ function WicketsTable({ topWickets }: { topWickets: WicketTakerEntry[] }) {
                 <span className="text-xs text-muted-foreground">
                   {topWickets[0].khelaghorId}
                 </span>
+                {topWickets[0].hasPartialStats && (
+                  <span
+                    className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
+                    title={bn.leaderboard.partialTooltip}
+                  >
+                    * {bn.leaderboard.partialBadge}
+                  </span>
+                )}
               </div>
               <h4 className="font-bold text-base text-foreground mt-0.5">
                 {topWickets[0].playerName}
@@ -306,6 +338,14 @@ function WicketsTable({ topWickets }: { topWickets: WicketTakerEntry[] }) {
                   <span className="text-[11px] text-muted-foreground shrink-0">
                     {player.khelaghorId}
                   </span>
+                  {player.hasPartialStats && (
+                    <span
+                      className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
+                      title={bn.leaderboard.partialTooltip}
+                    >
+                      * {bn.leaderboard.partialBadge}
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
                   <span className="truncate">{player.teamName}</span>
@@ -336,6 +376,14 @@ function WicketsTable({ topWickets }: { topWickets: WicketTakerEntry[] }) {
           </div>
         ))}
       </div>
+
+      {/* Partial Stats Footnote */}
+      {topWickets.some((p) => p.hasPartialStats) && (
+        <div className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-muted/40 border border-border text-xs text-muted-foreground">
+          <span className="font-bold text-amber-500">*</span>
+          <span>{bn.leaderboard.partialFootnote}</span>
+        </div>
+      )}
     </div>
   );
 }
@@ -363,6 +411,14 @@ function SixesTable({ mostSixes }: { mostSixes: SixesEntry[] }) {
                 <span className="text-xs text-muted-foreground">
                   {mostSixes[0].khelaghorId}
                 </span>
+                {mostSixes[0].hasPartialStats && (
+                  <span
+                    className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
+                    title={bn.leaderboard.partialTooltip}
+                  >
+                    * {bn.leaderboard.partialBadge}
+                  </span>
+                )}
               </div>
               <h4 className="font-bold text-base text-foreground mt-0.5">
                 {mostSixes[0].playerName}
@@ -413,6 +469,14 @@ function SixesTable({ mostSixes }: { mostSixes: SixesEntry[] }) {
                   <span className="text-[11px] text-muted-foreground shrink-0">
                     {player.khelaghorId}
                   </span>
+                  {player.hasPartialStats && (
+                    <span
+                      className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
+                      title={bn.leaderboard.partialTooltip}
+                    >
+                      * {bn.leaderboard.partialBadge}
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
                   <span className="truncate">{player.teamName}</span>
@@ -439,6 +503,14 @@ function SixesTable({ mostSixes }: { mostSixes: SixesEntry[] }) {
           </div>
         ))}
       </div>
+
+      {/* Partial Stats Footnote */}
+      {mostSixes.some((p) => p.hasPartialStats) && (
+        <div className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-muted/40 border border-border text-xs text-muted-foreground">
+          <span className="font-bold text-amber-500">*</span>
+          <span>{bn.leaderboard.partialFootnote}</span>
+        </div>
+      )}
     </div>
   );
 }
@@ -466,6 +538,14 @@ function MomTable({ mostMom }: { mostMom: MomEntry[] }) {
                 <span className="text-xs text-muted-foreground">
                   {mostMom[0].khelaghorId}
                 </span>
+                {mostMom[0].hasPartialStats && (
+                  <span
+                    className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
+                    title={bn.leaderboard.partialTooltip}
+                  >
+                    * {bn.leaderboard.partialBadge}
+                  </span>
+                )}
               </div>
               <h4 className="font-bold text-base text-foreground mt-0.5">
                 {mostMom[0].playerName}
@@ -516,6 +596,14 @@ function MomTable({ mostMom }: { mostMom: MomEntry[] }) {
                   <span className="text-[11px] text-muted-foreground shrink-0">
                     {player.khelaghorId}
                   </span>
+                  {player.hasPartialStats && (
+                    <span
+                      className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
+                      title={bn.leaderboard.partialTooltip}
+                    >
+                      * {bn.leaderboard.partialBadge}
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
                   <span className="truncate">{player.teamName}</span>
@@ -546,6 +634,14 @@ function MomTable({ mostMom }: { mostMom: MomEntry[] }) {
           </div>
         ))}
       </div>
+
+      {/* Partial Stats Footnote */}
+      {mostMom.some((p) => p.hasPartialStats) && (
+        <div className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-muted/40 border border-border text-xs text-muted-foreground">
+          <span className="font-bold text-amber-500">*</span>
+          <span>{bn.leaderboard.partialFootnote}</span>
+        </div>
+      )}
     </div>
   );
 }

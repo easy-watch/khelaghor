@@ -5,6 +5,8 @@ import {
   softDeleteTournament,
   TournamentServiceError,
 } from "@/lib/tournament/tournament-service";
+import { checkStaffAuthority } from "@/lib/auth/staff";
+import { toPublicTournamentApi } from "@/lib/public/public-mappers";
 import { bn } from "@/lib/i18n/bn";
 
 export async function GET(
@@ -13,21 +15,46 @@ export async function GET(
 ) {
   const { id } = await params;
 
+  // Authorization check: only authenticated staff can view DRAFT or ARCHIVED tournaments
+  const session = await auth();
+  let isStaff = false;
+  if (session?.user?.id) {
+    const authCheck = await checkStaffAuthority({
+      tournamentId: id,
+      userId: session.user.id,
+      requiredRole: "SCORER",
+    });
+    isStaff = authCheck.authorized;
+  }
+
   const tournament = await db.tournament.findUnique({
     where: { id },
-    include: {
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      venue: true,
+      district: true,
+      upazila: true,
+      startDate: true,
+      pitchType: true,
+      format: true,
+      status: true,
+      ogImageUrl: true,
+      ogVersion: true,
+      rulesJson: true,
+      deletedAt: true,
       staff: {
         where: { isActive: true },
-        select: { id: true, userId: true, role: true, label: true },
+        select: { id: true, role: true, label: true },
       },
       teams: {
-        where: { deletedAt: null },
+        where: { deletedAt: null, approvalStatus: "APPROVED" },
         select: {
           id: true,
           name: true,
           shortName: true,
           themeColor: true,
-          approvalStatus: true,
           registrationOrder: true,
           isEliminated: true,
         },
@@ -43,6 +70,11 @@ export async function GET(
           scheduledAt: true,
           status: true,
           winnerTeamId: true,
+          resultType: true,
+          marginRuns: true,
+          marginWickets: true,
+          ogImageUrl: true,
+          ogVersion: true,
         },
       },
     },
@@ -55,7 +87,17 @@ export async function GET(
     );
   }
 
-  return NextResponse.json({ tournament });
+  // Strictly enforce visibility: non-staff MUST receive 404 for DRAFT or ARCHIVED tournaments
+  if (!isStaff && (tournament.status === "DRAFT" || tournament.status === "ARCHIVED")) {
+    return NextResponse.json(
+      { error: "Tournament not found", code: "NOT_FOUND" },
+      { status: 404 }
+    );
+  }
+
+  const safeTournament = toPublicTournamentApi(tournament);
+
+  return NextResponse.json({ tournament: safeTournament });
 }
 
 export async function DELETE(
