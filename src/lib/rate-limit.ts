@@ -143,4 +143,9 @@ export const RATE_LIMIT_PRESETS = {
     limit: 20,
     windowMs: 60 * 1000,
   },
+  /** Scorer PIN authentication: 10 attempts per 10 minutes per IP+match */
+  SCORER_PIN_AUTH: {
+    limit: 10,
+    windowMs: 10 * 60 * 1000,
+  },
 } as const;

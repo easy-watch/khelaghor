@@ -1,10 +1,14 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
-import { checkStaffAuthority } from "@/lib/auth/staff";
+import {
+  resolveScorerAuth,
+  SCORER_SESSION_COOKIE,
+} from "@/lib/auth/scorer-pin-service";
 import { migrateTournamentRules } from "@/lib/cricket/rules-schema";
 import type {
   LineupPlayer,
@@ -16,6 +20,7 @@ import { bn } from "@/lib/i18n/bn";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ScorerOfflineShell } from "./scorer-offline-shell";
+import { ScorerPinLoginCard } from "./scorer-pin-login";
 
 export const metadata: Metadata = {
   title: `${bn.scorer.pageTitle} | ${bn.app.name}`,
@@ -24,16 +29,112 @@ export const metadata: Metadata = {
 
 interface ScorerPageProps {
   params: Promise<{ matchId: string }>;
+  searchParams: Promise<{ token?: string; staff?: string }>;
 }
 
-async function ScorerContent({ params }: ScorerPageProps) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    redirect("/organizer/login");
+async function ScorerContent({ params, searchParams }: ScorerPageProps) {
+  const [{ matchId }, resolvedSearchParams, session, cookieStore] =
+    await Promise.all([params, searchParams, auth(), cookies()]);
+
+  const scorerCookie = cookieStore.get(SCORER_SESSION_COOKIE)?.value ?? null;
+
+  // Step 1: Fetch safe match header first (never leak lineup/events before auth)
+  const matchHeader = await db.match.findFirst({
+    where: {
+      id: matchId,
+      deletedAt: null,
+      tournament: { deletedAt: null },
+    },
+    select: {
+      id: true,
+      tournamentId: true,
+      matchNo: true,
+      roundName: true,
+      isBye: true,
+      deletedAt: true,
+      tournament: {
+        select: {
+          id: true,
+          name: true,
+          deletedAt: true,
+        },
+      },
+      teamA: {
+        select: {
+          id: true,
+          name: true,
+          deletedAt: true,
+        },
+      },
+      teamB: {
+        select: {
+          id: true,
+          name: true,
+          deletedAt: true,
+        },
+      },
+    },
+  });
+
+  if (
+    !matchHeader ||
+    matchHeader.deletedAt !== null ||
+    matchHeader.tournament.deletedAt !== null
+  ) {
+    notFound();
   }
 
-  const { matchId } = await params;
+  if (
+    matchHeader.isBye ||
+    !matchHeader.teamA ||
+    matchHeader.teamA.deletedAt !== null ||
+    !matchHeader.teamB ||
+    matchHeader.teamB.deletedAt !== null
+  ) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex items-center justify-center p-6">
+        <div className="max-w-md w-full rounded-2xl bg-white border-2 border-slate-200 p-6 text-center space-y-4">
+          <h1 className="text-lg font-bold text-amber-700">
+            {bn.scorer.invalidMatchForScoring}
+          </h1>
+          <Link
+            href={`/organizer/tournaments/${matchHeader.tournamentId}`}
+            className={cn(
+              buttonVariants({ variant: "outline" }),
+              "min-h-[48px] px-4"
+            )}
+          >
+            {bn.common.back}
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
+  // Step 2: Resolve Google OAuth Staff OR Volunteer PIN-Link Session Cookie
+  const authResult = await resolveScorerAuth({
+    tournamentId: matchHeader.tournamentId,
+    matchId: matchHeader.id,
+    userId: session?.user?.id ?? null,
+    scorerCookie,
+  });
+
+  if (!authResult.authorized) {
+    return (
+      <ScorerPinLoginCard
+        matchId={matchHeader.id}
+        tournamentName={matchHeader.tournament.name}
+        matchNo={matchHeader.matchNo}
+        roundName={matchHeader.roundName}
+        teamAName={matchHeader.teamA.name}
+        teamBName={matchHeader.teamB.name}
+        initialToken={resolvedSearchParams.token ?? null}
+        initialStaffId={resolvedSearchParams.staff ?? null}
+      />
+    );
+  }
+
+  // Step 3: Load full scoring graph after authorization
   const match = await db.match.findFirst({
     where: {
       id: matchId,
@@ -98,64 +199,17 @@ async function ScorerContent({ params }: ScorerPageProps) {
   if (
     !match ||
     match.deletedAt !== null ||
-    match.tournament.deletedAt !== null
+    match.tournament.deletedAt !== null ||
+    !match.teamA ||
+    !match.teamB
   ) {
     notFound();
-  }
-
-  const authCheck = await checkStaffAuthority({
-    tournamentId: match.tournamentId,
-    userId: session.user.id,
-    requiredRole: "SCORER",
-  });
-
-  if (!authCheck.authorized) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="max-w-md w-full text-center space-y-4">
-          <h1 className="text-lg font-bold text-rose-600">
-            {authCheck.error?.message || bn.auth.unauthorizedStaff}
-          </h1>
-          <Link
-            href="/organizer"
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-          >
-            {bn.common.back}
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  if (
-    match.isBye ||
-    !match.teamA ||
-    match.teamA.deletedAt !== null ||
-    !match.teamB ||
-    match.teamB.deletedAt !== null
-  ) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="max-w-md w-full text-center space-y-4">
-          <h1 className="text-lg font-bold text-amber-600">
-            {bn.scorer.invalidMatchForScoring}
-          </h1>
-          <Link
-            href={`/organizer/tournaments/${match.tournamentId}`}
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-          >
-            {bn.common.back}
-          </Link>
-        </div>
-      </div>
-    );
   }
 
   const rules = migrateTournamentRules(
     match.rulesSnapshotJson ?? match.tournament.rulesJson
   );
 
-  // Build lineup preferring explicit MatchLineup rows and falling back to active SquadMember lists
   const lineupMap = new Map<string, LineupPlayer>();
   for (const l of match.lineups) {
     lineupMap.set(l.playerId, {
@@ -245,6 +299,8 @@ async function ScorerContent({ params }: ScorerPageProps) {
       tournamentName={match.tournament.name}
       matchNo={match.matchNo}
       roundName={match.roundName}
+      teamAId={match.teamA.id}
+      teamBId={match.teamB.id}
       teamAName={match.teamA.name}
       teamBName={match.teamB.name}
       scorerEpoch={match.scorerEpoch}
@@ -252,20 +308,22 @@ async function ScorerContent({ params }: ScorerPageProps) {
       lineup={Array.from(lineupMap.values())}
       context={context}
       initialServerEvents={initialServerEvents}
+      authMode={authResult.mode}
+      staffLabel={authResult.staff.label}
     />
   );
 }
 
-export default function ScorerPage({ params }: ScorerPageProps) {
+export default function ScorerPage({ params, searchParams }: ScorerPageProps) {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
+        <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center text-sm font-bold text-slate-600">
           {bn.common.loading}
         </div>
       }
     >
-      <ScorerContent params={params} />
+      <ScorerContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

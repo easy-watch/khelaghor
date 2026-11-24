@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { checkStaffAuthority } from "@/lib/auth/staff";
+import { verifyPinStaffForMatch } from "@/lib/auth/scorer-pin-service";
 import { bn } from "@/lib/i18n/bn";
 import { migrateTournamentRules, TournamentRules } from "./rules-schema";
 import {
@@ -212,13 +213,61 @@ export interface BatchSyncResult {
  * 6. Persists new `MatchEvent` rows, `InningsSummary`, `MatchLineup`, `PlayerMatchStats`,
  *    `Match` status/result, and bracket/elimination updates inside one `db.$transaction`.
  */
+async function authorizeScorerForMatch({
+  tournamentId,
+  matchId,
+  userId,
+  staffId,
+}: {
+  tournamentId: string;
+  matchId: string;
+  userId?: string | null;
+  staffId?: string | null;
+}): Promise<void> {
+  if (userId) {
+    const authCheck = await checkStaffAuthority({
+      tournamentId,
+      userId,
+      requiredRole: "SCORER",
+    });
+    if (authCheck.authorized) return;
+
+    if (!staffId) {
+      throw new BatchSyncError(
+        authCheck.error?.message || bn.auth.unauthorizedStaff,
+        authCheck.error?.status || 403,
+        authCheck.error?.code || "UNAUTHORIZED"
+      );
+    }
+  }
+
+  if (staffId) {
+    const pinAuth = await verifyPinStaffForMatch({
+      tournamentId,
+      matchId,
+      staffId,
+    });
+    if (pinAuth.authorized) return;
+
+    throw new BatchSyncError(
+      pinAuth.message || bn.auth.unauthorizedStaff,
+      pinAuth.status || 403,
+      pinAuth.code || "UNAUTHORIZED"
+    );
+  }
+
+  throw new BatchSyncError(bn.auth.loginRequired, 401, "UNAUTHENTICATED");
+}
+
 export async function syncMatchEventsBatch({
   matchId,
   userId,
+  staffId,
   input,
 }: {
   matchId: string;
-  userId: string;
+  userId?: string | null;
+  staffId?: string | null;
   input: BatchSyncRequestInput;
 }): Promise<BatchSyncResult> {
   const parsed = BatchSyncRequestSchema.safeParse(input);
@@ -251,19 +300,12 @@ export async function syncMatchEventsBatch({
     throw new BatchSyncError(bn.scorer.matchNotFound, 404, "MATCH_NOT_FOUND");
   }
 
-  const authCheck = await checkStaffAuthority({
+  await authorizeScorerForMatch({
     tournamentId: matchHeader.tournamentId,
+    matchId,
     userId,
-    requiredRole: "SCORER",
+    staffId,
   });
-
-  if (!authCheck.authorized) {
-    throw new BatchSyncError(
-      authCheck.error?.message || bn.auth.unauthorizedStaff,
-      authCheck.error?.status || 403,
-      authCheck.error?.code || "UNAUTHORIZED"
-    );
-  }
 
   let tournamentSlug: string | null = null;
   let newlyCompleted = false;
@@ -1132,7 +1174,7 @@ export async function syncMatchEventsBatch({
   if (newlyCompleted && completedMeta) {
     await recordAnalyticsEvent({
       eventName: "match_completed",
-      actorUserId: userId,
+      actorUserId: userId ?? null,
       tournamentId: matchHeader.tournamentId,
       matchId,
       metaJson: completedMeta,
@@ -1141,3 +1183,111 @@ export async function syncMatchEventsBatch({
 
   return txResult;
 }
+
+export interface TakeoverMatchScoringResult {
+  success: true;
+  matchId: string;
+  previousEpoch: number;
+  scorerEpoch: number;
+  matchStatus: MatchStatus;
+  events: ScoringEvent[];
+}
+
+/**
+ * Atomically increments `Match.scorerEpoch` so a new device (organizer or authorized
+ * volunteer scorer) takes over live scoring and immediately invalidates stale phones
+ * with `409 STALE_SCORER_EPOCH`.
+ */
+export async function takeoverMatchScoring({
+  matchId,
+  userId,
+  staffId,
+}: {
+  matchId: string;
+  userId?: string | null;
+  staffId?: string | null;
+}): Promise<TakeoverMatchScoringResult> {
+  const matchHeader = await db.match.findFirst({
+    where: {
+      id: matchId,
+      deletedAt: null,
+      tournament: { deletedAt: null },
+    },
+    select: {
+      id: true,
+      tournamentId: true,
+    },
+  });
+
+  if (!matchHeader) {
+    throw new BatchSyncError(bn.scorer.matchNotFound, 404, "MATCH_NOT_FOUND");
+  }
+
+  await authorizeScorerForMatch({
+    tournamentId: matchHeader.tournamentId,
+    matchId,
+    userId,
+    staffId,
+  });
+
+  const txResult = await db.$transaction(async (tx) => {
+    const existing = await tx.match.findFirst({
+      where: {
+        id: matchId,
+        deletedAt: null,
+        tournament: { deletedAt: null },
+      },
+      select: {
+        id: true,
+        scorerEpoch: true,
+        isBye: true,
+        deletedAt: true,
+      },
+    });
+
+    if (!existing || existing.deletedAt !== null) {
+      throw new BatchSyncError(bn.scorer.matchNotFound, 404, "MATCH_NOT_FOUND");
+    }
+
+    if (existing.isBye) {
+      throw new BatchSyncError(
+        bn.scorer.invalidMatchForScoring,
+        400,
+        "INVALID_MATCH"
+      );
+    }
+
+    const updated = await tx.match.update({
+      where: { id: existing.id },
+      data: {
+        scorerEpoch: { increment: 1 },
+      },
+      select: {
+        id: true,
+        scorerEpoch: true,
+        status: true,
+        events: {
+          orderBy: [{ sequenceNo: "asc" }, { createdAt: "asc" }],
+        },
+      },
+    });
+
+    return {
+      success: true as const,
+      matchId: updated.id,
+      previousEpoch: existing.scorerEpoch,
+      scorerEpoch: updated.scorerEpoch,
+      matchStatus: updated.status,
+      events: updated.events.map(dbEventToScoringEvent),
+    };
+  });
+
+  try {
+    revalidatePath(`/scorer/${matchId}`);
+  } catch {
+    // Safe fallback in Vitest / non-Next runtime
+  }
+
+  return txResult;
+}
+

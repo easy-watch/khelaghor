@@ -287,22 +287,71 @@ export async function addInlinePlayer({
   teamId,
   input,
   userId,
+  staffId,
 }: {
   tournamentId: string;
   teamId: string;
   input: InlinePlayerAddInput;
-  userId: string;
+  userId?: string | null;
+  staffId?: string | null;
 }) {
-  const authCheck = await checkStaffAuthority({
-    tournamentId,
-    userId,
-    requiredRole: "SCORER",
-  });
-  if (!authCheck.authorized) {
+  let authorized = false;
+
+  if (userId) {
+    const authCheck = await checkStaffAuthority({
+      tournamentId,
+      userId,
+      requiredRole: "SCORER",
+    });
+    if (authCheck.authorized) {
+      authorized = true;
+    } else if (!staffId) {
+      throw new QuickResultServiceError(
+        authCheck.error?.message || bn.auth.unauthorizedStaff,
+        authCheck.error?.status || 403,
+        authCheck.error?.code || "UNAUTHORIZED"
+      );
+    }
+  }
+
+  if (!authorized && staffId) {
+    const staff = await db.tournamentStaff.findFirst({
+      where: {
+        id: staffId,
+        tournamentId,
+        role: "SCORER",
+        userId: null,
+        isActive: true,
+      },
+      select: {
+        id: true,
+        scopedMatchId: true,
+        pinExpiresAt: true,
+      },
+    });
+    if (staff && (!staff.pinExpiresAt || staff.pinExpiresAt.getTime() > Date.now())) {
+      if (staff.scopedMatchId) {
+        const scopedMatch = await db.match.findFirst({
+          where: {
+            id: staff.scopedMatchId,
+            tournamentId,
+            deletedAt: null,
+            OR: [{ teamAId: teamId }, { teamBId: teamId }],
+          },
+          select: { id: true },
+        });
+        if (scopedMatch) authorized = true;
+      } else {
+        authorized = true;
+      }
+    }
+  }
+
+  if (!authorized) {
     throw new QuickResultServiceError(
-      authCheck.error?.message || bn.auth.unauthorizedStaff,
-      authCheck.error?.status || 403,
-      authCheck.error?.code || "UNAUTHORIZED"
+      bn.auth.unauthorizedStaff,
+      403,
+      "UNAUTHORIZED"
     );
   }
 

@@ -225,11 +225,15 @@ model TournamentStaff {
   label         String     // e.g., "Main Organizer", "Field Scorer 1"
   role          StaffRole  @default(SCORER)
   scorerPinHash String?    // Optional hashed PIN for dedicated field scorer link (v1.1)
+  pinTokenHash  String?    // Optional hashed URL token for field scorer PIN-link (v1.1)
+  scopedMatchId String?    // Optional match ID when PIN-link is scoped to a single match
+  pinExpiresAt  DateTime?  // Optional expiration time for time-bounded PIN-links
   isActive      Boolean    @default(true)
   createdAt     DateTime   @default(now())
 
   @@unique([tournamentId, userId])
   @@index([tournamentId])
+  @@index([scopedMatchId])
 }
 
 model TournamentTeam {

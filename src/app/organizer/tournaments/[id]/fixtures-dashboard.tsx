@@ -22,8 +22,11 @@ import {
   RotateCcw,
   Check,
   Printer,
+  KeyRound,
+  Radio,
 } from "lucide-react";
 import { FixtureMode } from "@/lib/fixture/fixture-schema";
+import { ScorerPinManager } from "@/components/scorer/scorer-pin-manager";
 
 export interface FixtureTeam {
   id: string;
@@ -65,6 +68,7 @@ export interface RoundGroup {
 export interface FixturesDashboardProps {
   tournamentId: string;
   tournamentName: string;
+  isOwner?: boolean;
   initialRounds: RoundGroup[];
   advancingTeams: { id: string; name: string; shortName: string }[];
   eliminatedTeams: { id: string; name: string; shortName: string }[];
@@ -74,6 +78,7 @@ export interface FixturesDashboardProps {
 export function FixturesDashboard({
   tournamentId,
   tournamentName,
+  isOwner = false,
   initialRounds,
   advancingTeams: initialAdvancing,
   eliminatedTeams: initialEliminated,
@@ -107,6 +112,10 @@ export function FixturesDashboard({
   // Walkover modal state
   const [walkoverMatch, setWalkoverMatch] = useState<FixtureMatch | null>(null);
   const [walkoverWinnerId, setWalkoverWinnerId] = useState<string>("");
+
+  // Scorer PIN-link manager modal state
+  const [showPinManager, setShowPinManager] = useState(false);
+  const [pinDefaultMatchId, setPinDefaultMatchId] = useState<string | null>(null);
 
   const refreshFixtures = async () => {
     try {
@@ -279,6 +288,22 @@ export function FixturesDashboard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {isOwner && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setPinDefaultMatchId(null);
+                setShowPinManager(true);
+              }}
+              className="text-xs border-emerald-300 text-emerald-800 hover:bg-emerald-50 gap-1.5"
+            >
+              <KeyRound className="size-3.5 text-emerald-600" />
+              <span>{bn.scorerPin.openManagerBtn}</span>
+            </Button>
+          )}
+
           {rounds.length === 0 ? (
             <Button
               onClick={() => openGenerateModal(1)}
@@ -569,6 +594,34 @@ export function FixturesDashboard({
                       {/* Action buttons (only if scheduled or live) */}
                       {(match.status === "SCHEDULED" || match.status === "LIVE") && (
                         <div className="flex flex-wrap items-center gap-1.5 ml-auto">
+                          <Link
+                            href={`/scorer/${match.id}`}
+                            className={cn(
+                              buttonVariants({ size: "sm" }),
+                              "h-7 text-[11px] px-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold gap-1"
+                            )}
+                          >
+                            <Radio className="size-3 text-emerald-400" />
+                            <span>{bn.scorer.liveScoreBtn}</span>
+                          </Link>
+
+                          {isOwner && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setPinDefaultMatchId(match.id);
+                                setShowPinManager(true);
+                              }}
+                              title={bn.scorerPin.openManagerBtn}
+                              className="h-7 text-[11px] px-2 border-amber-300 text-amber-800 hover:bg-amber-50 font-semibold gap-1"
+                            >
+                              <KeyRound className="size-3" />
+                              <span className="hidden sm:inline">PIN</span>
+                            </Button>
+                          )}
+
                           <Link
                             href={`/organizer/tournaments/${tournamentId}/print-sheet?matchId=${match.id}`}
                             title="স্কোরশিট প্রিন্ট করুন"
@@ -1112,6 +1165,27 @@ export function FixturesDashboard({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Scorer PIN-Link Manager Modal */}
+      {isOwner && showPinManager && (
+        <ScorerPinManager
+          tournamentId={tournamentId}
+          tournamentName={tournamentName}
+          matches={rounds.flatMap((r) =>
+            r.matches
+              .filter((m) => !m.isBye && m.teamA && m.teamB)
+              .map((m) => ({
+                id: m.id,
+                matchNo: m.matchNo,
+                roundName: m.roundName,
+                teamAName: m.teamA?.shortName || m.teamA?.name || "",
+                teamBName: m.teamB?.shortName || m.teamB?.name || "",
+              }))
+          )}
+          defaultMatchId={pinDefaultMatchId}
+          onClose={() => setShowPinManager(false)}
+        />
       )}
     </div>
   );

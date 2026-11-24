@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import {
+  SCORER_SESSION_COOKIE,
+  verifyScorerSessionToken,
+} from "@/lib/auth/scorer-pin-service";
+import {
   addInlinePlayer,
   QuickResultServiceError,
 } from "@/lib/match/quick-result-service";
@@ -11,7 +15,13 @@ export async function POST(
   { params }: { params: Promise<{ id: string; teamId: string }> }
 ) {
   const session = await auth();
-  if (!session?.user?.id) {
+  const scorerCookie = req.cookies.get(SCORER_SESSION_COOKIE)?.value;
+  const scorerToken = verifyScorerSessionToken(scorerCookie);
+
+  const userId = session?.user?.id ?? null;
+  const staffId = scorerToken?.staffId ?? null;
+
+  if (!userId && !staffId) {
     return NextResponse.json(
       { error: bn.auth.loginRequired, code: "UNAUTHENTICATED" },
       { status: 401 }
@@ -26,7 +36,8 @@ export async function POST(
       tournamentId,
       teamId,
       input: body,
-      userId: session.user.id,
+      userId,
+      staffId,
     });
 
     return NextResponse.json({

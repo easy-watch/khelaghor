@@ -247,6 +247,7 @@ async function TournamentDetail({
         tournamentName={tournament.name}
         tournamentFormat={tournament.format}
         playersPerTeam={playersPerTeam}
+        isOwner={authCheck.staff?.role === "OWNER"}
         teams={teams}
         initialRounds={fixturesData.rounds as unknown as RoundGroup[]}
         advancingTeams={fixturesData.advancingTeams}

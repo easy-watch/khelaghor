@@ -402,7 +402,10 @@ export class OfflineMatchStore {
     });
   }
 
-  async adoptServerEpoch(newEpoch: number): Promise<void> {
+  async adoptServerEpoch(
+    newEpoch: number,
+    serverEvents?: ScoringEvent[]
+  ): Promise<void> {
     await this.withDb(async (db) => {
       const tx = db.transaction([STORE_SESSIONS, STORE_EVENTS], "readwrite");
       const sessionStore = tx.objectStore(STORE_SESSIONS);
@@ -412,22 +415,54 @@ export class OfflineMatchStore {
         sessionStore.get(this.matchId) as IDBRequest<OfflineMatchSession | undefined>
       );
 
+      const index = eventStore.index("by_matchId");
+      const items = await requestToPromise(
+        index.getAll(this.matchId) as IDBRequest<QueuedScoringEvent[]>
+      );
+      const existingByUuid = new Map(items.map((i) => [i.clientUuid, i]));
+
+      let maxSyncedSeq = session?.lastSyncedSeq ?? 0;
+
+      if (serverEvents && serverEvents.length > 0) {
+        const now = Date.now();
+        for (const ev of serverEvents) {
+          maxSyncedSeq = Math.max(maxSyncedSeq, ev.sequenceNo);
+          const local = existingByUuid.get(ev.clientUuid);
+          if (!local) {
+            const record: QueuedScoringEvent = {
+              clientUuid: ev.clientUuid,
+              matchId: this.matchId,
+              seq: ev.sequenceNo,
+              scorerEpoch: ev.scorerEpoch ?? newEpoch,
+              synced: true,
+              syncedAt: now,
+              createdAt: now,
+              event: ev,
+            };
+            eventStore.put(record);
+          } else if (!local.synced) {
+            eventStore.put({
+              ...local,
+              synced: true,
+              syncedAt: now,
+            });
+          }
+        }
+      }
+
       if (session) {
         sessionStore.put({
           ...session,
           scorerEpoch: newEpoch,
           currentServerEpoch: newEpoch,
           isStaleEpoch: false,
+          lastSyncedSeq: maxSyncedSeq,
           updatedAt: Date.now(),
         });
       }
 
-      const index = eventStore.index("by_matchId");
-      const items = await requestToPromise(
-        index.getAll(this.matchId) as IDBRequest<QueuedScoringEvent[]>
-      );
       for (const item of items) {
-        if (!item.synced) {
+        if (!item.synced && !(serverEvents?.some((se) => se.clientUuid === item.clientUuid))) {
           eventStore.put({
             ...item,
             scorerEpoch: newEpoch,

@@ -226,11 +226,22 @@ export function useOfflineScorer(options: UseOfflineScorerOptions) {
   }, [matchId, store]);
 
   const adoptEpochAndRefresh = useCallback(
-    async (newEpoch: number) => {
-      await store.adoptServerEpoch(newEpoch);
+    async (newEpoch: number, serverEvents?: ScoringEvent[]) => {
+      await store.adoptServerEpoch(newEpoch, serverEvents);
       await refreshFromStore();
     },
     [refreshFromStore, store]
+  );
+
+  const addLineupPlayer = useCallback(
+    async (player: LineupPlayer) => {
+      const nextLineup = cachedLineup.some((p) => p.playerId === player.playerId)
+        ? cachedLineup
+        : [...cachedLineup, player];
+      setCachedLineup(nextLineup);
+      await store.cacheLineupAndRules(nextLineup, cachedRules);
+    },
+    [cachedLineup, cachedRules, store]
   );
 
   const matchState: MatchState = useMemo(() => {
@@ -258,5 +269,6 @@ export function useOfflineScorer(options: UseOfflineScorerOptions) {
     copyBackup,
     downloadBackup,
     adoptEpochAndRefresh,
+    addLineupPlayer,
   };
 }

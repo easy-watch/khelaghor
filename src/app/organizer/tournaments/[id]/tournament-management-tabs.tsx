@@ -23,6 +23,7 @@ interface TournamentManagementTabsProps {
   tournamentName: string;
   tournamentFormat: string;
   playersPerTeam: number;
+  isOwner?: boolean;
   teams: TeamItem[];
   initialRounds: RoundGroup[];
   advancingTeams: { id: string; name: string; shortName: string }[];
@@ -43,6 +44,7 @@ export function TournamentManagementTabs({
   tournamentName,
   tournamentFormat,
   playersPerTeam,
+  isOwner = false,
   teams,
   initialRounds,
   advancingTeams,
@@ -154,6 +156,7 @@ export function TournamentManagementTabs({
         <FixturesDashboard
           tournamentId={tournamentId}
           tournamentName={tournamentName}
+          isOwner={isOwner}
           initialRounds={initialRounds}
           advancingTeams={advancingTeams}
           eliminatedTeams={eliminatedTeams}
