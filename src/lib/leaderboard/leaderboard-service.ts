@@ -328,7 +328,10 @@ export async function getTopRunScorers(
       playerId: item.player.id,
       playerName: item.player.name,
       khelaghorId: item.player.khelaghorId,
-      photoUrl: item.player.photoUrl,
+      photoUrl:
+        item.player.isMinor || item.player.hidePhotoPublicly
+          ? null
+          : item.player.photoUrl,
       isMinor: item.player.isMinor,
       hidePhotoPublicly: item.player.hidePhotoPublicly,
       teamId: assignedTeam?.id ?? item.teamId,
@@ -515,7 +518,10 @@ export async function getTopWicketTakers(
       playerId: item.player.id,
       playerName: item.player.name,
       khelaghorId: item.player.khelaghorId,
-      photoUrl: item.player.photoUrl,
+      photoUrl:
+        item.player.isMinor || item.player.hidePhotoPublicly
+          ? null
+          : item.player.photoUrl,
       isMinor: item.player.isMinor,
       hidePhotoPublicly: item.player.hidePhotoPublicly,
       teamId: assignedTeam?.id ?? item.teamId,
@@ -668,7 +674,10 @@ export async function getMostSixesHitters(
       playerId: item.player.id,
       playerName: item.player.name,
       khelaghorId: item.player.khelaghorId,
-      photoUrl: item.player.photoUrl,
+      photoUrl:
+        item.player.isMinor || item.player.hidePhotoPublicly
+          ? null
+          : item.player.photoUrl,
       isMinor: item.player.isMinor,
       hidePhotoPublicly: item.player.hidePhotoPublicly,
       teamId: assignedTeam?.id ?? item.teamId,
@@ -836,7 +845,10 @@ export async function getMostManOfTheMatches(
       playerId: item.player.id,
       playerName: item.player.name,
       khelaghorId: item.player.khelaghorId,
-      photoUrl: item.player.photoUrl,
+      photoUrl:
+        item.player.isMinor || item.player.hidePhotoPublicly
+          ? null
+          : item.player.photoUrl,
       isMinor: item.player.isMinor,
       hidePhotoPublicly: item.player.hidePhotoPublicly,
       teamId: assignedTeam?.id ?? item.teamId ?? "",

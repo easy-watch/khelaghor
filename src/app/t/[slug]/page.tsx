@@ -24,13 +24,19 @@ export async function generateMetadata({
 
   const { tournament } = data;
   const ogImage = tournament.ogImageUrl || "/og-fallback.webp";
+  const versionQuery = tournament.ogVersion ? `?v=${tournament.ogVersion}` : "";
+  const tournamentOgUrl = `/t/${slug}${versionQuery}`;
 
   return {
     title: `${tournament.name} | ${bn.app.name}`,
     description: `${tournament.name} — সরাসরি লাইভ সূচি, ম্যাচের ফলাফল ও টুর্নামেন্ট সেরা লিডারবোর্ড দেখুন খেলাঘরে।`,
+    alternates: {
+      canonical: `/t/${slug}`,
+    },
     openGraph: {
       title: `${tournament.name} | ${bn.app.name}`,
       description: `${tournament.name} — সরাসরি লাইভ সূচি, ম্যাচের ফলাফল ও টুর্নামেন্ট সেরা লিডারবোর্ড`,
+      url: tournamentOgUrl,
       images: [
         {
           url: ogImage,

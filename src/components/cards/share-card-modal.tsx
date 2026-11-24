@@ -26,6 +26,7 @@ import {
   X,
   Loader2,
   Sparkles,
+  RotateCcw,
 } from "lucide-react";
 import { trackPublicEvent } from "@/lib/analytics/analytics-client";
 
@@ -86,6 +87,7 @@ export function ShareCardModal({
   const [isDownloading, setIsDownloading] = useState<boolean>(false);
   const [isSettingOg, setIsSettingOg] = useState<boolean>(false);
   const [ogSuccess, setOgSuccess] = useState<boolean>(false);
+  const [hasOgError, setHasOgError] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   // Render card onto canvas when activeType or data changes
@@ -96,6 +98,7 @@ export function ShareCardModal({
     setIsRendering(true);
     setDataUrl(null);
     setOgSuccess(false);
+    setHasOgError(false);
     setStatusMessage(null);
 
     try {
@@ -178,7 +181,12 @@ export function ShareCardModal({
       shareTarget: forceWhatsApp ? "whatsapp" : "native",
     });
 
-    const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+    let shareUrl = typeof window !== "undefined" ? window.location.href : "";
+    if (activeType === "PLAYER" && playerData) {
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
+      shareUrl = `${origin}/p/${playerData.khelaghorId}`;
+    }
+
     let shareText: string = bn.cards.watermark;
 
     if (activeType === "FIXTURE" && fixtureData) {
@@ -228,6 +236,7 @@ export function ShareCardModal({
     if (!canvas || !tournamentId) return;
 
     setIsSettingOg(true);
+    setHasOgError(false);
     setStatusMessage(bn.cards.settingOg);
 
     try {
@@ -318,6 +327,7 @@ export function ShareCardModal({
       }
     } catch (err) {
       console.error("Failed to set OG image:", err);
+      setHasOgError(true);
       setStatusMessage("সোশ্যাল প্রিভিউ আপলোড করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
     } finally {
       setIsSettingOg(false);
@@ -503,10 +513,12 @@ export function ShareCardModal({
               >
                 {isSettingOg ? (
                   <Loader2 className="size-4 animate-spin" />
+                ) : hasOgError ? (
+                  <RotateCcw className="size-4 text-amber-600" />
                 ) : (
                   <UploadCloud className="size-4" />
                 )}
-                <span>{bn.cards.setAsOg}</span>
+                <span>{hasOgError ? "পুনরায় আপলোড চেষ্টা করুন" : bn.cards.setAsOg}</span>
               </button>
             </div>
           )}

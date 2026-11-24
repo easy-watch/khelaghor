@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { StaffRole } from "@prisma/client";
 import {
   createPresignedUploadUrl,
+  deleteR2AssetByUrl,
 } from "@/lib/storage/r2";
 import {
   ALLOWED_PHOTO_MIME_TYPES,
@@ -349,6 +350,13 @@ export async function handleSavePlayerPhoto(
   // If player is a minor, always enforce hidePhotoPublicly = true
   const isMinor = authority.player.isMinor;
   const hidePhotoPublicly = isMinor ? true : authority.player.hidePhotoPublicly;
+
+  // Clean up superseded R2 player avatar if replacing with a different URL or removing
+  const oldPhotoUrl = authority.player.photoUrl;
+  const newPhotoUrl = photoUrl ?? null;
+  if (oldPhotoUrl && oldPhotoUrl !== newPhotoUrl) {
+    void deleteR2AssetByUrl(oldPhotoUrl);
+  }
 
   // 4. Update player in database with explicit deletedAt: null check
   const updatedPlayer = await db.player.update({

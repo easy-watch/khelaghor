@@ -178,3 +178,44 @@ export async function deleteObjectFromR2(
   });
   await client.send(command);
 }
+
+/**
+ * Safely extracts an R2 object key from a full CDN URL or relative path.
+ * Only returns keys within allowed namespaces: `og/` and `players/`.
+ */
+export function extractR2KeyFromUrl(url: string | null | undefined): string | null {
+  if (!url || typeof url !== "string") return null;
+  try {
+    let pathname = url;
+    if (url.startsWith("http://") || url.startsWith("https://")) {
+      const parsed = new URL(url);
+      pathname = parsed.pathname;
+    }
+    const cleanKey = pathname.replace(/^\/+/, "");
+    if (cleanKey.startsWith("og/") || cleanKey.startsWith("players/")) {
+      return cleanKey;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Safely cleans up a superseded R2 asset by URL.
+ * Non-blocking: ignores errors if key does not exist or client fails.
+ */
+export async function deleteR2AssetByUrl(
+  url: string | null | undefined,
+  client: S3Client = getR2Client()
+): Promise<boolean> {
+  const key = extractR2KeyFromUrl(url);
+  if (!key) return false;
+  try {
+    await deleteObjectFromR2(key, client);
+    return true;
+  } catch {
+    return false;
+  }
+}
+

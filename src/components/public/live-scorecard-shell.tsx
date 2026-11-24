@@ -218,6 +218,11 @@ export function LiveScorecardShell({
       ? recentBalls
       : [];
 
+  const matchShareUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/m/${match.id}${match.ogVersion ? `?v=${match.ogVersion}` : ""}`
+      : `/m/${match.id}${match.ogVersion ? `?v=${match.ogVersion}` : ""}`;
+
   return (
     <div className="max-w-3xl mx-auto space-y-6 pb-12">
       {/* 1. Back Bar & Share */}
@@ -258,6 +263,7 @@ export function LiveScorecardShell({
               match.resultText ??
               `${teamAName} বনাম ${teamBName} ম্যাচের স্কোরকার্ড`
             }
+            url={matchShareUrl}
             variant="compact"
             tournamentId={tournament.id}
             matchId={match.id}
@@ -809,6 +815,7 @@ export function LiveScorecardShell({
               match.resultText ??
               `${teamAName} বনাম ${teamBName} স্কোরকার্ড`
             }
+            url={matchShareUrl}
             variant="outline"
             tournamentId={tournament.id}
             matchId={match.id}

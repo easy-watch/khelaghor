@@ -679,9 +679,21 @@ export function FixturesDashboard({
                         </div>
                       )}
 
-                      {/* Edit Result button for completed matches */}
+                      {/* Completed match actions: print sheet, edit result, view card & share */}
                       {match.status === "COMPLETED" && (
                         <div className="flex flex-wrap items-center gap-1.5 ml-auto">
+                          <Link
+                            href={`/m/${match.id}`}
+                            title="ম্যাচ কার্ড ও শেয়ার"
+                            className={cn(
+                              buttonVariants({ variant: "outline", size: "sm" }),
+                              "h-7 text-[11px] px-2 text-emerald-700 hover:bg-emerald-50 border-emerald-300 font-semibold gap-1"
+                            )}
+                          >
+                            <Sparkles className="size-3" />
+                            <span>কার্ড ও শেয়ার</span>
+                          </Link>
+
                           <Link
                             href={`/organizer/tournaments/${tournamentId}/print-sheet?matchId=${match.id}`}
                             title="স্কোরশিট প্রিন্ট করুন"

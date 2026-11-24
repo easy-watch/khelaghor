@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { createCachedResponse } from "@/lib/http/etag";
+import { toPublicTournamentApi } from "@/lib/public/public-mappers";
 
 export async function GET(
   req: NextRequest,
@@ -71,8 +72,11 @@ export async function GET(
     );
   }
 
+  // Explicit public serialization mapper: guarantees zero leakage of joinCode, credentials, or deletedAt
+  const publicData = toPublicTournamentApi(tournament);
+
   // CDN caching helper: s-maxage=5, stale-while-revalidate=30, ETag + 304 Not Modified
-  return createCachedResponse(tournament, req, {
+  return createCachedResponse(publicData, req, {
     sMaxAge: 5,
     maxAge: 0,
     staleWhileRevalidate: 30,

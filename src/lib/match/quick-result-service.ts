@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { checkStaffAuthority } from "@/lib/auth/staff";
 import { bn } from "@/lib/i18n/bn";
 import { generateKhelaghorId, parseKhelaghorId } from "@/lib/security/khelaghor-id";
+import { deleteR2AssetByUrl } from "@/lib/storage/r2";
 import { MatchStatus, MatchResultType, Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import {
@@ -430,9 +431,19 @@ export async function addInlinePlayer({
         );
       }
 
+      if (parsed.data.isMinor && (!existing.isMinor || !existing.hidePhotoPublicly)) {
+        await tx.player.update({
+          where: { id: existing.id },
+          data: {
+            isMinor: true,
+            hidePhotoPublicly: true,
+          },
+        });
+      }
+
       resolvedPlayerId = existing.id;
     } else {
-      // Create Shadow Player
+      // Create Shadow Player (Child protection: minors always hidePhotoPublicly)
       const tempId = `TEMP-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       const shadow = await tx.player.create({
         data: {
@@ -440,6 +451,7 @@ export async function addInlinePlayer({
           area: parsed.data.area?.trim() || null,
           playingRole: parsed.data.playingRole || "ALL_ROUNDER",
           isMinor: parsed.data.isMinor,
+          hidePhotoPublicly: parsed.data.isMinor ? true : false,
           khelaghorId: tempId,
           isClaimed: false,
           isPublic: true,
@@ -1101,6 +1113,11 @@ export async function saveQuickResult({
         },
       },
     });
+
+    // Clean up superseded R2 OG card if match previously had an uploaded card
+    if (match.ogImageUrl) {
+      void deleteR2AssetByUrl(match.ogImageUrl);
+    }
 
     return {
       match: updatedMatch,

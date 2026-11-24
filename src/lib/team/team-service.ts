@@ -457,9 +457,19 @@ export async function submitCaptainSquad(
             );
           }
 
+          if (p.isMinor && (!existingPlayer.isMinor || !existingPlayer.hidePhotoPublicly)) {
+            await tx.player.update({
+              where: { id: existingPlayer.id },
+              data: {
+                isMinor: true,
+                hidePhotoPublicly: true,
+              },
+            });
+          }
+
           resolvedPlayerId = existingPlayer.id;
         } else {
-          // Create shadow player profile
+          // Create shadow player profile (Child protection: minors always hidePhotoPublicly)
           const tempId = `TEMP-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
           const shadow = await tx.player.create({
             data: {
@@ -467,6 +477,7 @@ export async function submitCaptainSquad(
               area: p.area || null,
               playingRole: p.playingRole,
               isMinor: p.isMinor,
+              hidePhotoPublicly: p.isMinor ? true : false,
               khelaghorId: tempId,
               isClaimed: false,
               isPublic: true,

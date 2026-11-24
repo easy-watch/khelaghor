@@ -33,13 +33,19 @@ export async function generateMetadata({
     : `${match.roundName} — ${teamAName} বনাম ${teamBName} লাইভ স্কোরকার্ড খেলাঘরে।`;
 
   const ogImage = match.ogImageUrl || "/og-fallback.webp";
+  const versionQuery = match.ogVersion ? `?v=${match.ogVersion}` : "";
+  const matchOgUrl = `/m/${id}${versionQuery}`;
 
   return {
     title,
     description: desc,
+    alternates: {
+      canonical: `/m/${id}`,
+    },
     openGraph: {
       title,
       description: desc,
+      url: matchOgUrl,
       images: [
         {
           url: ogImage,

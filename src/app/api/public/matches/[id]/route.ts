@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { createCachedResponse } from "@/lib/http/etag";
+import { toPublicMatchApi } from "@/lib/public/public-mappers";
 
 export async function GET(
   req: NextRequest,
@@ -48,7 +49,14 @@ export async function GET(
         select: { id: true, name: true, shortName: true },
       },
       momPlayer: {
-        select: { id: true, name: true, khelaghorId: true },
+        select: {
+          id: true,
+          name: true,
+          khelaghorId: true,
+          photoUrl: true,
+          isMinor: true,
+          hidePhotoPublicly: true,
+        },
       },
     },
   });
@@ -68,8 +76,11 @@ export async function GET(
     );
   }
 
+  // Explicit public serialization mapper: guarantees zero leakage of deletedAt or minor photos
+  const publicData = toPublicMatchApi(match);
+
   // CDN caching helper: s-maxage=5, stale-while-revalidate=30, ETag + 304 Not Modified
-  return createCachedResponse(match, req, {
+  return createCachedResponse(publicData, req, {
     sMaxAge: 5,
     maxAge: 0,
     staleWhileRevalidate: 30,

@@ -4,9 +4,17 @@ import {
   createPresignedUploadUrl,
   getMatchCardKey,
   getTournamentBannerKey,
+  deleteR2AssetByUrl,
 } from "@/lib/storage/r2";
 import { bn } from "@/lib/i18n/bn";
 import { revalidatePath } from "next/cache";
+
+export const ALLOWED_OG_MIME_TYPES = [
+  "image/webp",
+  "image/png",
+  "image/jpeg",
+] as const;
+export type AllowedOgMimeType = (typeof ALLOWED_OG_MIME_TYPES)[number];
 
 export interface MatchOgPresignParams {
   tournamentId: string;
@@ -91,7 +99,17 @@ export async function handleMatchOgPresign(
     expiresInSeconds = 300,
   } = params;
 
-  // 1. Gated strictly to authenticated users
+  // 1. Strict MIME type validation (H1 security guardrail)
+  if (!ALLOWED_OG_MIME_TYPES.includes(contentType as AllowedOgMimeType)) {
+    return {
+      success: false,
+      status: 400,
+      error: "অননুমোদিত ফাইলের ধরন (শুধুমাত্র WebP, PNG বা JPEG গ্রহণযোগ্য)",
+      code: "INVALID_CONTENT_TYPE",
+    };
+  }
+
+  // 2. Gated strictly to authenticated users
   if (!userId) {
     return {
       success: false,
@@ -101,7 +119,7 @@ export async function handleMatchOgPresign(
     };
   }
 
-  // 2. Gated exclusively to active TournamentStaff (OWNER / SCORER)
+  // 3. Gated exclusively to active TournamentStaff (OWNER / SCORER)
   const staffCheck = await checkStaffAuthority({
     tournamentId,
     userId,
@@ -117,7 +135,7 @@ export async function handleMatchOgPresign(
     };
   }
 
-  // 3. Match verification within tournament
+  // 4. Match verification within tournament
   const match = await db.match.findFirst({
     where: {
       id: matchId,
@@ -139,10 +157,10 @@ export async function handleMatchOgPresign(
     };
   }
 
-  // 4. Generate versioned key: og/t/{tid}/m/{mid}-v{v}.webp
+  // 5. Generate versioned key: og/t/{tid}/m/{mid}-v{v}.webp
   const key = getMatchCardKey(tournamentId, matchId, match.ogVersion);
 
-  // 5. Generate Cloudflare R2 presigned PUT upload URL
+  // 6. Generate Cloudflare R2 presigned PUT upload URL
   const presigned = await createPresignedUploadUrl({
     key,
     contentType,
@@ -162,6 +180,7 @@ export async function handleMatchOgPresign(
 /**
  * Saves the uploaded R2 card CDN URL to Match.ogImageUrl in the database.
  * Strictly gated to TournamentStaff (OWNER / SCORER).
+ * Cleans up superseded R2 OG images to prevent orphaned storage bloat.
  * Revalidates public match scorecard and tournament hub paths.
  */
 export async function handleSaveMatchOgImage(
@@ -178,7 +197,11 @@ export async function handleSaveMatchOgImage(
     };
   }
 
-  if (!ogImageUrl || typeof ogImageUrl !== "string") {
+  if (
+    !ogImageUrl ||
+    typeof ogImageUrl !== "string" ||
+    (!ogImageUrl.startsWith("http://") && !ogImageUrl.startsWith("https://"))
+  ) {
     return {
       success: false,
       status: 400,
@@ -208,7 +231,10 @@ export async function handleSaveMatchOgImage(
       tournamentId,
       deletedAt: null,
     },
-    include: {
+    select: {
+      id: true,
+      ogImageUrl: true,
+      ogVersion: true,
       tournament: {
         select: { slug: true },
       },
@@ -222,6 +248,12 @@ export async function handleSaveMatchOgImage(
       error: bn.common.empty,
       code: "MATCH_NOT_FOUND",
     };
+  }
+
+  // Clean up superseded R2 card if replacing with a different image
+  const oldOgImageUrl = match.ogImageUrl;
+  if (oldOgImageUrl && oldOgImageUrl !== ogImageUrl) {
+    void deleteR2AssetByUrl(oldOgImageUrl);
   }
 
   const updatedMatch = await db.match.update({
@@ -262,6 +294,16 @@ export async function handleTournamentOgPresign(
     contentType = "image/webp",
     expiresInSeconds = 300,
   } = params;
+
+  // 1. Strict MIME type validation (H1 security guardrail)
+  if (!ALLOWED_OG_MIME_TYPES.includes(contentType as AllowedOgMimeType)) {
+    return {
+      success: false,
+      status: 400,
+      error: "অননুমোদিত ফাইলের ধরন (শুধুমাত্র WebP, PNG বা JPEG গ্রহণযোগ্য)",
+      code: "INVALID_CONTENT_TYPE",
+    };
+  }
 
   if (!userId) {
     return {
@@ -326,6 +368,7 @@ export async function handleTournamentOgPresign(
 
 /**
  * Saves uploaded tournament champion/banner card CDN URL to Tournament.ogImageUrl.
+ * Cleans up superseded R2 tournament OG images.
  */
 export async function handleSaveTournamentOgImage(
   params: SaveTournamentOgImageParams
@@ -341,7 +384,11 @@ export async function handleSaveTournamentOgImage(
     };
   }
 
-  if (!ogImageUrl || typeof ogImageUrl !== "string") {
+  if (
+    !ogImageUrl ||
+    typeof ogImageUrl !== "string" ||
+    (!ogImageUrl.startsWith("http://") && !ogImageUrl.startsWith("https://"))
+  ) {
     return {
       success: false,
       status: 400,
@@ -374,6 +421,7 @@ export async function handleSaveTournamentOgImage(
       id: true,
       slug: true,
       ogVersion: true,
+      ogImageUrl: true,
     },
   });
 
@@ -384,6 +432,12 @@ export async function handleSaveTournamentOgImage(
       error: bn.common.empty,
       code: "TOURNAMENT_NOT_FOUND",
     };
+  }
+
+  // Clean up superseded tournament R2 card if replacing with a different image
+  const oldOgImageUrl = tournament.ogImageUrl;
+  if (oldOgImageUrl && oldOgImageUrl !== ogImageUrl) {
+    void deleteR2AssetByUrl(oldOgImageUrl);
   }
 
   const updatedTournament = await db.tournament.update({
