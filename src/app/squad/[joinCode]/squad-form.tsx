@@ -16,7 +16,10 @@ import {
   CheckCircle2,
   AlertCircle,
   HelpCircle,
+  CreditCard,
 } from "lucide-react";
+import { PlayerOfficialCardData } from "@/lib/cards/canvas-card";
+import { ShareCardModal } from "@/components/cards/share-card-modal";
 
 interface InitialPlayer {
   id?: string;
@@ -29,6 +32,10 @@ interface InitialPlayer {
     area?: string | null;
     playingRole: "BATTER" | "BOWLER" | "ALL_ROUNDER" | "WICKET_KEEPER";
     isMinor: boolean;
+    photoUrl?: string | null;
+    hidePhotoPublicly?: boolean;
+    battingStyle?: string | null;
+    bowlingStyle?: string | null;
   };
 }
 
@@ -61,6 +68,10 @@ interface PlayerRowState {
   isCaptain: boolean;
   isMinor: boolean;
   area: string;
+  photoUrl?: string | null;
+  hidePhotoPublicly?: boolean;
+  battingStyle?: string | null;
+  bowlingStyle?: string | null;
 }
 
 export function SquadForm({
@@ -86,6 +97,10 @@ export function SquadForm({
         isCaptain: item.isCaptain,
         isMinor: item.player.isMinor,
         area: item.player.area || "",
+        photoUrl: item.player.photoUrl,
+        hidePhotoPublicly: item.player.hidePhotoPublicly,
+        battingStyle: item.player.battingStyle,
+        bowlingStyle: item.player.bowlingStyle,
       }));
     }
     // Default 5 initial empty rows (up to maxPlayers)
@@ -100,6 +115,9 @@ export function SquadForm({
       area: "",
     }));
   });
+
+  const [selectedPlayerCard, setSelectedPlayerCard] =
+    useState<PlayerOfficialCardData | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -328,6 +346,34 @@ export function SquadForm({
                       {bn.squad.isCaptain}
                     </button>
 
+                    {/* Card Preview Button (for named players) */}
+                    {row.name.trim().length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedPlayerCard({
+                            playerName: row.name.trim(),
+                            khelaghorId: row.khelaghorId || "KG-TEMP",
+                            playingRole: row.playingRole,
+                            battingStyle: row.battingStyle,
+                            bowlingStyle: row.bowlingStyle,
+                            jerseyNo: row.jerseyNo ? parseInt(row.jerseyNo, 10) : null,
+                            teamName: team.name,
+                            tournamentName: tournament.name,
+                            photoUrl: row.photoUrl,
+                            isMinor: row.isMinor,
+                            hidePhotoPublicly: row.hidePhotoPublicly,
+                            location: row.area,
+                          });
+                        }}
+                        title={bn.playerCard.viewSquadCardBtn}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 transition-colors cursor-pointer"
+                      >
+                        <CreditCard className="size-3" />
+                        <span className="hidden sm:inline">{bn.playerCard.viewSquadCardBtn}</span>
+                      </button>
+                    )}
+
                     {/* Delete Row Button */}
                     {!isLocked && rows.length > 1 && (
                       <button
@@ -466,6 +512,18 @@ export function SquadForm({
           এই লিঙ্কের মাধ্যমে দলের অধিনায়ক কোনো পাসওয়ার্ড বা লগইন ছাড়াই সরাসরি স্কোয়াড তালিকা হালনাগাদ করতে পারেন। দলের প্রথম ম্যাচ শুরু হওয়ার সাথে সাথে তালিকাটি স্বয়ংক্রিয়ভাবে লক হয়ে যাবে।
         </p>
       </div>
+
+      {/* Official Player Card Share Modal */}
+      {selectedPlayerCard && (
+        <ShareCardModal
+          isOpen={Boolean(selectedPlayerCard)}
+          onClose={() => setSelectedPlayerCard(null)}
+          tournamentSlug={tournament.slug}
+          tournamentId={tournament.id}
+          defaultType="PLAYER"
+          playerData={selectedPlayerCard}
+        />
+      )}
     </div>
   );
 }

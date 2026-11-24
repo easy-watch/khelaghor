@@ -87,6 +87,33 @@ export interface PointsTableCardData {
   standings: PointsTableCardStanding[];
 }
 
+export interface PlayerOfficialCardData {
+  playerName: string;
+  khelaghorId: string;
+  photoUrl?: string | null;
+  isMinor?: boolean;
+  hidePhotoPublicly?: boolean;
+  playingRole: string;
+  battingStyle?: string | null;
+  bowlingStyle?: string | null;
+  jerseyNo?: number | string | null;
+  teamName?: string | null;
+  tournamentName?: string | null;
+  area?: string | null;
+  location?: string | null;
+  district?: string | null;
+  stats?: {
+    matches?: number;
+    runs?: number;
+    wickets?: number;
+    highScore?: number | string;
+    momCount?: number;
+  } | null;
+  badgeText?: string | null;
+}
+
+export type OfficialPlayerCardData = PlayerOfficialCardData;
+
 export const TEST_CONJUNCTS = [
   { text: "ক্রিকেট", label: "ক্র (ক্ + র-ফলা)" },
   { text: "টুর্নামেন্ট", label: "র্ন্ট (রেফ + ন + ট)" },
@@ -1189,6 +1216,371 @@ export async function renderPointsTableCardToCanvas(
   );
   ctx.restore();
 
+  drawCardWatermark(ctx);
+}
+
+// ============================================================================
+// 5. "অফিসিয়াল প্লেয়ার কার্ড" (OFFICIAL BANGLA PLAYER CARD - TASK 5.3)
+// ============================================================================
+
+export function formatPlayingRoleBn(role?: string | null): string {
+  if (!role) return "অলরাউন্ডার";
+  const map: Record<string, string> = {
+    ALL_ROUNDER: "অলরাউন্ডার",
+    BATTER: "ব্যাটার",
+    BOWLER: "বোলার",
+    WICKET_KEEPER: "উইকেট-কিপার",
+    CAPTAIN: "অধিনায়ক",
+  };
+  return map[role] || role;
+}
+
+export function formatBattingStyleBn(style?: string | null): string | null {
+  if (!style) return null;
+  const map: Record<string, string> = {
+    RIGHT_HAND: "ডানহাতি ব্যাটিং",
+    LEFT_HAND: "বাঁহাতি ব্যাটিং",
+  };
+  return map[style] || style;
+}
+
+export function formatBowlingStyleBn(style?: string | null): string | null {
+  if (!style) return null;
+  const map: Record<string, string> = {
+    FAST: "পেস বোলিং",
+    MEDIUM: "মিডিয়াম পেস",
+    SPIN: "স্পিন বোলিং",
+    UNDERARM: "আন্ডারআর্ম বোলিং",
+    RIGHT_ARM_FAST: "ডানহাতি পেসার",
+    LEFT_ARM_SPIN: "বাঁহাতি স্পিনার",
+  };
+  return map[style] || style;
+}
+
+/**
+ * Client-side renderer for the "অফিসিয়াল প্লেয়ার কার্ড" (Official Bangla Player Card) onto an HTML5 Canvas.
+ * Crisp, social-ready 1200x630 format using Hind Siliguri and toBengaliDigits.
+ * Child Protection Guard: Strictly suppresses/masks photo if isMinor === true or hidePhotoPublicly === true,
+ * rendering a stylized emerald & gold vector shield + initials fallback instead.
+ */
+export async function renderPlayerCardToCanvas(
+  canvas: HTMLCanvasElement,
+  data: PlayerOfficialCardData
+): Promise<void> {
+  await waitForBanglaFonts();
+
+  canvas.width = CARD_WIDTH;
+  canvas.height = CARD_HEIGHT;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    throw new Error("Unable to obtain 2D canvas context");
+  }
+
+  // 1. Royal Gold & Deep Cricket Emerald Background
+  const bgGrad = ctx.createLinearGradient(0, 0, CARD_WIDTH, CARD_HEIGHT);
+  bgGrad.addColorStop(0, "#022c22");
+  bgGrad.addColorStop(0.35, "#064e3b");
+  bgGrad.addColorStop(0.75, "#047857");
+  bgGrad.addColorStop(1, "#022c22");
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+
+  // 2. Radial Golden Aura behind Avatar
+  const avatarGlow = ctx.createRadialGradient(220, 265, 30, 220, 265, 320);
+  avatarGlow.addColorStop(0, "rgba(245, 158, 11, 0.28)");
+  avatarGlow.addColorStop(1, "rgba(2, 44, 34, 0)");
+  ctx.fillStyle = avatarGlow;
+  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+
+  // 3. Subtle Emerald Glow in Right Content Area
+  const infoGlow = ctx.createRadialGradient(900, 160, 40, 900, 160, 420);
+  infoGlow.addColorStop(0, "rgba(16, 185, 129, 0.18)");
+  infoGlow.addColorStop(1, "rgba(2, 44, 34, 0)");
+  ctx.fillStyle = infoGlow;
+  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+
+  // 4. Double Gold Border
+  ctx.save();
+  ctx.strokeStyle = "rgba(245, 158, 11, 0.65)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  safeRoundRect(ctx, 22, 22, CARD_WIDTH - 44, CARD_HEIGHT - 44, 22);
+  ctx.stroke();
+
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  safeRoundRect(ctx, 32, 32, CARD_WIDTH - 64, CARD_HEIGHT - 64, 18);
+  ctx.stroke();
+  ctx.restore();
+
+  // 5. Header
+  const headerTournament = data.tournamentName || "খেলাঘর ডিজিটাল টুর্নামেন্ট";
+  const headerBadge = data.badgeText || "অফিসিয়াল প্লেয়ার কার্ড";
+  drawCardHeader(ctx, headerTournament, headerBadge);
+
+  // 6. Left Column: Avatar, Khelaghor ID & Jersey / Location
+  const avatarCenterX = 220;
+  const avatarCenterY = 265;
+  const avatarRadius = 85;
+
+  await drawPlayerAvatarBadge({
+    ctx,
+    player: {
+      name: data.playerName,
+      khelaghorId: data.khelaghorId,
+      photoUrl: data.photoUrl,
+      isMinor: data.isMinor,
+      hidePhotoPublicly: data.hidePhotoPublicly,
+    },
+    fallbackName: data.playerName,
+    x: avatarCenterX,
+    y: avatarCenterY,
+    radius: avatarRadius,
+  });
+
+  // Khelaghor ID Badge (Permanent Typable ID, e.g. "KG-1042K")
+  const idBoxW = 260;
+  const idBoxH = 44;
+  const idBoxX = avatarCenterX - idBoxW / 2;
+  const idBoxY = 380;
+
+  ctx.fillStyle = "rgba(2, 44, 34, 0.95)";
+  ctx.strokeStyle = "#f59e0b";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  safeRoundRect(ctx, idBoxX, idBoxY, idBoxW, idBoxH, 22);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#fef08a";
+  ctx.font = getCanvasFont(800, 20);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(`🆔 ${data.khelaghorId}`, avatarCenterX, idBoxY + idBoxH / 2);
+
+  // Jersey Number or Verified Player Tag
+  const jerseyY = 436;
+  const jerseyW = 240;
+  const jerseyX = avatarCenterX - jerseyW / 2;
+  const jerseyH = 34;
+
+  ctx.fillStyle = "rgba(16, 185, 129, 0.2)";
+  ctx.strokeStyle = "#10b981";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  safeRoundRect(ctx, jerseyX, jerseyY, jerseyW, jerseyH, 17);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#a7f3d0";
+  ctx.font = getCanvasFont(700, 16);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  if (data.jerseyNo !== null && data.jerseyNo !== undefined && String(data.jerseyNo).trim() !== "") {
+    ctx.fillText(`জার্সি #${toBengaliDigits(data.jerseyNo)}`, avatarCenterX, jerseyY + jerseyH / 2);
+  } else {
+    ctx.fillText("ভেরিফাইড প্লেয়ার পাসপোর্ট", avatarCenterX, jerseyY + jerseyH / 2);
+  }
+
+  // Location / Area (if available)
+  const locationText = data.area || data.district;
+  if (locationText) {
+    const locY = 482;
+    const locW = 260;
+    const locX = avatarCenterX - locW / 2;
+    const locH = 30;
+
+    ctx.fillStyle = "rgba(6, 78, 59, 0.6)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    safeRoundRect(ctx, locX, locY, locW, locH, 15);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#93c5fd";
+    ctx.font = getCanvasFont(600, 14);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`📍 ${locationText}`, avatarCenterX, locY + locH / 2);
+  }
+
+  // 7. Right Column: Player Name, Team, Role, Styles, and Stats Grid
+  const contentLeftX = 390;
+  const maxContentW = 750;
+
+  // Player Name (Bold, 42px)
+  ctx.fillStyle = "#ffffff";
+  ctx.font = getCanvasFont(800, 42);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+
+  let displayName = data.playerName.trim();
+  if (ctx.measureText(displayName).width > maxContentW) {
+    while (ctx.measureText(displayName + "…").width > maxContentW && displayName.length > 0) {
+      displayName = displayName.slice(0, -1);
+    }
+    displayName += "…";
+  }
+  ctx.fillText(displayName, contentLeftX, 145);
+
+  // Team & Tournament Sub-Headline
+  ctx.fillStyle = "#6ee7b7";
+  ctx.font = getCanvasFont(600, 22);
+  const teamSub = data.teamName
+    ? `🏏 ${data.teamName}${data.tournamentName ? ` • ${data.tournamentName}` : ""}`
+    : `🏏 স্বতন্ত্র খেলোয়াড় • ${headerTournament}`;
+
+  let displayTeam = teamSub;
+  if (ctx.measureText(displayTeam).width > maxContentW) {
+    while (ctx.measureText(displayTeam + "…").width > maxContentW && displayTeam.length > 0) {
+      displayTeam = displayTeam.slice(0, -1);
+    }
+    displayTeam += "…";
+  }
+  ctx.fillText(displayTeam, contentLeftX, 190);
+
+  // Playing Role & Style Box
+  const roleBoxY = 220;
+  const roleBoxH = 105;
+  ctx.fillStyle = "rgba(2, 44, 34, 0.85)";
+  ctx.strokeStyle = "rgba(16, 185, 129, 0.45)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  safeRoundRect(ctx, contentLeftX, roleBoxY, maxContentW, roleBoxH, 16);
+  ctx.fill();
+  ctx.stroke();
+
+  // Role Pill
+  const roleBn = formatPlayingRoleBn(data.playingRole);
+  ctx.font = getCanvasFont(700, 18);
+  const rolePillW = ctx.measureText(`⭐ ${roleBn}`).width + 32;
+
+  ctx.fillStyle = "rgba(245, 158, 11, 0.22)";
+  ctx.strokeStyle = "#f59e0b";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  safeRoundRect(ctx, contentLeftX + 20, roleBoxY + 16, rolePillW, 36, 18);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#fbbf24";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(`⭐ ${roleBn}`, contentLeftX + 20 + rolePillW / 2, roleBoxY + 34);
+
+  // Batting & Bowling Style
+  const battingBn = formatBattingStyleBn(data.battingStyle);
+  const bowlingBn = formatBowlingStyleBn(data.bowlingStyle);
+  const stylesText =
+    battingBn && bowlingBn
+      ? `🏏 ${battingBn}    •    ⚡ ${bowlingBn}`
+      : battingBn
+      ? `🏏 ${battingBn}`
+      : bowlingBn
+      ? `⚡ ${bowlingBn}`
+      : "🏏 তৃণমূল ক্রিকেটের গর্বিত খেলোয়াড়";
+
+  ctx.fillStyle = "#d1fae5";
+  ctx.font = getCanvasFont(600, 17);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(stylesText, contentLeftX + 20, roleBoxY + 76);
+
+  // 8. Stats / Career Showcase Section
+  const statsBoxY = 340;
+  const statsBoxH = 175;
+
+  ctx.fillStyle = "rgba(6, 78, 59, 0.65)";
+  ctx.strokeStyle = "rgba(245, 158, 11, 0.35)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  safeRoundRect(ctx, contentLeftX, statsBoxY, maxContentW, statsBoxH, 16);
+  ctx.fill();
+  ctx.stroke();
+
+  // Stats Box Title
+  ctx.fillStyle = "#fef08a";
+  ctx.font = getCanvasFont(700, 18);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText("📊 ক্যারিয়ার ও টুর্নামেন্ট রেকর্ড (Player Stats)", contentLeftX + 25, statsBoxY + 30);
+
+  if (data.stats) {
+    // 5 Columns: Matches, Runs, Wickets, High Score, MoM
+    const statCols = [
+      { label: "ম্যাচ", value: toBengaliDigits(data.stats.matches ?? 0) },
+      { label: "মোট রান", value: toBengaliDigits(data.stats.runs ?? 0) },
+      { label: "উইকেট", value: toBengaliDigits(data.stats.wickets ?? 0) },
+      {
+        label: "সেরা স্কোর",
+        value:
+          data.stats.highScore !== undefined && data.stats.highScore !== null
+            ? toBengaliDigits(data.stats.highScore)
+            : "-",
+      },
+      {
+        label: "ম্যাচ সেরা",
+        value: toBengaliDigits(data.stats.momCount ?? 0),
+        highlight: true,
+      },
+    ];
+
+    const colWidth = maxContentW / statCols.length;
+    statCols.forEach((col, i) => {
+      const colCenterX = contentLeftX + colWidth * i + colWidth / 2;
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      // Big numeral
+      ctx.fillStyle = col.highlight ? "#fbbf24" : "#ffffff";
+      ctx.font = getCanvasFont(800, 28);
+      ctx.fillText(col.value, colCenterX, statsBoxY + 84);
+
+      // Label
+      ctx.fillStyle = col.highlight ? "#fde68a" : "#94a3b8";
+      ctx.font = getCanvasFont(600, 14);
+      ctx.fillText(col.label, colCenterX, statsBoxY + 124);
+    });
+  } else {
+    // Fresh Registration / Onboarding Welcome State
+    const onboardingCols = [
+      { label: "নিবন্ধন", value: "নিশ্চিত" },
+      { label: "স্কোয়াড", value: "অন্তর্ভুক্ত" },
+      { label: "প্লেয়ার রোল", value: roleBn },
+      { label: "পাসপোর্ট", value: "সক্রিয়", highlight: true },
+    ];
+
+    const colWidth = maxContentW / onboardingCols.length;
+    onboardingCols.forEach((col, i) => {
+      const colCenterX = contentLeftX + colWidth * i + colWidth / 2;
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      ctx.fillStyle = col.highlight ? "#fbbf24" : "#34d399";
+      ctx.font = getCanvasFont(800, 22);
+      ctx.fillText(col.value, colCenterX, statsBoxY + 82);
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = getCanvasFont(600, 14);
+      ctx.fillText(col.label, colCenterX, statsBoxY + 116);
+    });
+
+    ctx.fillStyle = "#a7f3d0";
+    ctx.font = getCanvasFont(500, 14);
+    ctx.textAlign = "center";
+    ctx.fillText(
+      "✨ ম্যাচ খেলার সাথে সাথে মোট রান, উইকেট ও ম্যাচ সেরা রেকর্ড কার্ডে স্বয়ংক্রিয়ভাবে যুক্ত হবে।",
+      contentLeftX + maxContentW / 2,
+      statsBoxY + 148
+    );
+  }
+
+  // 9. Bottom Watermark Strip
   drawCardWatermark(ctx);
 }
 

@@ -5,6 +5,7 @@ export const CardTypeEnum = z.enum([
   "RESULT",
   "CHAMPION",
   "POINTS_TABLE",
+  "PLAYER",
 ]);
 
 export const ShareTargetEnum = z.enum([

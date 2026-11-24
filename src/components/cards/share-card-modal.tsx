@@ -6,10 +6,12 @@ import {
   ResultCardData,
   ChampionCardData,
   PointsTableCardData,
+  PlayerOfficialCardData,
   renderFixtureCardToCanvas,
   renderResultCardToCanvas,
   renderChampionCardToCanvas,
   renderPointsTableCardToCanvas,
+  renderPlayerCardToCanvas,
   exportCanvasToWebp,
   exportCanvasToDataUrl,
   downloadWebpBlob,
@@ -27,7 +29,7 @@ import {
 } from "lucide-react";
 import { trackPublicEvent } from "@/lib/analytics/analytics-client";
 
-export type CardType = "FIXTURE" | "RESULT" | "CHAMPION" | "POINTS_TABLE";
+export type CardType = "FIXTURE" | "RESULT" | "CHAMPION" | "POINTS_TABLE" | "PLAYER";
 
 export interface ShareCardModalProps {
   isOpen: boolean;
@@ -41,6 +43,7 @@ export interface ShareCardModalProps {
   resultData?: ResultCardData;
   championData?: ChampionCardData;
   pointsTableData?: PointsTableCardData;
+  playerData?: PlayerOfficialCardData;
 }
 
 export function ShareCardModal({
@@ -55,6 +58,7 @@ export function ShareCardModal({
   resultData,
   championData,
   pointsTableData,
+  playerData,
 }: ShareCardModalProps) {
   // Determine available types
   const availableTypes = useMemo<CardType[]>(() => {
@@ -63,8 +67,9 @@ export function ShareCardModal({
     if (resultData) list.push("RESULT");
     if (championData) list.push("CHAMPION");
     if (pointsTableData) list.push("POINTS_TABLE");
+    if (playerData) list.push("PLAYER");
     return list;
-  }, [fixtureData, resultData, championData, pointsTableData]);
+  }, [fixtureData, resultData, championData, pointsTableData, playerData]);
 
   const [selectedType, setSelectedType] = useState<CardType | null>(null);
 
@@ -102,6 +107,10 @@ export function ShareCardModal({
         await renderChampionCardToCanvas(canvas, championData);
       } else if (activeType === "POINTS_TABLE" && pointsTableData) {
         await renderPointsTableCardToCanvas(canvas, pointsTableData);
+      } else if (activeType === "PLAYER" && playerData) {
+        await renderPlayerCardToCanvas(canvas, playerData);
+      } else if (playerData) {
+        await renderPlayerCardToCanvas(canvas, playerData);
       } else if (resultData) {
         await renderResultCardToCanvas(canvas, resultData);
       } else if (fixtureData) {
@@ -115,7 +124,7 @@ export function ShareCardModal({
     } finally {
       setIsRendering(false);
     }
-  }, [activeType, fixtureData, resultData, championData, pointsTableData]);
+  }, [activeType, fixtureData, resultData, championData, pointsTableData, playerData]);
 
   useEffect(() => {
     if (isOpen) {
@@ -141,7 +150,10 @@ export function ShareCardModal({
     setIsDownloading(true);
     try {
       const blob = await exportCanvasToWebp(canvas, 0.85);
-      const filename = `khelaghor-${matchId || tournamentSlug || "card"}-${activeType.toLowerCase()}`;
+      const filename =
+        activeType === "PLAYER" && playerData
+          ? `khelaghor-player-${playerData.khelaghorId || "card"}`
+          : `khelaghor-${matchId || tournamentSlug || "card"}-${activeType.toLowerCase()}`;
       downloadWebpBlob(blob, filename);
       setStatusMessage(bn.cards.downloadSuccess);
       setTimeout(() => setStatusMessage(null), 3000);
@@ -175,6 +187,13 @@ export function ShareCardModal({
       shareText = `🏆 ${resultData.tournamentName}\n${resultData.teamAName} (${resultData.teamAScore}) বনাম ${resultData.teamBName} (${resultData.teamBScore})\nফলাফল: ${resultData.resultText}\nস্কোরকার্ড:`;
     } else if (activeType === "CHAMPION" && championData) {
       shareText = `🎉 ${championData.tournamentName} চ্যাম্পিয়ন: ${championData.championTeamName}!\nটুর্নামেন্ট ফাইনাল স্কোর ও সেরা খেলোয়াড়দের তালিকা:`;
+    } else if (activeType === "PLAYER" && playerData) {
+      shareText = bn.playerCard.shareTemplate(
+        playerData.playerName,
+        playerData.khelaghorId,
+        playerData.playingRole,
+        playerData.teamName || undefined
+      );
     }
 
     try {
@@ -326,6 +345,7 @@ export function ShareCardModal({
               {activeType === "RESULT" && bn.cards.resultCardTitle}
               {activeType === "CHAMPION" && bn.cards.championCardTitle}
               {activeType === "POINTS_TABLE" && (bn.pointsTable.title || "পয়েন্টস টেবিল")}
+              {activeType === "PLAYER" && (bn.playerCard.title || "অফিসিয়াল প্লেয়ার কার্ড")}
             </h3>
           </div>
           <button
@@ -386,6 +406,18 @@ export function ShareCardModal({
                 }`}
               >
                 {bn.pointsTable.pointsCardBtn || "পয়েন্টস টেবিল কার্ড"}
+              </button>
+            )}
+            {playerData && (
+              <button
+                onClick={() => setSelectedType("PLAYER")}
+                className={`px-3 py-2 text-xs font-bold rounded-t-lg transition-colors border-b-2 whitespace-nowrap ${
+                  activeType === "PLAYER"
+                    ? "border-emerald-600 text-emerald-700 dark:text-emerald-400 bg-card"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {bn.playerCard.tabTitle}
               </button>
             )}
           </div>

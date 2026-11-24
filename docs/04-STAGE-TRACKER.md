@@ -89,7 +89,7 @@
   - *Done Criteria:* Returning player joins in 1 tap with zero re-entry; opening `/join/[joinCode]` inside Facebook/WhatsApp WebView guides player into Chrome or completes fallback join.
 - [x] **5.2 Client-Side Photo Crop & R2 Upload:** Browser 1:1 square cropper + WebP compression (`80–120 KB`) uploading directly to Cloudflare R2 via authenticated presigned URL, with shield fallback avatar when skipped or U18-hidden.
   - *Done Criteria:* 5 MB phone photo compresses to <=120 KB WebP in browser and uploads cleanly on 3G.
-- [ ] **5.3 Instant Official Bangla Player Card:** *(Optional Claude Polish)* Auto-generated BPL-style Player Card right after registration with 1-tap Download & Share.
+- [x] **5.3 Instant Official Bangla Player Card:** *(Optional Claude Polish)* Auto-generated BPL-style Player Card right after registration with 1-tap Download & Share.
   - *Done Criteria:* Player downloads crisp Bangla Player Card within 2 seconds of submitting join form.
 - [ ] **5.4 Public Player Passport (`/p/[khelaghorId]`) & Shadow Claiming:** `noindex`, rate-limited public career profile (computing `matchesPlayed` from `MatchLineup`, enforcing `isPublic`/U18 flags) + Google-backed "Claim My Profile" flow merging Captain/Organizer-entered Shadow Profiles into permanent player accounts.
   - *Done Criteria:* Claiming a Shadow Profile merges past history without duplicate rows; no public player-list endpoint exists.

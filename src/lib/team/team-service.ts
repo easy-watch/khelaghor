@@ -279,6 +279,8 @@ export async function getTeamByJoinCode(joinCode: string) {
               isMinor: true,
               photoUrl: true,
               hidePhotoPublicly: true,
+              battingStyle: true,
+              bowlingStyle: true,
               deletedAt: true,
             },
           },
@@ -921,6 +923,8 @@ export interface TeamJoinDetails {
       playingRole: string;
       isMinor: boolean;
       hidePhotoPublicly: boolean;
+      battingStyle?: string | null;
+      bowlingStyle?: string | null;
     };
   }>;
   isLocked: boolean;
@@ -961,6 +965,8 @@ export async function getTeamJoinDetails(
               playingRole: true,
               isMinor: true,
               hidePhotoPublicly: true,
+              battingStyle: true,
+              bowlingStyle: true,
               deletedAt: true,
             },
           },
@@ -1168,10 +1174,23 @@ export async function joinTeamAsPlayer({
           id: existingUserPlayer.id,
           name: existingUserPlayer.name,
           khelaghorId: existingUserPlayer.khelaghorId,
+          playingRole: existingUserPlayer.playingRole,
+          battingStyle: existingUserPlayer.battingStyle,
+          bowlingStyle: existingUserPlayer.bowlingStyle,
+          isMinor: existingUserPlayer.isMinor,
+          hidePhotoPublicly: existingUserPlayer.hidePhotoPublicly,
+          photoUrl: existingUserPlayer.photoUrl,
+          area: existingUserPlayer.area,
+          jerseyNo: jerseyNo ?? null,
         },
         team: {
           id: details.team.id,
           name: details.team.name,
+        },
+        tournament: {
+          id: details.tournament.id,
+          name: details.tournament.name,
+          slug: details.tournament.slug,
         },
       };
     }
@@ -1243,10 +1262,23 @@ export async function joinTeamAsPlayer({
         id: existingPlayer.id,
         name: existingPlayer.name,
         khelaghorId: existingPlayer.khelaghorId,
+        playingRole: existingPlayer.playingRole,
+        battingStyle: existingPlayer.battingStyle,
+        bowlingStyle: existingPlayer.bowlingStyle,
+        isMinor: existingPlayer.isMinor,
+        hidePhotoPublicly: existingPlayer.hidePhotoPublicly,
+        photoUrl: existingPlayer.photoUrl,
+        area: existingPlayer.area,
+        jerseyNo: jerseyNo ?? null,
       },
       team: {
         id: details.team.id,
         name: details.team.name,
+      },
+      tournament: {
+        id: details.tournament.id,
+        name: details.tournament.name,
+        slug: details.tournament.slug,
       },
     };
   }
@@ -1294,10 +1326,23 @@ export async function joinTeamAsPlayer({
         id: newPlayer.id,
         name: newPlayer.name,
         khelaghorId: finalKhelaghorId,
+        playingRole: newPlayer.playingRole,
+        battingStyle: newPlayer.battingStyle,
+        bowlingStyle: newPlayer.bowlingStyle,
+        isMinor: newPlayer.isMinor,
+        hidePhotoPublicly: newPlayer.hidePhotoPublicly,
+        photoUrl: null,
+        area: newPlayer.area,
+        jerseyNo: jerseyNo ?? null,
       },
       team: {
         id: details.team.id,
         name: details.team.name,
+      },
+      tournament: {
+        id: details.tournament.id,
+        name: details.tournament.name,
+        slug: details.tournament.slug,
       },
     };
   });

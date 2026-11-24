@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useSyncExternalStore } from "react";
+import React, { useState, useSyncExternalStore, useRef, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import {
@@ -16,6 +16,11 @@ import {
   ArrowRight,
   Sparkles,
   Trophy,
+  Download,
+  Share2,
+  Send,
+  CreditCard,
+  Loader2,
 } from "lucide-react";
 import { bn } from "@/lib/i18n/bn";
 import { toBengaliDigits } from "@/lib/format/bangla";
@@ -25,6 +30,15 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { PlayerPhotoUploader } from "@/components/player/player-photo-uploader";
+import {
+  PlayerOfficialCardData,
+  renderPlayerCardToCanvas,
+  exportCanvasToWebp,
+  exportCanvasToDataUrl,
+  downloadWebpBlob,
+} from "@/lib/cards/canvas-card";
+import { ShareCardModal } from "@/components/cards/share-card-modal";
+import { trackPublicEvent } from "@/lib/analytics/analytics-client";
 
 interface UserPlayerProfile {
   id: string;
@@ -94,8 +108,145 @@ export function PlayerJoinShell({
       name: string;
       khelaghorId: string;
       photoUrl?: string | null;
+      playingRole?: string;
+      battingStyle?: string | null;
+      bowlingStyle?: string | null;
+      isMinor?: boolean;
+      hidePhotoPublicly?: boolean;
+      area?: string | null;
+      jerseyNo?: number | null;
+    };
+    team?: {
+      id: string;
+      name: string;
+    };
+    tournament?: {
+      id: string;
+      name: string;
+      slug: string;
     };
   } | null>(null);
+
+  // Player Card Canvas & Modal State
+  const playerCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [playerCardDataUrl, setPlayerCardDataUrl] = useState<string | null>(null);
+  const [isPlayerCardRendering, setIsPlayerCardRendering] = useState(false);
+  const [isDownloadingCard, setIsDownloadingCard] = useState(false);
+  const [cardStatusMessage, setCardStatusMessage] = useState<string | null>(null);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [selectedSquadPlayerCard, setSelectedSquadPlayerCard] =
+    useState<PlayerOfficialCardData | null>(null);
+
+  // Construct official player card data
+  const playerCardData = useMemo<PlayerOfficialCardData | null>(() => {
+    if (!joinedResult) return null;
+    return {
+      playerName: joinedResult.player.name,
+      khelaghorId: joinedResult.player.khelaghorId,
+      photoUrl: joinedResult.player.photoUrl,
+      isMinor: joinedResult.player.isMinor ?? isMinor,
+      hidePhotoPublicly: joinedResult.player.hidePhotoPublicly ?? isMinor,
+      playingRole: joinedResult.player.playingRole ?? playingRole,
+      battingStyle: joinedResult.player.battingStyle ?? battingStyle,
+      bowlingStyle: joinedResult.player.bowlingStyle ?? bowlingStyle,
+      jerseyNo:
+        joinedResult.player.jerseyNo ??
+        (jerseyNo ? parseInt(jerseyNo, 10) : undefined),
+      teamName: joinedResult.team?.name ?? team.name,
+      tournamentName: joinedResult.tournament?.name ?? tournament.name,
+      area: joinedResult.player.area ?? area,
+    };
+  }, [
+    joinedResult,
+    isMinor,
+    playingRole,
+    battingStyle,
+    bowlingStyle,
+    jerseyNo,
+    team.name,
+    tournament.name,
+    area,
+  ]);
+
+  // Render player card onto hidden canvas whenever playerCardData changes
+  useEffect(() => {
+    if (!playerCardData) return;
+    const canvas = playerCanvasRef.current;
+    if (!canvas) return;
+
+    let isMounted = true;
+    setIsPlayerCardRendering(true);
+
+    renderPlayerCardToCanvas(canvas, playerCardData)
+      .then(() => {
+        if (isMounted) {
+          const url = exportCanvasToDataUrl(canvas, 0.88);
+          setPlayerCardDataUrl(url);
+        }
+      })
+      .catch((err) => {
+        console.error("Player card canvas render error:", err);
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsPlayerCardRendering(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [playerCardData]);
+
+  // 1-Tap Download WebP (<200 KB)
+  const handleDownloadPlayerCard = async () => {
+    const canvas = playerCanvasRef.current;
+    if (!canvas || !playerCardData) return;
+
+    trackPublicEvent({
+      eventName: "card_downloaded",
+      tournamentId: tournament.id,
+      cardType: "PLAYER",
+    });
+
+    setIsDownloadingCard(true);
+    try {
+      const blob = await exportCanvasToWebp(canvas, 0.85);
+      const filename = `khelaghor-player-${playerCardData.khelaghorId || "card"}`;
+      downloadWebpBlob(blob, filename);
+      setCardStatusMessage(bn.playerCard.downloadSuccess);
+      setTimeout(() => setCardStatusMessage(null), 3000);
+    } catch (err) {
+      console.error("Player card download failed:", err);
+    } finally {
+      setIsDownloadingCard(false);
+    }
+  };
+
+  // WhatsApp Share Flow
+  const handleSharePlayerCardWhatsApp = () => {
+    if (!playerCardData) return;
+
+    trackPublicEvent({
+      eventName: "share_tapped",
+      tournamentId: tournament.id,
+      cardType: "PLAYER",
+      shareTarget: "whatsapp",
+    });
+
+    const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+    const shareText = bn.playerCard.shareTemplate(
+      playerCardData.playerName,
+      playerCardData.khelaghorId,
+      playerCardData.playingRole,
+      playerCardData.teamName || undefined
+    );
+
+    const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(
+      `${shareText}\n${shareUrl}`
+    )}`;
+    window.open(waUrl, "_blank", "noopener,noreferrer");
+  };
 
   // WebView detection on client
   const isWebView = useSyncExternalStore(
@@ -327,6 +478,91 @@ export function PlayerJoinShell({
                   );
                 }}
               />
+            </div>
+
+            {/* Hidden 1200x630 HTML5 Canvas for instant player card rendering */}
+            <canvas
+              ref={playerCanvasRef}
+              width={1200}
+              height={630}
+              className="hidden"
+              style={{ display: "none" }}
+            />
+
+            {/* Instant Official Bangla Player Card Showcase */}
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3 text-left">
+              <div className="space-y-0.5 text-center">
+                <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 flex items-center justify-center gap-1.5">
+                  <CreditCard className="size-4 text-emerald-600 dark:text-emerald-400" />
+                  <span>{bn.playerCard.previewTitle}</span>
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {bn.playerCard.previewSubtitle}
+                </p>
+              </div>
+
+              {/* 1200x630 Card Visual Preview */}
+              <div className="w-full aspect-[1200/630] rounded-xl overflow-hidden border border-emerald-500/30 bg-neutral-900 shadow-md relative flex items-center justify-center">
+                {isPlayerCardRendering || !playerCardDataUrl ? (
+                  <div className="flex flex-col items-center gap-2 text-slate-400">
+                    <Loader2 className="size-7 animate-spin text-emerald-500" />
+                    <span className="text-xs font-semibold">{bn.playerCard.generating}</span>
+                  </div>
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={playerCardDataUrl}
+                    alt={bn.playerCard.title}
+                    className="w-full h-full object-contain"
+                  />
+                )}
+              </div>
+
+              {cardStatusMessage && (
+                <div className="bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 rounded-xl p-2.5 text-xs font-bold flex items-center justify-center gap-1.5">
+                  <Check className="size-3.5 text-emerald-600" />
+                  <span>{cardStatusMessage}</span>
+                </div>
+              )}
+
+              {/* 1-Tap Download & Share Action Toolbar (>= 48px touch targets, mobile-first) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                <Button
+                  type="button"
+                  onClick={handleDownloadPlayerCard}
+                  disabled={isPlayerCardRendering || isDownloadingCard}
+                  className="w-full h-12 text-xs sm:text-sm font-extrabold gap-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs"
+                >
+                  {isDownloadingCard ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <Download className="size-4" />
+                  )}
+                  <span>{bn.playerCard.downloadCardBtn}</span>
+                </Button>
+
+                <Button
+                  type="button"
+                  onClick={handleSharePlayerCardWhatsApp}
+                  disabled={isPlayerCardRendering}
+                  className="w-full h-12 text-xs sm:text-sm font-extrabold gap-2 bg-green-600 hover:bg-green-700 text-white rounded-xl shadow-xs"
+                >
+                  <Send className="size-4" />
+                  <span>{bn.playerCard.shareCardWhatsApp}</span>
+                </Button>
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsShareModalOpen(true)}
+                disabled={isPlayerCardRendering}
+                className="w-full h-10 text-xs font-bold gap-1.5 border-slate-200 dark:border-slate-700"
+              >
+                <Share2 className="size-3.5" />
+                <span>{bn.playerCard.viewModalBtn}</span>
+              </Button>
             </div>
 
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2">
@@ -740,15 +976,63 @@ export function PlayerJoinShell({
                       </span>
                     )}
                   </div>
-                  <span className="text-[11px] text-slate-500">
-                    {item.player.playingRole}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] text-slate-500">
+                      {item.player.playingRole}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedSquadPlayerCard({
+                          playerName: item.player.name,
+                          khelaghorId: item.player.khelaghorId,
+                          playingRole: item.player.playingRole,
+                          battingStyle: item.player.battingStyle,
+                          bowlingStyle: item.player.bowlingStyle,
+                          teamName: team.name,
+                          tournamentName: tournament.name,
+                          jerseyNo: item.jerseyNo,
+                          photoUrl: item.player.photoUrl,
+                          isMinor: item.player.isMinor,
+                          hidePhotoPublicly: item.player.hidePhotoPublicly,
+                        });
+                      }}
+                      title={bn.playerCard.viewSquadCardBtn}
+                      className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors flex items-center gap-1"
+                    >
+                      <CreditCard className="size-3.5" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
           </div>
         )}
       </div>
+
+      {/* Instant Official Player Card Share Modal for Joined Player */}
+      {isShareModalOpen && playerCardData && (
+        <ShareCardModal
+          isOpen={isShareModalOpen}
+          onClose={() => setIsShareModalOpen(false)}
+          tournamentSlug={tournament.slug}
+          tournamentId={tournament.id}
+          defaultType="PLAYER"
+          playerData={playerCardData}
+        />
+      )}
+
+      {/* Squad Member Official Player Card Share Modal */}
+      {selectedSquadPlayerCard && (
+        <ShareCardModal
+          isOpen={Boolean(selectedSquadPlayerCard)}
+          onClose={() => setSelectedSquadPlayerCard(null)}
+          tournamentSlug={tournament.slug}
+          tournamentId={tournament.id}
+          defaultType="PLAYER"
+          playerData={selectedSquadPlayerCard}
+        />
+      )}
     </div>
   );
 }
