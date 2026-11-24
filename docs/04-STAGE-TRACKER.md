@@ -28,7 +28,7 @@
 ---
 
 ## Phase 2A: Day-1 Pilot Core Engine — Pure Knockout (6 Atomic Tasks)
-- [ ] **2.1 Create Tournament & Pitch Presets (9 Players / 8 Overs Default):** Multi-step Bangla form (using `TournamentRulesBaseSchema.pick(...)` per step and `TournamentRulesSchema` on submit) with Pitch cards (`Short Pitch` default 9 players/8 overs, `Full Pitch`, `Custom`), quick player pills (`8, 9, 10, 11`), format locked to **`KNOCKOUT`** (`SINGLE_LEAGUE` & `GROUP_KNOCKOUT` badged "শীঘ্রই আসছে" until `P.4`), status toggle (`DRAFT` vs `ONGOING`), and `publicRegistrationOpen` toggle.
+- [x] **2.1 Create Tournament & Pitch Presets (9 Players / 8 Overs Default):** Multi-step Bangla form (using `TournamentRulesBaseSchema.pick(...)` per step and `TournamentRulesSchema` on submit) with Pitch cards (`Short Pitch` default 9 players/8 overs, `Full Pitch`, `Custom`), quick player pills (`8, 9, 10, 11`), format locked to **`KNOCKOUT`** (`SINGLE_LEAGUE` & `GROUP_KNOCKOUT` badged "শীঘ্রই আসছে" until `P.4`), status toggle (`DRAFT` vs `ONGOING`), and `publicRegistrationOpen` toggle.
   - *Done Criteria:* Multi-step form validates step-wise without ZodEffects errors, rejects infeasible bowler quotas, creates unique slug, assigns creator as `TournamentStaff.OWNER`, and soft-delete mutates slug cleanly.
 - [ ] **2.2 Bulk Team Add (24–36 Teams), Zero-Login Captain Squad Link & Approval Queue:**
   - Organizer **Bulk Add textarea** (paste 24–36 team names line-by-line -> 1-click create with auto random-suffix `joinCode`, `registrationOrder`, and instant **"WhatsApp-এ লিঙ্ক পাঠান"** copy/share button per team).
