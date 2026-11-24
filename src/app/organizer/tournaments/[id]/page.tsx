@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { checkStaffAuthority } from "@/lib/auth/staff";
 import { getTournamentTeams } from "@/lib/team/team-service";
 import { getTournamentFixtures } from "@/lib/fixture/fixture-service";
+import { getTournamentLeaderboards } from "@/lib/leaderboard/leaderboard-service";
 import { TeamItem } from "./teams-dashboard";
 import { TournamentManagementTabs } from "./tournament-management-tabs";
 import { RoundGroup } from "./fixtures-dashboard";
@@ -109,6 +110,9 @@ async function TournamentDetail({
       shortName: t.shortName,
       registrationOrder: t.registrationOrder,
     }));
+
+  // 5. Fetch tournament leaderboards
+  const leaderboards = await getTournamentLeaderboards(tournamentId);
 
   const rules = tournament.rulesJson as { playersPerTeam?: number } | null;
   const playersPerTeam = rules?.playersPerTeam ?? 9;
@@ -217,7 +221,7 @@ async function TournamentDetail({
         </div>
       </div>
 
-      {/* Tournament Management Tabs (Fixtures & Teams) */}
+      {/* Tournament Management Tabs (Fixtures, Teams & Leaderboards) */}
       <TournamentManagementTabs
         tournamentId={tournament.id}
         tournamentName={tournament.name}
@@ -227,6 +231,7 @@ async function TournamentDetail({
         advancingTeams={fixturesData.advancingTeams}
         eliminatedTeams={fixturesData.eliminatedTeams}
         approvedTeams={approvedTeams}
+        leaderboards={leaderboards}
       />
     </div>
   );

@@ -8,6 +8,7 @@ import {
   checkDownstreamLocked,
 } from "./quick-result-service";
 import { SaveQuickResultInput } from "./quick-result-schema";
+import { generateKhelaghorId } from "@/lib/security/khelaghor-id";
 
 describe("Task 2.5: Edit Match Result — Safe Re-Advance / Downstream Lock Guard", () => {
   let organizerUserId: string;
@@ -103,10 +104,11 @@ describe("Task 2.5: Edit Match Result — Safe Re-Advance / Downstream Lock Guar
     teamCId = teamC.id;
 
     // 4. Create Players
+    let testSeq = Date.now() % 100000000 + Math.floor(Math.random() * 100000);
     const pA1 = await db.player.create({
       data: {
         name: "তামিম ইকবাল",
-        khelaghorId: `KG-${Math.floor(1000 + Math.random() * 9000)}T`,
+        khelaghorId: generateKhelaghorId(testSeq++),
         playingRole: "BATTER",
       },
     });
@@ -123,7 +125,7 @@ describe("Task 2.5: Edit Match Result — Safe Re-Advance / Downstream Lock Guar
     const pA2 = await db.player.create({
       data: {
         name: "মোস্তাফিজুর রহমান",
-        khelaghorId: `KG-${Math.floor(1000 + Math.random() * 9000)}M`,
+        khelaghorId: generateKhelaghorId(testSeq++),
         playingRole: "BOWLER",
       },
     });
@@ -139,7 +141,7 @@ describe("Task 2.5: Edit Match Result — Safe Re-Advance / Downstream Lock Guar
     const pB1 = await db.player.create({
       data: {
         name: "সাকিব আল হাসান",
-        khelaghorId: `KG-${Math.floor(1000 + Math.random() * 9000)}S`,
+        khelaghorId: generateKhelaghorId(testSeq++),
         playingRole: "ALL_ROUNDER",
       },
     });

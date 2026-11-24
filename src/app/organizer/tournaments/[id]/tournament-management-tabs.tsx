@@ -9,7 +9,9 @@ import {
   RoundGroup,
   FixtureMatch,
 } from "./fixtures-dashboard";
-import { Trophy, Users } from "lucide-react";
+import { LeaderboardView } from "@/components/leaderboard/leaderboard-view";
+import { TournamentLeaderboards } from "@/lib/leaderboard/leaderboard-service";
+import { Trophy, Users, Award } from "lucide-react";
 
 interface TournamentManagementTabsProps {
   tournamentId: string;
@@ -25,6 +27,7 @@ interface TournamentManagementTabsProps {
     shortName: string;
     registrationOrder?: number | null;
   }[];
+  leaderboards: TournamentLeaderboards;
 }
 
 export function TournamentManagementTabs({
@@ -36,9 +39,10 @@ export function TournamentManagementTabs({
   advancingTeams,
   eliminatedTeams,
   approvedTeams,
+  leaderboards,
 }: TournamentManagementTabsProps) {
   // If there are matches already created, default to fixtures tab, else teams
-  const [activeTab, setActiveTab] = useState<"FIXTURES" | "TEAMS">(
+  const [activeTab, setActiveTab] = useState<"FIXTURES" | "TEAMS" | "LEADERBOARDS">(
     initialRounds.length > 0 ? "FIXTURES" : "TEAMS"
   );
 
@@ -94,6 +98,19 @@ export function TournamentManagementTabs({
             {toBengaliDigits(approvedTeams.length)}
           </span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("LEADERBOARDS")}
+          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-colors ${
+            activeTab === "LEADERBOARDS"
+              ? "bg-emerald-600 text-white shadow-xs"
+              : "bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/80"
+          }`}
+        >
+          <Award className="size-4" />
+          <span>{bn.leaderboard.tabLeaderboard}</span>
+        </button>
       </div>
 
       {/* Tab Panels */}
@@ -106,12 +123,17 @@ export function TournamentManagementTabs({
           eliminatedTeams={eliminatedTeams}
           approvedTeams={approvedTeams}
         />
-      ) : (
+      ) : activeTab === "TEAMS" ? (
         <TeamsDashboard
           tournamentId={tournamentId}
           tournamentName={tournamentName}
           playersPerTeam={playersPerTeam}
           initialTeams={teams}
+        />
+      ) : (
+        <LeaderboardView
+          leaderboards={leaderboards}
+          tournamentName={tournamentName}
         />
       )}
     </div>
