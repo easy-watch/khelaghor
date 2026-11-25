@@ -1,9 +1,13 @@
-import React, { Suspense } from "react";
+import React, { cache, Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPublicTournamentHub } from "@/lib/public/public-hub-service";
 import { PublicHubView } from "@/components/public/public-hub-view";
 import { bn } from "@/lib/i18n/bn";
+
+const getCachedPublicTournamentHub = cache((slug: string) =>
+  getPublicTournamentHub(slug)
+);
 
 interface PublicTournamentPageProps {
   params: Promise<{ slug: string }>;
@@ -13,7 +17,7 @@ export async function generateMetadata({
   params,
 }: PublicTournamentPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const data = await getPublicTournamentHub(slug);
+  const data = await getCachedPublicTournamentHub(slug);
 
   if (!data) {
     return {
@@ -61,7 +65,7 @@ async function TournamentHubContent({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const data = await getPublicTournamentHub(slug);
+  const data = await getCachedPublicTournamentHub(slug);
 
   if (!data) {
     notFound();

@@ -4,9 +4,10 @@
  * Pattern: "KG-{seqNo}{checkChar}", e.g., "KG-1042K"
  *
  * Check Character Design:
- * - Uses 24 unambiguous uppercase letters (excluding 'I' and 'O' to avoid confusion with '1' and '0').
- * - Uses a coprime multiplier (7) and constant offset (11) modulo 24 to catch single-digit typos
- *   and transposition errors immediately.
+ * - Uses 23 unambiguous uppercase letters (excluding 'I', 'O', and 'Q' to avoid confusion with '1' and '0').
+ * - Uses prime modulus 23 with multiplier 7 and offset 6:
+ *   Because 23 is prime and gcd(10, 23) = 1, gcd(9, 23) = 1, gcd(7, 23) = 1,
+ *   this catches 100% of single-digit typos and 100% of adjacent digit transpositions.
  * - For seqNo 1042, produces 'K' -> "KG-1042K".
  *
  * NOTE: Khelaghor ID is designed for human usability, paper scoresheets, and mobile typing —
@@ -15,11 +16,11 @@
 
 export const KHELAGHOR_ID_PREFIX = "KG-";
 
-// 24 unambiguous uppercase characters (omits I and O)
-export const CHECK_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ";
-const MODULUS = CHECK_ALPHABET.length; // 24
-const MULTIPLIER = 7; // Coprime to 24 (gcd(7, 24) = 1)
-const OFFSET = 11;
+// 23 unambiguous uppercase characters (omits I, O, and Q — prime length 23)
+export const CHECK_ALPHABET = "ABCDEFGHJKLMNPRSTUVWXYZ";
+const MODULUS = CHECK_ALPHABET.length; // 23 (prime)
+const MULTIPLIER = 7; // Coprime to 23
+const OFFSET = 6; // Preserves KG-1042K
 
 /**
  * Computes the single check character for a given positive integer sequence number.
@@ -28,7 +29,7 @@ export function computeCheckChar(seqNo: number): string {
   if (!Number.isInteger(seqNo) || seqNo < 1) {
     throw new Error(`Sequence number must be a positive integer, received: ${seqNo}`);
   }
-  const index = Math.abs(seqNo * MULTIPLIER + OFFSET) % MODULUS;
+  const index = (seqNo * MULTIPLIER + OFFSET) % MODULUS;
   return CHECK_ALPHABET[index];
 }
 
@@ -54,7 +55,7 @@ export function parseKhelaghorId(
   }
 
   const clean = id.trim().toUpperCase();
-  const match = clean.match(/^KG-(\d+)([A-HJ-NP-Z])$/);
+  const match = clean.match(/^KG-([1-9]\d*)([A-HJ-NPR-Z])$/);
   if (!match) {
     return null;
   }
@@ -62,7 +63,7 @@ export function parseKhelaghorId(
   const seqNo = parseInt(match[1], 10);
   const checkChar = match[2];
 
-  if (isNaN(seqNo) || seqNo < 1) {
+  if (!Number.isSafeInteger(seqNo) || seqNo < 1) {
     return null;
   }
 

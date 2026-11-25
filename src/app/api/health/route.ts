@@ -24,7 +24,9 @@ export async function GET() {
       }
     );
   } catch (error) {
+    console.error("[HEALTH_CHECK_ERROR]", error);
     const latencyMs = Date.now() - startTime;
+    const isProd = process.env.NODE_ENV === "production";
     return NextResponse.json(
       {
         status: "error",
@@ -32,7 +34,11 @@ export async function GET() {
         timestamp: new Date().toISOString(),
         database: "disconnected",
         latencyMs,
-        error: error instanceof Error ? error.message : "Unknown error",
+        error: isProd
+          ? "Service unavailable"
+          : error instanceof Error
+          ? error.message
+          : "Unknown error",
       },
       {
         status: 503,

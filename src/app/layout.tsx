@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Hind_Siliguri } from "next/font/google";
+import { bn } from "@/lib/i18n/bn";
 import "./globals.css";
 
 const hindSiliguri = Hind_Siliguri({
@@ -9,6 +10,22 @@ const hindSiliguri = Hind_Siliguri({
   variable: "--font-hind-siliguri",
 });
 
+function getMetadataBase(): URL {
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (appUrl) {
+    const normalized = appUrl.startsWith("http") ? appUrl : `https://${appUrl}`;
+    return new URL(normalized);
+  }
+  const vercelUrl = process.env.VERCEL_URL?.trim();
+  if (vercelUrl) {
+    const normalized = vercelUrl.startsWith("http")
+      ? vercelUrl
+      : `https://${vercelUrl}`;
+    return new URL(normalized);
+  }
+  return new URL("https://khelaghor-zeta.vercel.app");
+}
+
 export const viewport: Viewport = {
   themeColor: "#16a34a",
   width: "device-width",
@@ -17,12 +34,33 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: getMetadataBase(),
   title: {
-    default: "Khelaghor (খেলাঘর) — Grassroots Cricket Tournament Platform",
-    template: "%s | Khelaghor",
+    default: `${bn.app.name} (Khelaghor) — ${bn.app.tagline}`,
+    template: `%s | ${bn.app.name}`,
   },
-  description:
-    "Khelaghor (খেলাঘর) is a grassroots cricket tournament management platform for creating knockout and group-stage fixtures, calculating ICC-accurate NRR points tables, and managing live scores.",
+  description: bn.app.description,
+  openGraph: {
+    type: "website",
+    locale: "bn_BD",
+    siteName: bn.app.name,
+    title: `${bn.app.name} — ${bn.app.tagline}`,
+    description: bn.app.description,
+    images: [
+      {
+        url: "/og-fallback.webp",
+        width: 1200,
+        height: 630,
+        alt: bn.app.name,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${bn.app.name} — ${bn.app.tagline}`,
+    description: bn.app.description,
+    images: ["/og-fallback.webp"],
+  },
   manifest: "/manifest.json",
   icons: {
     icon: "/icon.svg",

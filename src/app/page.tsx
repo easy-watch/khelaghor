@@ -239,16 +239,18 @@ export default function HomePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/spike/bangla-card"
-              className={cn(
-                buttonVariants({ size: "sm" }),
-                "bg-emerald-700 hover:bg-emerald-800 text-white gap-1.5"
-              )}
-            >
-              <Sparkles className="size-3.5" />
-              {bn.spike.openSpikePage}
-            </Link>
+            {process.env.NODE_ENV !== "production" && (
+              <Link
+                href="/spike/bangla-card"
+                className={cn(
+                  buttonVariants({ size: "sm" }),
+                  "bg-emerald-700 hover:bg-emerald-800 text-white gap-1.5"
+                )}
+              >
+                <Sparkles className="size-3.5" />
+                {bn.spike.openSpikePage}
+              </Link>
+            )}
             <Button variant="outline" size="sm" className="gap-1.5 border-emerald-300 text-emerald-900">
               <Share2 className="size-3.5" />
               {bn.samplePage.whatsappShareBtn}

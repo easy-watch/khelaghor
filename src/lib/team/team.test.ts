@@ -228,9 +228,13 @@ describe("Task 2.2: Bulk Team Add, Zero-Login Captain Squad Link & Approval Queu
     });
 
     it("allows linking an existing player via their Khelaghor ID without creating duplicate player rows", async () => {
-      // Find an existing player created in previous test
+      // Find an existing player created in previous test for this tournament
       const existingPlayer = await db.player.findFirstOrThrow({
-        where: { name: "তানভীর আহমেদ" },
+        where: {
+          name: "তানভীর আহমেদ",
+          squadMemberships: { some: { tournamentId } },
+        },
+        orderBy: { createdAt: "desc" },
       });
 
       // Submit squad for Team 1 including this existing player's khelaghorId

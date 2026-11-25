@@ -452,13 +452,30 @@ export async function syncMatchEventsBatch({
               select: { id: true, seqNo: true },
             });
 
-            let finalKhelaghorId = generateKhelaghorId(created.seqNo);
-            const collision = await tx.player.findUnique({
-              where: { khelaghorId: finalKhelaghorId },
-              select: { id: true },
-            });
-            if (collision && collision.id !== created.id) {
-              finalKhelaghorId = `KG-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+            let seq = created.seqNo;
+            let finalKhelaghorId = generateKhelaghorId(seq);
+            let attempts = 0;
+            while (attempts < 50) {
+              const collision = await tx.player.findUnique({
+                where: { khelaghorId: finalKhelaghorId },
+                select: { id: true },
+              });
+              if (!collision || collision.id === created.id) {
+                break;
+              }
+              const nextSeqRes = await tx.$queryRaw<Array<{ nextval: bigint }>>`
+                SELECT nextval('"Player_seqNo_seq"')
+              `;
+              seq = Number(nextSeqRes[0].nextval);
+              finalKhelaghorId = generateKhelaghorId(seq);
+              attempts++;
+            }
+            if (attempts >= 50) {
+              throw new BatchSyncError(
+                "খেলোয়াড়ের ইউনিক খেলাঘর আইডি তৈরি করা যায়নি।",
+                409,
+                "KHELAGHOR_ID_COLLISION"
+              );
             }
             await tx.player.update({
               where: { id: created.id },

@@ -27,7 +27,7 @@ function getScorerPinSecret(overrideSecret?: string): string {
     if (!authSecret) {
       throw new ScorerPinError(
         "সার্ভার কনফিগারেশন ত্রুটি: SCORER_PIN_SECRET বা AUTH_SECRET সেট করা নেই",
-        400,
+        500,
         "CONFIG_ERROR"
       );
     }
@@ -82,12 +82,12 @@ function timingSafeHexEqual(aHex: string, bHex: string): boolean {
 }
 
 export class ScorerPinError extends Error {
-  readonly status: 400 | 401 | 403 | 404 | 429;
+  readonly status: 400 | 401 | 403 | 404 | 429 | 500;
   readonly code: string;
 
   constructor(
     message: string,
-    status: 400 | 401 | 403 | 404 | 429,
+    status: 400 | 401 | 403 | 404 | 429 | 500,
     code: string
   ) {
     super(message);
