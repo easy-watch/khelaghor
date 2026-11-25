@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { bn } from "@/lib/i18n/bn";
 import { toBengaliDigits, fromBengaliDigits, formatWinMargin, WinType } from "@/lib/format/bangla";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { InfoHint } from "@/components/ui/info-hint";
 import { cn } from "@/lib/utils";
 import {
   Trophy,
@@ -286,7 +286,7 @@ export function QuickResultForm({
     }
   };
 
-  // Live Auto-Suggested MoM candidates based on current performers
+  // Live MoM candidates based on current performers
   const suggestedMoMs: MoMSuggestion[] = useMemo(() => {
     if (performers.length === 0) return [];
 
@@ -574,12 +574,12 @@ export function QuickResultForm({
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
+    <div className="max-w-2xl mx-auto px-3 sm:px-4 py-6 space-y-6 font-sans">
       {/* Top Header */}
-      <div className="flex items-center justify-between border-b border-border pb-3">
+      <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
         <Link
           href={`/organizer/tournaments/${tournamentId}`}
-          className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 font-medium"
+          className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 font-medium min-h-[44px] -my-2 py-2 cursor-pointer transition-colors"
         >
           <ChevronLeft className="size-4" />
           <span>{bn.common.back}</span>
@@ -589,18 +589,19 @@ export function QuickResultForm({
             href={`/organizer/tournaments/${tournamentId}/print-sheet?matchId=${matchId}`}
             className={cn(
               buttonVariants({ variant: "outline", size: "sm" }),
-              "h-7 text-xs gap-1 border-slate-300 text-slate-700 hover:bg-slate-100"
+              "min-h-[44px] h-9 text-xs px-3 gap-1.5 rounded-xl border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
             )}
           >
-            <Printer className="size-3" />
+            <Printer className="size-3.5" />
             <span>স্কোরশিট</span>
           </Link>
-          <Badge variant="outline" className="text-xs bg-emerald-50 text-emerald-800 border-emerald-300">
+          <Badge variant="outline" className="text-xs bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 py-1 px-2.5 rounded-full">
             {match.roundName} • ম্যাচ {toBengaliDigits(match.matchNo)}
           </Badge>
         </div>
       </div>
 
+      {/* Title & Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-foreground">
@@ -636,29 +637,45 @@ export function QuickResultForm({
             teamBScore={`${inn2Overs} ওভারে ${toBengaliDigits(inn2Runs)}/${toBengaliDigits(inn2Wickets)}`}
             isStaff={true}
             variant="outline"
+            className="min-h-[44px] h-9 text-xs px-3 rounded-xl border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
           />
         )}
       </div>
 
+      {/* Safety Alerts (Never inside InfoHint) */}
+      {isCompleted && !isDownstreamLocked && (
+        <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-2xl text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
+          <AlertCircle className="size-5 text-amber-600 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
+              ফলাফল সংশোধন সতর্কতা
+            </p>
+            <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
+              {bn.quickResult.editRecalculationWarning}
+            </p>
+          </div>
+        </div>
+      )}
+
       {isLive && (
-        <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-xl text-amber-900 space-y-2">
+        <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-2xl text-amber-900 dark:text-amber-200 space-y-2">
           <div className="flex items-start gap-2.5">
             <AlertCircle className="size-5 text-amber-600 shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <p className="text-xs font-bold text-amber-900">
+              <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
                 {bn.quickResult.matchIsLiveWarning}
               </p>
-              <p className="text-[11px] text-amber-800">
+              <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
                 এই ম্যাচটিতে বর্তমানে বল-বাই-বল লাইভ স্কোরিং চলছে। কুইক রেজাল্ট সংরক্ষণ করলে লাইভ স্কোরিং বন্ধ হয়ে যাবে এবং চূড়ান্ত ফলাফল নির্ধারিত হবে।
               </p>
             </div>
           </div>
-          <label className="flex items-center gap-2 pt-1 text-xs font-semibold text-amber-950 cursor-pointer">
+          <label className="flex items-center gap-2 pt-1 text-xs font-semibold text-amber-950 dark:text-amber-100 cursor-pointer min-h-[44px]">
             <input
               type="checkbox"
               checked={confirmOverwriteLive}
               onChange={(e) => setConfirmOverwriteLive(e.target.checked)}
-              className="size-4 rounded text-amber-600"
+              className="size-4 rounded text-amber-600 cursor-pointer"
             />
             <span>{bn.quickResult.confirmOverwriteLiveLabel}</span>
           </label>
@@ -666,13 +683,13 @@ export function QuickResultForm({
       )}
 
       {isDownstreamLocked && (
-        <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-xl text-amber-900 flex items-start gap-2.5">
+        <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-2xl text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
           <ShieldAlert className="size-5 text-amber-600 shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <p className="text-xs font-bold text-amber-900">
+            <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
               {bn.quickResult.downstreamMatchStartedShort}
             </p>
-            <p className="text-[11px] text-amber-800">
+            <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
               {bn.quickResult.downstreamMatchStarted}
             </p>
           </div>
@@ -680,701 +697,704 @@ export function QuickResultForm({
       )}
 
       {submitError && (
-        <div className="p-3 text-xs bg-rose-50 border border-rose-300 text-rose-800 rounded-lg flex items-start gap-2">
+        <div className="p-3.5 text-xs bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-200 rounded-2xl flex items-start gap-2.5">
           <AlertCircle className="size-4 text-rose-600 shrink-0 mt-0.5" />
-          <span>{submitError}</span>
+          <span className="leading-relaxed">{submitError}</span>
         </div>
       )}
 
-      {/* Head-to-Head Card */}
-      <Card className="border border-border shadow-xs">
-        <CardContent className="p-4 space-y-3">
-          <div className="grid grid-cols-2 gap-3 text-center">
-            {/* Team A */}
-            <div className="p-3 rounded-lg bg-muted/40 border border-border/80">
-              <div className="flex items-center justify-center gap-1.5 mb-1">
-                <div
-                  className="size-3 rounded-full"
-                  style={{ backgroundColor: teamA.themeColor || "#16a34a" }}
-                />
-                <span className="font-bold text-sm text-foreground">
-                  {teamA.name}
-                </span>
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                স্কোয়াড: {toBengaliDigits(squadA.length)}/{toBengaliDigits(maxSquadCap)} জন
-              </p>
+      {/* Section 1: Head-to-Head & Batting Order */}
+      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs p-4 sm:p-5 space-y-4">
+        <div className="grid grid-cols-2 gap-3 text-center">
+          {/* Team A */}
+          <div className="p-3 sm:p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 min-w-0">
+            <div className="flex items-center justify-center gap-1.5 mb-1 min-w-0">
+              <div
+                className="size-3 rounded-full shrink-0"
+                style={{ backgroundColor: teamA.themeColor || "#16a34a" }}
+              />
+              <span className="font-bold text-sm text-foreground truncate">
+                {teamA.name}
+              </span>
             </div>
-
-            {/* Team B */}
-            <div className="p-3 rounded-lg bg-muted/40 border border-border/80">
-              <div className="flex items-center justify-center gap-1.5 mb-1">
-                <div
-                  className="size-3 rounded-full"
-                  style={{ backgroundColor: teamB.themeColor || "#2563eb" }}
-                />
-                <span className="font-bold text-sm text-foreground">
-                  {teamB.name}
-                </span>
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                স্কোয়াড: {toBengaliDigits(squadB.length)}/{toBengaliDigits(maxSquadCap)} জন
-              </p>
-            </div>
+            <p className="text-[11px] text-muted-foreground">
+              স্কোয়াড: {toBengaliDigits(squadA.length)}/{toBengaliDigits(maxSquadCap)} জন
+            </p>
           </div>
 
-          {/* Section 1: First Batting Selection */}
-          <div className="pt-2 border-t border-border">
-            <label className="block text-xs font-semibold text-foreground mb-2">
-              {bn.quickResult.firstBattingLabel}
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setFirstBattingTeamId(teamAId)}
-                className={`py-2 px-3 text-xs font-semibold rounded-lg border transition-all text-center ${
-                  firstBattingTeamId === teamAId
-                    ? "bg-emerald-600 text-white border-emerald-700 shadow-xs"
-                    : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
-                }`}
-              >
-                {teamA.name} (১ম ব্যাটিং)
-              </button>
-              <button
-                type="button"
-                onClick={() => setFirstBattingTeamId(teamBId)}
-                className={`py-2 px-3 text-xs font-semibold rounded-lg border transition-all text-center ${
-                  firstBattingTeamId === teamBId
-                    ? "bg-emerald-600 text-white border-emerald-700 shadow-xs"
-                    : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
-                }`}
-              >
-                {teamB.name} (১ম ব্যাটিং)
-              </button>
+          {/* Team B */}
+          <div className="p-3 sm:p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 min-w-0">
+            <div className="flex items-center justify-center gap-1.5 mb-1 min-w-0">
+              <div
+                className="size-3 rounded-full shrink-0"
+                style={{ backgroundColor: teamB.themeColor || "#2563eb" }}
+              />
+              <span className="font-bold text-sm text-foreground truncate">
+                {teamB.name}
+              </span>
             </div>
+            <p className="text-[11px] text-muted-foreground">
+              স্কোয়াড: {toBengaliDigits(squadB.length)}/{toBengaliDigits(maxSquadCap)} জন
+            </p>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+
+        {/* Batting Order Selector */}
+        <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
+          <label className="block text-xs font-semibold text-foreground mb-2">
+            {bn.quickResult.firstBattingLabel}
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setFirstBattingTeamId(teamAId)}
+              className={`min-h-[44px] py-2.5 px-3 text-xs font-semibold rounded-xl border transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
+                firstBattingTeamId === teamAId
+                  ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-500 shadow-xs"
+                  : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
+              }`}
+            >
+              {firstBattingTeamId === teamAId && <Check className="size-3.5 text-emerald-600 shrink-0" />}
+              <span className="truncate">{teamA.name}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setFirstBattingTeamId(teamBId)}
+              className={`min-h-[44px] py-2.5 px-3 text-xs font-semibold rounded-xl border transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
+                firstBattingTeamId === teamBId
+                  ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-500 shadow-xs"
+                  : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
+              }`}
+            >
+              {firstBattingTeamId === teamBId && <Check className="size-3.5 text-emerald-600 shrink-0" />}
+              <span className="truncate">{teamB.name}</span>
+            </button>
+          </div>
+        </div>
+      </div>
 
       {/* Section 2: Innings Scores */}
       <div className="space-y-4">
         {/* Innings 1 */}
-        <Card className="border border-border shadow-xs">
-          <CardContent className="p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-border pb-2">
-              <span className="text-xs font-bold text-foreground">
-                {bn.quickResult.innings1Title} — {team1.name}
-              </span>
-              <Badge variant="outline" className="text-[10px] bg-slate-50">
-                ১ম ইনিংস
-              </Badge>
-            </div>
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs p-4 sm:p-5 space-y-3">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+            <span className="text-xs sm:text-sm font-bold text-foreground truncate">
+              {team1.name}
+            </span>
+            <Badge variant="outline" className="text-[10px] bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 shrink-0">
+              ১ম ইনিংস
+            </Badge>
+          </div>
 
-            <div className="grid grid-cols-3 gap-2">
-              <div>
-                <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                  {bn.quickResult.runs}
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  value={inn1Runs}
-                  onChange={(e) => {
-                    const val = Number(e.target.value) || 0;
-                    setInn1Runs(val);
-                    handleAutoResultEvaluation(val, inn1Wickets, inn2Runs, inn2Wickets);
-                  }}
-                  className="w-full text-center text-lg font-bold py-2 border rounded-lg bg-background text-foreground"
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                  {bn.quickResult.wickets}
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  max={maxSquadCap}
-                  value={inn1Wickets}
-                  onChange={(e) => {
-                    const val = Number(e.target.value) || 0;
-                    setInn1Wickets(val);
-                    handleAutoResultEvaluation(inn1Runs, val, inn2Runs, inn2Wickets);
-                  }}
-                  className="w-full text-center text-lg font-bold py-2 border rounded-lg bg-background text-foreground"
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                  {bn.quickResult.overs}
-                </label>
-                <input
-                  type="text"
-                  value={inn1Overs}
-                  onChange={(e) => setInn1Overs(e.target.value)}
-                  className="w-full text-center text-lg font-bold py-2 border rounded-lg bg-background text-foreground"
-                />
-              </div>
-            </div>
-
-            {/* Optional Shortened Match overs */}
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
             <div>
-              <label className="text-[10px] text-muted-foreground block mb-1">
-                {bn.quickResult.allottedOvers}
+              <label className="text-[11px] font-medium text-muted-foreground block mb-1">
+                {bn.quickResult.runs}
               </label>
               <input
-                type="text"
-                placeholder={bn.quickResult.allottedOversPlaceholder}
-                value={inn1AllottedOvers}
-                onChange={(e) => setInn1AllottedOvers(e.target.value)}
-                className="w-full text-xs px-2.5 py-1.5 border rounded-md bg-background text-foreground"
+                type="number"
+                min="0"
+                value={inn1Runs}
+                onChange={(e) => {
+                  const val = Number(e.target.value) || 0;
+                  setInn1Runs(val);
+                  handleAutoResultEvaluation(val, inn1Wickets, inn2Runs, inn2Wickets);
+                }}
+                className="w-full text-center text-base sm:text-lg font-bold min-h-[44px] py-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
-          </CardContent>
-        </Card>
+
+            <div>
+              <label className="text-[11px] font-medium text-muted-foreground block mb-1">
+                {bn.quickResult.wickets}
+              </label>
+              <input
+                type="number"
+                min="0"
+                max={maxSquadCap}
+                value={inn1Wickets}
+                onChange={(e) => {
+                  const val = Number(e.target.value) || 0;
+                  setInn1Wickets(val);
+                  handleAutoResultEvaluation(inn1Runs, val, inn2Runs, inn2Wickets);
+                }}
+                className="w-full text-center text-base sm:text-lg font-bold min-h-[44px] py-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-[11px] font-medium text-muted-foreground">
+                  {bn.quickResult.overs}
+                </label>
+                <InfoHint content={bn.quickResult.oversFormatHint} label="ওভার সংক্রান্ত নিয়ম" />
+              </div>
+              <input
+                type="text"
+                value={inn1Overs}
+                onChange={(e) => setInn1Overs(e.target.value)}
+                className="w-full text-center text-base sm:text-lg font-bold min-h-[44px] py-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+          </div>
+
+          {/* Shortened Match overs */}
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80">
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-[11px] text-muted-foreground">
+                {bn.quickResult.allottedOvers}
+              </label>
+              <InfoHint content={bn.quickResult.allottedOversHint} label="কমানো ওভার সংক্রান্ত তথ্য" />
+            </div>
+            <input
+              type="text"
+              placeholder={bn.quickResult.allottedOversPlaceholder}
+              value={inn1AllottedOvers}
+              onChange={(e) => setInn1AllottedOvers(e.target.value)}
+              className="w-full text-xs px-3 min-h-[44px] border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+        </div>
 
         {/* Innings 2 */}
-        <Card className="border border-border shadow-xs">
-          <CardContent className="p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-border pb-2">
-              <span className="text-xs font-bold text-foreground">
-                {bn.quickResult.innings2Title} — {team2.name}
-              </span>
-              <div className="text-[11px] text-emerald-700 font-semibold">
-                টার্গেট: {toBengaliDigits(inn1Runs + 1)} রান
-              </div>
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs p-4 sm:p-5 space-y-3">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+            <span className="text-xs sm:text-sm font-bold text-foreground truncate">
+              {team2.name}
+            </span>
+            <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold shrink-0">
+              টার্গেট: {toBengaliDigits(inn1Runs + 1)} রান
             </div>
+          </div>
 
-            <div className="grid grid-cols-3 gap-2">
-              <div>
-                <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                  {bn.quickResult.runs}
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  value={inn2Runs}
-                  onChange={(e) => {
-                    const val = Number(e.target.value) || 0;
-                    setInn2Runs(val);
-                    handleAutoResultEvaluation(inn1Runs, inn1Wickets, val, inn2Wickets);
-                  }}
-                  className="w-full text-center text-lg font-bold py-2 border rounded-lg bg-background text-foreground"
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                  {bn.quickResult.wickets}
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  max={maxSquadCap}
-                  value={inn2Wickets}
-                  onChange={(e) => {
-                    const val = Number(e.target.value) || 0;
-                    setInn2Wickets(val);
-                    handleAutoResultEvaluation(inn1Runs, inn1Wickets, inn2Runs, val);
-                  }}
-                  className="w-full text-center text-lg font-bold py-2 border rounded-lg bg-background text-foreground"
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                  {bn.quickResult.overs}
-                </label>
-                <input
-                  type="text"
-                  value={inn2Overs}
-                  onChange={(e) => setInn2Overs(e.target.value)}
-                  className="w-full text-center text-lg font-bold py-2 border rounded-lg bg-background text-foreground"
-                />
-              </div>
-            </div>
-
-            {/* Optional Shortened Match overs */}
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
             <div>
-              <label className="text-[10px] text-muted-foreground block mb-1">
-                {bn.quickResult.allottedOvers}
+              <label className="text-[11px] font-medium text-muted-foreground block mb-1">
+                {bn.quickResult.runs}
               </label>
               <input
-                type="text"
-                placeholder={bn.quickResult.allottedOversPlaceholder}
-                value={inn2AllottedOvers}
-                onChange={(e) => setInn2AllottedOvers(e.target.value)}
-                className="w-full text-xs px-2.5 py-1.5 border rounded-md bg-background text-foreground"
+                type="number"
+                min="0"
+                value={inn2Runs}
+                onChange={(e) => {
+                  const val = Number(e.target.value) || 0;
+                  setInn2Runs(val);
+                  handleAutoResultEvaluation(inn1Runs, inn1Wickets, val, inn2Wickets);
+                }}
+                className="w-full text-center text-base sm:text-lg font-bold min-h-[44px] py-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
-          </CardContent>
-        </Card>
+
+            <div>
+              <label className="text-[11px] font-medium text-muted-foreground block mb-1">
+                {bn.quickResult.wickets}
+              </label>
+              <input
+                type="number"
+                min="0"
+                max={maxSquadCap}
+                value={inn2Wickets}
+                onChange={(e) => {
+                  const val = Number(e.target.value) || 0;
+                  setInn2Wickets(val);
+                  handleAutoResultEvaluation(inn1Runs, inn1Wickets, inn2Runs, val);
+                }}
+                className="w-full text-center text-base sm:text-lg font-bold min-h-[44px] py-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-[11px] font-medium text-muted-foreground">
+                  {bn.quickResult.overs}
+                </label>
+                <InfoHint content={bn.quickResult.oversFormatHint} label="ওভার সংক্রান্ত নিয়ম" />
+              </div>
+              <input
+                type="text"
+                value={inn2Overs}
+                onChange={(e) => setInn2Overs(e.target.value)}
+                className="w-full text-center text-base sm:text-lg font-bold min-h-[44px] py-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+          </div>
+
+          {/* Shortened Match overs */}
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80">
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-[11px] text-muted-foreground">
+                {bn.quickResult.allottedOvers}
+              </label>
+              <InfoHint content={bn.quickResult.allottedOversHint} label="কমানো ওভার সংক্রান্ত তথ্য" />
+            </div>
+            <input
+              type="text"
+              placeholder={bn.quickResult.allottedOversPlaceholder}
+              value={inn2AllottedOvers}
+              onChange={(e) => setInn2AllottedOvers(e.target.value)}
+              className="w-full text-xs px-3 min-h-[44px] border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+        </div>
       </div>
 
       {/* Section 3: Winner & Structured Result */}
-      <Card className="border border-border shadow-xs">
-        <CardContent className="p-4 space-y-3">
-          <div className="flex items-center justify-between border-b border-border pb-2">
-            <span className="text-xs font-bold text-foreground">
-              {bn.quickResult.winnerLabel} ও ফলাফল
-            </span>
-            <Badge className="bg-emerald-600 text-white text-[10px]">
-              ফাইনাল ফলাফল
-            </Badge>
-          </div>
+      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs p-4 sm:p-5 space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+          <span className="text-xs sm:text-sm font-bold text-foreground">
+            {bn.quickResult.winnerLabel} ও ফলাফল
+          </span>
+          <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 text-[10px]">
+            ফলাফল
+          </Badge>
+        </div>
 
-          {/* Winner Selector */}
+        {/* Winner Selector */}
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <label className="text-xs font-semibold text-foreground">
+              {bn.quickResult.winnerLabel}
+            </label>
+            {isDownstreamLocked && (
+              <Badge variant="outline" className="text-[10px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800">
+                {bn.quickResult.downstreamLockedNotice}
+              </Badge>
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={isDownstreamLocked}
+              onClick={() => {
+                if (isDownstreamLocked) return;
+                setWinnerTeamId(teamAId);
+                if (resultType === "TIE") setResultType("BY_RUNS");
+              }}
+              className={`min-h-[44px] py-2 px-3 text-xs font-semibold rounded-xl border text-center transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                isDownstreamLocked
+                  ? winnerTeamId === teamAId
+                    ? "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700 cursor-not-allowed opacity-90"
+                    : "bg-slate-50 dark:bg-slate-900 text-slate-400 dark:text-slate-600 border-slate-200 dark:border-slate-800 cursor-not-allowed opacity-50"
+                  : winnerTeamId === teamAId
+                  ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-500 shadow-xs"
+                  : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
+              }`}
+            >
+              {winnerTeamId === teamAId && <Check className="size-3.5 text-emerald-600 shrink-0" />}
+              <span className="truncate">{teamA.name}</span>
+            </button>
+            <button
+              type="button"
+              disabled={isDownstreamLocked}
+              onClick={() => {
+                if (isDownstreamLocked) return;
+                setWinnerTeamId(teamBId);
+                if (resultType === "TIE") setResultType("BY_WICKETS");
+              }}
+              className={`min-h-[44px] py-2 px-3 text-xs font-semibold rounded-xl border text-center transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                isDownstreamLocked
+                  ? winnerTeamId === teamBId
+                    ? "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700 cursor-not-allowed opacity-90"
+                    : "bg-slate-50 dark:bg-slate-900 text-slate-400 dark:text-slate-600 border-slate-200 dark:border-slate-800 cursor-not-allowed opacity-50"
+                  : winnerTeamId === teamBId
+                  ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-500 shadow-xs"
+                  : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
+              }`}
+            >
+              {winnerTeamId === teamBId && <Check className="size-3.5 text-emerald-600 shrink-0" />}
+              <span className="truncate">{teamB.name}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Result Type & Margin with InfoHint */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-semibold text-foreground">
-                {bn.quickResult.winnerLabel}
-              </label>
-              {isDownstreamLocked && (
-                <Badge variant="outline" className="text-[10px] text-amber-800 bg-amber-50 border-amber-300">
-                  {bn.quickResult.downstreamLockedNotice}
-                </Badge>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                disabled={isDownstreamLocked}
-                onClick={() => {
-                  if (isDownstreamLocked) return;
-                  setWinnerTeamId(teamAId);
-                  if (resultType === "TIE") setResultType("BY_RUNS");
-                }}
-                className={`py-2 px-3 text-xs font-semibold rounded-lg border text-center transition-all ${
-                  isDownstreamLocked
-                    ? winnerTeamId === teamAId
-                      ? "bg-emerald-700 text-white border-emerald-800 cursor-not-allowed opacity-90"
-                      : "bg-muted text-muted-foreground border-border cursor-not-allowed opacity-50"
-                    : winnerTeamId === teamAId
-                    ? "bg-emerald-600 text-white border-emerald-700 shadow-xs"
-                    : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
-                }`}
-              >
-                {teamA.name}
-              </button>
-              <button
-                type="button"
-                disabled={isDownstreamLocked}
-                onClick={() => {
-                  if (isDownstreamLocked) return;
-                  setWinnerTeamId(teamBId);
-                  if (resultType === "TIE") setResultType("BY_WICKETS");
-                }}
-                className={`py-2 px-3 text-xs font-semibold rounded-lg border text-center transition-all ${
-                  isDownstreamLocked
-                    ? winnerTeamId === teamBId
-                      ? "bg-emerald-700 text-white border-emerald-800 cursor-not-allowed opacity-90"
-                      : "bg-muted text-muted-foreground border-border cursor-not-allowed opacity-50"
-                    : winnerTeamId === teamBId
-                    ? "bg-emerald-600 text-white border-emerald-700 shadow-xs"
-                    : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
-                }`}
-              >
-                {teamB.name}
-              </button>
-            </div>
-          </div>
-
-          {/* Result Type & Margin */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-            <div>
-              <label className="text-xs font-medium text-muted-foreground block mb-1">
+              <label className="text-xs font-medium text-muted-foreground">
                 {bn.quickResult.resultTypeLabel}
               </label>
-              <select
-                value={resultType}
-                onChange={(e) => setResultType(e.target.value as MatchResultTypeValue)}
-                className="w-full text-xs px-2.5 py-2 border rounded-lg bg-background text-foreground"
-              >
-                <option value="BY_RUNS">{bn.quickResult.typeByRuns}</option>
-                <option value="BY_WICKETS">{bn.quickResult.typeByWickets}</option>
-                <option value="SUPER_OVER">{bn.quickResult.typeSuperOver}</option>
-                <option value="TIE">{bn.quickResult.typeTie}</option>
-                <option value="WALKOVER">{bn.quickResult.typeWalkover}</option>
-                <option value="ABANDONED">{bn.quickResult.typeAbandoned}</option>
-              </select>
+              <InfoHint content={bn.quickResult.resultTypeRulesHint} label="ফলাফলের ধরন সংক্রান্ত নিয়ম" />
             </div>
-
-            {resultType === "BY_RUNS" && (
-              <div>
-                <label className="text-xs font-medium text-muted-foreground block mb-1">
-                  {bn.quickResult.marginRunsLabel}
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  value={marginRuns}
-                  onChange={(e) => setMarginRuns(Number(e.target.value) || 0)}
-                  className="w-full text-xs px-2.5 py-2 border rounded-lg bg-background text-foreground"
-                />
-              </div>
-            )}
-
-            {resultType === "BY_WICKETS" && (
-              <div>
-                <label className="text-xs font-medium text-muted-foreground block mb-1">
-                  {bn.quickResult.marginWicketsLabel}
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  value={marginWickets}
-                  onChange={(e) => setMarginWickets(Number(e.target.value) || 0)}
-                  className="w-full text-xs px-2.5 py-2 border rounded-lg bg-background text-foreground"
-                />
-              </div>
-            )}
-          </div>
-
-          {/* Win Margin Preview Banner */}
-          {resultTextPreview && (
-            <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-center text-xs font-bold text-emerald-800">
-              ফলাফল: {resultTextPreview}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Section 4: Top Performers (Top 2-4 Batters / Bowlers) + Inline Player Add */}
-      <Card className="border border-border shadow-xs">
-        <CardContent className="p-4 space-y-4">
-          <div className="flex items-center justify-between border-b border-border pb-2">
-            <div>
-              <span className="text-xs font-bold text-foreground">
-                {bn.quickResult.topPerformersTitle}
-              </span>
-              <p className="text-[10px] text-muted-foreground">
-                {bn.quickResult.topPerformersDesc}
-              </p>
-            </div>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setInlineTeamId(teamAId);
-                setShowInlineAddModal(true);
-              }}
-              className="text-xs text-emerald-700 border-emerald-300 hover:bg-emerald-50 h-8 gap-1"
-            >
-              <UserPlus className="size-3.5" />
-              <span>{bn.quickResult.inlineAddBtn}</span>
-            </Button>
-          </div>
-
-          {/* Player Pickers for Team A and Team B */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* Team A Picker */}
-            <div className="p-2.5 rounded-lg bg-muted/30 border border-border space-y-2">
-              <span className="text-[11px] font-semibold text-foreground block">
-                {teamA.name} থেকে পারফর্মার যোগ করুন:
-              </span>
-              {squadA.length === 0 ? (
-                <div className="text-[11px] text-amber-600 italic">
-                  কোনো খেলোয়াড় নিবন্ধিত নেই। নিচের বাটনে নতুন খেলোয়াড় যোগ করুন।
-                </div>
-              ) : (
-                <select
-                  onChange={(e) => {
-                    const found = squadA.find((s) => s.player.id === e.target.value);
-                    if (found) handleAddPerformer(teamAId, found.player);
-                    e.target.value = "";
-                  }}
-                  className="w-full text-xs px-2 py-1.5 border rounded-md bg-background text-foreground"
-                >
-                  <option value="">+ খেলোয়াড় নির্বাচন করুন</option>
-                  {squadA.map((s) => (
-                    <option key={s.player.id} value={s.player.id}>
-                      {s.player.name} ({s.player.khelaghorId})
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-
-            {/* Team B Picker */}
-            <div className="p-2.5 rounded-lg bg-muted/30 border border-border space-y-2">
-              <span className="text-[11px] font-semibold text-foreground block">
-                {teamB.name} থেকে পারফর্মার যোগ করুন:
-              </span>
-              {squadB.length === 0 ? (
-                <div className="text-[11px] text-amber-600 italic">
-                  কোনো খেলোয়াড় নিবন্ধিত নেই। নিচের বাটনে নতুন খেলোয়াড় যোগ করুন।
-                </div>
-              ) : (
-                <select
-                  onChange={(e) => {
-                    const found = squadB.find((s) => s.player.id === e.target.value);
-                    if (found) handleAddPerformer(teamBId, found.player);
-                    e.target.value = "";
-                  }}
-                  className="w-full text-xs px-2 py-1.5 border rounded-md bg-background text-foreground"
-                >
-                  <option value="">+ খেলোয়াড় নির্বাচন করুন</option>
-                  {squadB.map((s) => (
-                    <option key={s.player.id} value={s.player.id}>
-                      {s.player.name} ({s.player.khelaghorId})
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-          </div>
-
-          {/* Added Performers List */}
-          {performers.length === 0 ? (
-            <div className="text-center py-4 text-xs text-muted-foreground border border-dashed rounded-lg">
-              কোনো পারফর্মার যোগ করা হয়নি। ম্যান অব দ্য ম্যাচ ও ব্যক্তিগত স্কোরের জন্য ২-৪ জন সেরা খেলোয়াড় যোগ করুন।
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {performers.map((p) => {
-                const teamName = p.teamId === teamAId ? teamA.name : teamB.name;
-                return (
-                  <div
-                    key={p.playerId}
-                    className="p-3 rounded-lg border border-border bg-card space-y-2.5 shadow-2xs"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-foreground">
-                          {p.playerName}
-                        </span>
-                        <Badge variant="outline" className="text-[10px] py-0">
-                          {teamName}
-                        </Badge>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleRemovePerformer(p.playerId)}
-                        className="text-rose-600 hover:text-rose-700 h-6 px-1.5 text-xs"
-                      >
-                        <Trash2 className="size-3.5 mr-1" />
-                        <span>বাদ দিন</span>
-                      </Button>
-                    </div>
-
-                    {/* Batting inputs */}
-                    <div className="grid grid-cols-4 gap-2 text-xs">
-                      <div>
-                        <span className="text-[10px] text-muted-foreground block">রান</span>
-                        <input
-                          type="number"
-                          min="0"
-                          value={p.runs}
-                          onChange={(e) =>
-                            updatePerformerField(p.playerId, "runs", Number(e.target.value) || 0)
-                          }
-                          className="w-full text-center py-1 border rounded bg-background"
-                        />
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-muted-foreground block">বল</span>
-                        <input
-                          type="number"
-                          min="0"
-                          value={p.ballsFaced}
-                          onChange={(e) =>
-                            updatePerformerField(p.playerId, "ballsFaced", Number(e.target.value) || 0)
-                          }
-                          className="w-full text-center py-1 border rounded bg-background"
-                        />
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-muted-foreground block">৪</span>
-                        <input
-                          type="number"
-                          min="0"
-                          value={p.fours}
-                          onChange={(e) =>
-                            updatePerformerField(p.playerId, "fours", Number(e.target.value) || 0)
-                          }
-                          className="w-full text-center py-1 border rounded bg-background"
-                        />
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-muted-foreground block">৬</span>
-                        <input
-                          type="number"
-                          min="0"
-                          value={p.sixes}
-                          onChange={(e) =>
-                            updatePerformerField(p.playerId, "sixes", Number(e.target.value) || 0)
-                          }
-                          className="w-full text-center py-1 border rounded bg-background"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Bowling & Fielding inputs */}
-                    <div className="grid grid-cols-4 gap-2 text-xs pt-1 border-t border-border/50">
-                      <div>
-                        <span className="text-[10px] text-muted-foreground block">ওভার</span>
-                        <input
-                          type="text"
-                          value={p.oversBowled}
-                          onChange={(e) =>
-                            updatePerformerField(p.playerId, "oversBowled", e.target.value)
-                          }
-                          className="w-full text-center py-1 border rounded bg-background"
-                        />
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-muted-foreground block">রান দেওয়া</span>
-                        <input
-                          type="number"
-                          min="0"
-                          value={p.runsConceded}
-                          onChange={(e) =>
-                            updatePerformerField(
-                              p.playerId,
-                              "runsConceded",
-                              Number(e.target.value) || 0
-                            )
-                          }
-                          className="w-full text-center py-1 border rounded bg-background"
-                        />
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-muted-foreground block">উইকেট</span>
-                        <input
-                          type="number"
-                          min="0"
-                          value={p.wickets}
-                          onChange={(e) =>
-                            updatePerformerField(p.playerId, "wickets", Number(e.target.value) || 0)
-                          }
-                          className="w-full text-center py-1 border rounded bg-background"
-                        />
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-muted-foreground block">ক্যাচ</span>
-                        <input
-                          type="number"
-                          min="0"
-                          value={p.catches}
-                          onChange={(e) =>
-                            updatePerformerField(p.playerId, "catches", Number(e.target.value) || 0)
-                          }
-                          className="w-full text-center py-1 border rounded bg-background"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Section 5: Auto-Suggest MoM (Man of the Match) */}
-      <Card className="border border-border shadow-xs">
-        <CardContent className="p-4 space-y-3">
-          <div className="flex items-center justify-between border-b border-border pb-2">
-            <div className="flex items-center gap-1.5">
-              <Trophy className="size-4 text-amber-500" />
-              <span className="text-xs font-bold text-foreground">
-                {bn.quickResult.momSectionTitle}
-              </span>
-            </div>
-            <Badge className="bg-amber-100 text-amber-800 border-amber-300 text-[10px] flex items-center gap-1">
-              <Sparkles className="size-3" />
-              <span>{bn.quickResult.momAutoSuggestBadge}</span>
-            </Badge>
-          </div>
-
-          <p className="text-[11px] text-muted-foreground">
-            {bn.quickResult.momSuggestedDesc}
-          </p>
-
-          {/* Top 3 Suggestion Chips */}
-          {suggestedMoMs.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              {suggestedMoMs.map((sug) => {
-                const isSelected = selectedMomId === sug.playerId;
-                return (
-                  <button
-                    key={sug.playerId}
-                    type="button"
-                    onClick={() => setSelectedMomId(sug.playerId)}
-                    className={`p-2.5 rounded-lg border text-left transition-all relative ${
-                      isSelected
-                        ? "bg-amber-50 border-amber-400 shadow-xs"
-                        : "bg-muted/40 border-border hover:bg-muted"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-foreground">
-                        {sug.playerName}
-                      </span>
-                      <Badge className="text-[9px] px-1 py-0 bg-amber-600 text-white">
-                        {toBengaliDigits(sug.impactPoints)} পয়েন্ট
-                      </Badge>
-                    </div>
-                    <p className="text-[10px] text-muted-foreground mt-1 truncate">
-                      {sug.summaryBangla}
-                    </p>
-                    {isSelected && (
-                      <div className="absolute top-1.5 right-1.5 size-4 bg-amber-500 rounded-full flex items-center justify-center text-white">
-                        <Check className="size-2.5" />
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="text-xs text-slate-400 italic py-1">
-              পারফর্মার যোগ করলে সেরা ৩ জনের পয়েন্ট অনুযায়ী প্রস্তাবনা প্রদর্শিত হবে।
-            </div>
-          )}
-
-          {/* Manual MoM Select Dropdown */}
-          <div className="pt-2 border-t border-border">
-            <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-              বা অন্য যেকোনো খেলোয়াড় নির্বাচন করুন:
-            </label>
             <select
-              value={selectedMomId}
-              onChange={(e) => setSelectedMomId(e.target.value)}
-              className="w-full text-xs px-2.5 py-2 border rounded-lg bg-background text-foreground"
+              value={resultType}
+              onChange={(e) => setResultType(e.target.value as MatchResultTypeValue)}
+              className="w-full text-xs px-3 min-h-[44px] border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
             >
-              <option value="">-- ম্যান অব দ্য ম্যাচ বেছে নিন --</option>
-              {allSquadPlayers.map((player) => (
-                <option key={player.id} value={player.id}>
-                  {player.name} ({player.teamName} - {player.khelaghorId})
-                </option>
-              ))}
+              <option value="BY_RUNS">{bn.quickResult.typeByRuns}</option>
+              <option value="BY_WICKETS">{bn.quickResult.typeByWickets}</option>
+              <option value="SUPER_OVER">{bn.quickResult.typeSuperOver}</option>
+              <option value="TIE">{bn.quickResult.typeTie}</option>
+              <option value="WALKOVER">{bn.quickResult.typeWalkover}</option>
+              <option value="ABANDONED">{bn.quickResult.typeAbandoned}</option>
             </select>
           </div>
-        </CardContent>
-      </Card>
 
-      {/* Section 6: Squad Lock & Elimination Warning + Submit Button */}
-      <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 text-xs text-amber-900 space-y-1">
-        <div className="flex items-center gap-1.5 font-bold">
-          <ShieldAlert className="size-4 text-amber-600 shrink-0" />
-          <span>নকআউট টুর্নামেন্ট নীতি:</span>
+          {resultType === "BY_RUNS" && (
+            <div>
+              <label className="text-xs font-medium text-muted-foreground block mb-1.5">
+                {bn.quickResult.marginRunsLabel}
+              </label>
+              <input
+                type="number"
+                min="0"
+                value={marginRuns}
+                onChange={(e) => setMarginRuns(Number(e.target.value) || 0)}
+                className="w-full text-xs px-3 min-h-[44px] border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+          )}
+
+          {resultType === "BY_WICKETS" && (
+            <div>
+              <label className="text-xs font-medium text-muted-foreground block mb-1.5">
+                {bn.quickResult.marginWicketsLabel}
+              </label>
+              <input
+                type="number"
+                min="0"
+                value={marginWickets}
+                onChange={(e) => setMarginWickets(Number(e.target.value) || 0)}
+                className="w-full text-xs px-3 min-h-[44px] border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+          )}
         </div>
-        <p className="text-[11px] leading-relaxed">
+
+        {/* Win Margin Preview Banner */}
+        {resultTextPreview && (
+          <div className="p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-center text-xs font-bold text-emerald-800 dark:text-emerald-300">
+            ফলাফল: {resultTextPreview}
+          </div>
+        )}
+      </div>
+
+      {/* Section 4: Top Performers + Inline Player Add */}
+      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs p-4 sm:p-5 space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs sm:text-sm font-bold text-foreground">
+              {bn.quickResult.topPerformersTitle}
+            </span>
+            <InfoHint content={bn.quickResult.partialStatsHint} label="পারফর্মার সংক্রান্ত নিয়ম" />
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setInlineTeamId(teamAId);
+              setShowInlineAddModal(true);
+            }}
+            className="text-xs min-h-[44px] h-9 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 gap-1.5 rounded-xl cursor-pointer"
+          >
+            <UserPlus className="size-3.5" />
+            <span>{bn.quickResult.inlineAddBtn}</span>
+          </Button>
+        </div>
+
+        {/* Player Pickers for Team A and Team B */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {/* Team A Picker */}
+          <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-1.5">
+            <span className="text-xs font-semibold text-foreground block truncate">
+              {teamA.name}
+            </span>
+            {squadA.length === 0 ? (
+              <div className="text-[11px] text-amber-700 dark:text-amber-400">
+                খেলোয়াড় নেই। উপরের বাটনে খেলোয়াড় যোগ করুন।
+              </div>
+            ) : (
+              <select
+                onChange={(e) => {
+                  const found = squadA.find((s) => s.player.id === e.target.value);
+                  if (found) handleAddPerformer(teamAId, found.player);
+                  e.target.value = "";
+                }}
+                className="w-full text-xs px-2.5 min-h-[44px] border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+              >
+                <option value="">+ খেলোয়াড় নির্বাচন করুন</option>
+                {squadA.map((s) => (
+                  <option key={s.player.id} value={s.player.id}>
+                    {s.player.name} ({s.player.khelaghorId})
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          {/* Team B Picker */}
+          <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-1.5">
+            <span className="text-xs font-semibold text-foreground block truncate">
+              {teamB.name}
+            </span>
+            {squadB.length === 0 ? (
+              <div className="text-[11px] text-amber-700 dark:text-amber-400">
+                খেলোয়াড় নেই। উপরের বাটনে খেলোয়াড় যোগ করুন।
+              </div>
+            ) : (
+              <select
+                onChange={(e) => {
+                  const found = squadB.find((s) => s.player.id === e.target.value);
+                  if (found) handleAddPerformer(teamBId, found.player);
+                  e.target.value = "";
+                }}
+                className="w-full text-xs px-2.5 min-h-[44px] border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+              >
+                <option value="">+ খেলোয়াড় নির্বাচন করুন</option>
+                {squadB.map((s) => (
+                  <option key={s.player.id} value={s.player.id}>
+                    {s.player.name} ({s.player.khelaghorId})
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        </div>
+
+        {/* Added Performers List */}
+        {performers.length === 0 ? (
+          <div className="text-center py-6 text-xs text-muted-foreground border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
+            কোনো পারফর্মার যোগ করা হয়নি। ম্যান অব দ্য ম্যাচ ও টুর্নামেন্ট তালিকার জন্য সেরা খেলোয়াড় নির্বাচন করুন।
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {performers.map((p) => {
+              const teamName = p.teamId === teamAId ? teamA.name : teamB.name;
+              return (
+                <div
+                  key={p.playerId}
+                  className="p-3 sm:p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3 shadow-2xs"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-xs sm:text-sm font-bold text-foreground truncate">
+                        {p.playerName}
+                      </span>
+                      <Badge variant="outline" className="text-[10px] py-0.5 px-2 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 shrink-0">
+                        {teamName}
+                      </Badge>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleRemovePerformer(p.playerId)}
+                      className="text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 min-h-[44px] h-9 px-2 text-xs cursor-pointer"
+                    >
+                      <Trash2 className="size-3.5 mr-1" />
+                      <span>বাদ দিন</span>
+                    </Button>
+                  </div>
+
+                  {/* Batting inputs */}
+                  <div className="grid grid-cols-4 gap-1.5 sm:gap-2 text-xs">
+                    <div>
+                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">রান</span>
+                      <input
+                        type="number"
+                        min="0"
+                        value={p.runs}
+                        onChange={(e) =>
+                          updatePerformerField(p.playerId, "runs", Number(e.target.value) || 0)
+                        }
+                        className="w-full text-center min-h-[40px] py-1 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">বল</span>
+                      <input
+                        type="number"
+                        min="0"
+                        value={p.ballsFaced}
+                        onChange={(e) =>
+                          updatePerformerField(p.playerId, "ballsFaced", Number(e.target.value) || 0)
+                        }
+                        className="w-full text-center min-h-[40px] py-1 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">৪</span>
+                      <input
+                        type="number"
+                        min="0"
+                        value={p.fours}
+                        onChange={(e) =>
+                          updatePerformerField(p.playerId, "fours", Number(e.target.value) || 0)
+                        }
+                        className="w-full text-center min-h-[40px] py-1 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">৬</span>
+                      <input
+                        type="number"
+                        min="0"
+                        value={p.sixes}
+                        onChange={(e) =>
+                          updatePerformerField(p.playerId, "sixes", Number(e.target.value) || 0)
+                        }
+                        className="w-full text-center min-h-[40px] py-1 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Bowling & Fielding inputs */}
+                  <div className="grid grid-cols-4 gap-1.5 sm:gap-2 text-xs pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <div>
+                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">ওভার</span>
+                      <input
+                        type="text"
+                        value={p.oversBowled}
+                        onChange={(e) =>
+                          updatePerformerField(p.playerId, "oversBowled", e.target.value)
+                        }
+                        className="w-full text-center min-h-[40px] py-1 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">রান খরচ</span>
+                      <input
+                        type="number"
+                        min="0"
+                        value={p.runsConceded}
+                        onChange={(e) =>
+                          updatePerformerField(
+                            p.playerId,
+                            "runsConceded",
+                            Number(e.target.value) || 0
+                          )
+                        }
+                        className="w-full text-center min-h-[40px] py-1 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">উইকেট</span>
+                      <input
+                        type="number"
+                        min="0"
+                        value={p.wickets}
+                        onChange={(e) =>
+                          updatePerformerField(p.playerId, "wickets", Number(e.target.value) || 0)
+                        }
+                        className="w-full text-center min-h-[40px] py-1 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">ক্যাচ</span>
+                      <input
+                        type="number"
+                        min="0"
+                        value={p.catches}
+                        onChange={(e) =>
+                          updatePerformerField(p.playerId, "catches", Number(e.target.value) || 0)
+                        }
+                        className="w-full text-center min-h-[40px] py-1 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Section 5: MoM */}
+      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs p-4 sm:p-5 space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+          <div className="flex items-center gap-1.5">
+            <Trophy className="size-4 text-emerald-600" />
+            <span className="text-xs sm:text-sm font-bold text-foreground">
+              {bn.quickResult.momSectionTitle}
+            </span>
+            <InfoHint content={bn.quickResult.momAutoSuggestHint} label="ম্যান অব দ্য ম্যাচ তথ্য" />
+          </div>
+          <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 text-[10px] flex items-center gap-1">
+            <Sparkles className="size-3" />
+            <span>{bn.quickResult.momAutoSuggestBadge}</span>
+          </Badge>
+        </div>
+
+        {/* Top 3 Suggestion Chips */}
+        {suggestedMoMs.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+            {suggestedMoMs.map((sug) => {
+              const isSelected = selectedMomId === sug.playerId;
+              return (
+                <button
+                  key={sug.playerId}
+                  type="button"
+                  onClick={() => setSelectedMomId(sug.playerId)}
+                  className={`min-h-[48px] p-3 rounded-xl border text-left transition-all relative cursor-pointer ${
+                    isSelected
+                      ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-xs"
+                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-xs font-bold text-foreground truncate">
+                      {sug.playerName}
+                    </span>
+                    <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 bg-emerald-50/50 dark:bg-emerald-950/50 shrink-0">
+                      {toBengaliDigits(sug.impactPoints)} পয়েন্ট
+                    </Badge>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground mt-1 truncate">
+                    {sug.summaryBangla}
+                  </p>
+                  {isSelected && (
+                    <div className="absolute top-2 right-2 size-4 bg-emerald-600 rounded-full flex items-center justify-center text-white">
+                      <Check className="size-2.5" />
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="text-xs text-muted-foreground italic py-1">
+            পারফর্মার যোগ করলে সেরা ৩ জনের পয়েন্ট অনুযায়ী প্রস্তাবনা প্রদর্শিত হবে।
+          </div>
+        )}
+
+        {/* Manual MoM Select Dropdown */}
+        <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+          <label className="text-xs font-medium text-muted-foreground block mb-1.5">
+            বা অন্য যেকোনো খেলোয়াড় নির্বাচন করুন:
+          </label>
+          <select
+            value={selectedMomId}
+            onChange={(e) => setSelectedMomId(e.target.value)}
+            className="w-full text-xs px-3 min-h-[44px] border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+          >
+            <option value="">-- ম্যান অব দ্য ম্যাচ বেছে নিন --</option>
+            {allSquadPlayers.map((player) => (
+              <option key={player.id} value={player.id}>
+                {player.name} ({player.teamName} - {player.khelaghorId})
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Tournament Policy Banner */}
+      <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 space-y-1">
+        <div className="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200">
+          <ShieldAlert className="size-4 text-emerald-600 shrink-0" />
+          <span>টুর্নামেন্ট নীতি</span>
+        </div>
+        <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
           {bn.quickResult.squadLockedNotice}
         </p>
       </div>
 
+      {/* ONE Solid Emerald Primary Submit Button */}
       <Button
         type="button"
         disabled={isSubmitting}
         onClick={handleSubmit}
-        className="w-full h-12 text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-md gap-2"
+        className="w-full min-h-[48px] h-12 text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs gap-2 cursor-pointer transition-colors"
       >
         <Trophy className="size-4" />
         <span>
@@ -1388,47 +1408,47 @@ export function QuickResultForm({
 
       {/* Modal: Inline Match-Day Player Add */}
       {showInlineAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 overflow-y-auto">
-          <div className="bg-card border border-border w-full max-w-md rounded-xl shadow-xl p-5 space-y-4 my-8">
-            <div className="flex items-center justify-between border-b border-border pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-md rounded-2xl shadow-xl p-5 space-y-4 my-8">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <div>
                 <h3 className="text-base font-bold text-foreground">
                   {bn.quickResult.inlineAddTitle}
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  নিবন্ধন ছাড়া উপস্থিত খেলোয়াড় সরাসরি স্কোয়াডে যোগ করুন
+                  অনুপস্থিত বা নতুন খেলোয়াড় স্কোয়াডে যোগ করুন
                 </p>
               </div>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => setShowInlineAddModal(false)}
-                className="h-8 w-8 p-0"
+                className="h-9 w-9 p-0 rounded-full cursor-pointer"
               >
                 ✕
               </Button>
             </div>
 
             {inlineError && (
-              <div className="p-2.5 text-xs bg-rose-50 border border-rose-300 text-rose-800 rounded-lg flex items-start gap-1.5">
+              <div className="p-3 text-xs bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-200 rounded-xl flex items-start gap-2">
                 <AlertCircle className="size-4 text-rose-600 shrink-0 mt-0.5" />
-                <span>{inlineError}</span>
+                <span className="leading-relaxed">{inlineError}</span>
               </div>
             )}
 
             <div className="space-y-3">
               <div>
-                <label className="text-xs font-semibold text-foreground block mb-1">
+                <label className="text-xs font-semibold text-foreground block mb-1.5">
                   কোন দলের খেলোয়াড়?
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setInlineTeamId(teamAId)}
-                    className={`py-2 px-3 text-xs font-semibold rounded-lg border text-center transition-all ${
+                    className={`min-h-[44px] py-2 px-3 text-xs font-semibold rounded-xl border text-center transition-all cursor-pointer ${
                       inlineTeamId === teamAId
-                        ? "bg-emerald-600 text-white border-emerald-700"
-                        : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
+                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-500 shadow-xs"
+                        : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
                     }`}
                   >
                     {teamA.name}
@@ -1436,10 +1456,10 @@ export function QuickResultForm({
                   <button
                     type="button"
                     onClick={() => setInlineTeamId(teamBId)}
-                    className={`py-2 px-3 text-xs font-semibold rounded-lg border text-center transition-all ${
+                    className={`min-h-[44px] py-2 px-3 text-xs font-semibold rounded-xl border text-center transition-all cursor-pointer ${
                       inlineTeamId === teamBId
-                        ? "bg-emerald-600 text-white border-emerald-700"
-                        : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
+                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-500 shadow-xs"
+                        : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
                     }`}
                   >
                     {teamB.name}
@@ -1456,20 +1476,20 @@ export function QuickResultForm({
                   placeholder={bn.quickResult.inlinePlayerNamePlaceholder}
                   value={inlineName}
                   onChange={(e) => setInlineName(e.target.value)}
-                  className="w-full text-xs px-3 py-2 border rounded-lg bg-background text-foreground"
+                  className="w-full text-xs px-3 min-h-[44px] border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 
               <div>
                 <label className="text-xs font-medium text-muted-foreground block mb-1">
-                  এলাকা / গ্রাম (ঐচ্ছিক)
+                  এলাকা বা গ্রাম
                 </label>
                 <input
                   type="text"
                   placeholder={bn.quickResult.inlinePlayerAreaPlaceholder}
                   value={inlineArea}
                   onChange={(e) => setInlineArea(e.target.value)}
-                  className="w-full text-xs px-3 py-2 border rounded-lg bg-background text-foreground"
+                  className="w-full text-xs px-3 min-h-[44px] border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 
@@ -1480,7 +1500,7 @@ export function QuickResultForm({
                 <select
                   value={inlineRole}
                   onChange={(e) => setInlineRole(e.target.value)}
-                  className="w-full text-xs px-3 py-2 border rounded-lg bg-background text-foreground"
+                  className="w-full text-xs px-3 min-h-[44px] border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
                 >
                   <option value="ALL_ROUNDER">{bn.squad.roleAllRounder}</option>
                   <option value="BATTER">{bn.squad.roleBatter}</option>
@@ -1489,13 +1509,13 @@ export function QuickResultForm({
                 </select>
               </div>
 
-              <div className="flex items-center gap-2 pt-1">
+              <div className="flex items-center gap-2 pt-1 min-h-[44px]">
                 <input
                   type="checkbox"
                   id="inlineMinor"
                   checked={inlineIsMinor}
                   onChange={(e) => setInlineIsMinor(e.target.checked)}
-                  className="size-4 rounded text-emerald-600"
+                  className="size-4 rounded text-emerald-600 cursor-pointer"
                 />
                 <label htmlFor="inlineMinor" className="text-xs text-foreground cursor-pointer">
                   {bn.squad.isMinor}
@@ -1503,12 +1523,12 @@ export function QuickResultForm({
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
+            <div className="flex items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800 pt-3">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setShowInlineAddModal(false)}
-                className="text-xs"
+                className="text-xs min-h-[44px] px-4 rounded-xl cursor-pointer"
               >
                 {bn.common.cancel}
               </Button>
@@ -1516,7 +1536,7 @@ export function QuickResultForm({
                 disabled={isAddingPlayer}
                 onClick={handleCreateInlinePlayer}
                 size="sm"
-                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs min-h-[44px] px-4 rounded-xl gap-1.5 cursor-pointer"
               >
                 <UserPlus className="size-3.5" />
                 <span>{isAddingPlayer ? "যোগ হচ্ছে..." : bn.quickResult.inlineAddBtn}</span>

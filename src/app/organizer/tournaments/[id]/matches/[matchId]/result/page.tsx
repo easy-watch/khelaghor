@@ -43,7 +43,7 @@ async function QuickResultDetail({
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/50 pb-16">
+    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950 pb-16 font-sans">
       <QuickResultForm
         tournamentId={tournamentId}
         matchId={matchId}
