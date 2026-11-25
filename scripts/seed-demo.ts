@@ -133,49 +133,58 @@ async function cleanupDemoTournament(slug: string) {
   });
   const candidatePlayerIds = Array.from(new Set(squadMembers.map((s) => s.playerId)));
 
-  await prisma.$transaction(async (tx) => {
-    await tx.playerMatchStats.updateMany({
-      where: { match: { tournamentId: existing.id }, deletedAt: null },
-      data: { deletedAt: now },
-    });
-
-    await tx.match.updateMany({
-      where: { tournamentId: existing.id, deletedAt: null },
-      data: { deletedAt: now },
-    });
-
-    await tx.tournamentTeam.updateMany({
-      where: { tournamentId: existing.id, deletedAt: null },
-      data: { deletedAt: now },
-    });
-
-    await tx.tournamentStaff.updateMany({
-      where: { tournamentId: existing.id },
-      data: { isActive: false },
-    });
-
-    await tx.tournament.update({
-      where: { id: existing.id },
-      data: { deletedAt: now, slug: mutatedSlug },
-    });
-
-    // Soft-delete demo players that are not enrolled in any other tournament
-    for (const playerId of candidatePlayerIds) {
-      const otherEnrollment = await tx.squadMember.findFirst({
-        where: {
-          playerId,
-          tournamentId: { not: existing.id },
-        },
-        select: { id: true },
+  await prisma.$transaction(
+    async (tx) => {
+      await tx.playerMatchStats.updateMany({
+        where: { match: { tournamentId: existing.id }, deletedAt: null },
+        data: { deletedAt: now },
       });
-      if (!otherEnrollment) {
-        await tx.player.updateMany({
-          where: { id: playerId, isClaimed: false, deletedAt: null },
-          data: { deletedAt: now },
+
+      await tx.match.updateMany({
+        where: { tournamentId: existing.id, deletedAt: null },
+        data: { deletedAt: now },
+      });
+
+      await tx.tournamentTeam.updateMany({
+        where: { tournamentId: existing.id, deletedAt: null },
+        data: { deletedAt: now },
+      });
+
+      await tx.tournamentStaff.updateMany({
+        where: { tournamentId: existing.id },
+        data: { isActive: false },
+      });
+
+      await tx.tournament.update({
+        where: { id: existing.id },
+        data: { deletedAt: now, slug: mutatedSlug },
+      });
+
+      // Soft-delete demo players that are not enrolled in any other tournament (batched)
+      if (candidatePlayerIds.length > 0) {
+        const enrolledElsewhere = await tx.squadMember.findMany({
+          where: {
+            playerId: { in: candidatePlayerIds },
+            tournamentId: { not: existing.id },
+          },
+          select: { playerId: true },
         });
+        const keepIds = new Set(enrolledElsewhere.map((s) => s.playerId));
+        const softDeleteIds = candidatePlayerIds.filter((id) => !keepIds.has(id));
+        if (softDeleteIds.length > 0) {
+          await tx.player.updateMany({
+            where: {
+              id: { in: softDeleteIds },
+              isClaimed: false,
+              deletedAt: null,
+            },
+            data: { deletedAt: now },
+          });
+        }
       }
-    }
-  });
+    },
+    { timeout: 30000, maxWait: 10000 }
+  );
 
   console.log(`🧹 Soft-deleted demo tournament "${slug}" -> "${mutatedSlug}" without touching any unrelated records.`);
 }
