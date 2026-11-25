@@ -809,6 +809,14 @@ export async function saveQuickResult({
         "WALKOVER_REQUIRES_WINNER"
       );
     }
+  } else if (data.resultType === "ABANDONED") {
+    if (isKnockoutStage && !data.winnerTeamId) {
+      throw new QuickResultServiceError(
+        "নকআউট ম্যাচে পরিত্যক্ত ফলাফল সংরক্ষণ করতে টস বা কমিটির সিদ্ধান্তের বিজয়ী দল নির্বাচন করুন",
+        400,
+        "KNOCKOUT_ABANDONED_REQUIRES_WINNER"
+      );
+    }
   }
 
   const transactionResult = await db.$transaction(async (tx) => {
@@ -1305,7 +1313,10 @@ export async function saveQuickResult({
     await tx.match.update({
       where: { id: matchId },
       data: {
-        status: MatchStatus.COMPLETED,
+        status:
+          data.resultType === "ABANDONED"
+            ? MatchStatus.ABANDONED
+            : MatchStatus.COMPLETED,
         rulesSnapshotJson: rulesSnapshot,
         winnerTeamId: data.winnerTeamId || null,
         resultType: data.resultType as MatchResultType,

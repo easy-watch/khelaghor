@@ -27,6 +27,7 @@ export const GenerateFixturesSchema = z.object({
   defaultGroundName: z.string().optional(),
   defaultScheduledAt: z.union([z.string(), z.date()]).optional(),
   targetSize: z.number().int().min(2).optional(),
+  drawSeed: z.string().trim().min(1).max(100).optional(),
   recreate: z.boolean().default(false),
 }).superRefine((data, ctx) => {
   if (data.mode === "MANUAL") {

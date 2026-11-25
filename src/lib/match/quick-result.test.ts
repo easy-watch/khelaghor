@@ -710,5 +710,65 @@ describe("Task 2.4: Quick Result Entry, Inline Match-Day Player Add & Auto-Sugge
         })
       ).rejects.toThrow("নকআউট ম্যাচে টাই ফলাফল সংরক্ষণ করতে সুপার ওভার বা টাইব্রেকার বিজয়ী দল নির্বাচন করুন");
     });
+
+    it("blocks saving knockout ABANDONED results without an assigned winner, and sets status to ABANDONED when winner is provided", async () => {
+      const dummyInnings1 = {
+        battingTeamId: teamAId,
+        bowlingTeamId: teamBId,
+        runs: 0,
+        wickets: 0,
+        overs: "0.0",
+      };
+      const dummyInnings2 = {
+        battingTeamId: teamBId,
+        bowlingTeamId: teamAId,
+        runs: 0,
+        wickets: 0,
+        overs: "0.0",
+      };
+
+      // 1. Without winner: throws KNOCKOUT_ABANDONED_REQUIRES_WINNER error
+      await expect(
+        saveQuickResult({
+          tournamentId,
+          matchId,
+          userId: organizerUserId,
+          input: {
+            firstBattingTeamId: teamAId,
+            innings1: dummyInnings1,
+            innings2: dummyInnings2,
+            winnerTeamId: null,
+            resultType: "ABANDONED",
+          },
+        })
+      ).rejects.toMatchObject({
+        code: "KNOCKOUT_ABANDONED_REQUIRES_WINNER",
+        message: "নকআউট ম্যাচে পরিত্যক্ত ফলাফল সংরক্ষণ করতে টস বা কমিটির সিদ্ধান্তের বিজয়ী দল নির্বাচন করুন",
+      });
+
+      // 2. With winner selected (e.g. via toss/committee): succeeds and sets MatchStatus.ABANDONED
+      const saved = await saveQuickResult({
+        tournamentId,
+        matchId,
+        userId: organizerUserId,
+        input: {
+          firstBattingTeamId: teamAId,
+          innings1: dummyInnings1,
+          innings2: dummyInnings2,
+          winnerTeamId: teamAId,
+          resultType: "ABANDONED",
+        },
+      });
+
+      expect(saved.match).toBeDefined();
+      expect(saved.match.status).toBe(MatchStatus.ABANDONED);
+      expect(saved.match.resultType).toBe(MatchResultType.ABANDONED);
+      expect(saved.match.winnerTeamId).toBe(teamAId);
+
+      // Verify loser is marked eliminated
+      const loserTeam = await db.tournamentTeam.findUnique({ where: { id: teamBId } });
+      expect(loserTeam?.isEliminated).toBe(true);
+    });
   });
 });
+

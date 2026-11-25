@@ -25,8 +25,13 @@ import {
   KeyRound,
   Radio,
   Image as ImageIcon,
+  Trash2,
+  Eye,
+  EyeOff,
+  RefreshCw,
 } from "lucide-react";
 import { FixtureMode } from "@/lib/fixture/fixture-schema";
+import { createPrng, shuffleArray, generateDrawSeed } from "@/lib/fixture/draw-prng";
 import { ScorerPinManager } from "@/components/scorer/scorer-pin-manager";
 import { ShareCardModal } from "@/components/cards/share-card-modal";
 import type { DayFixtureListCardData } from "@/lib/cards/canvas-card";
@@ -124,6 +129,11 @@ export function FixturesDashboard({
   const [targetSize, setTargetSize] = useState<number | null>(null);
   const [showDayFixturesCard, setShowDayFixturesCard] = useState(false);
 
+  // Batch 2: Lottery seed & preview, safe recreate modal
+  const [drawSeed, setDrawSeed] = useState<string>("");
+  const [showLotteryPreview, setShowLotteryPreview] = useState<boolean>(true);
+  const [showRecreateConfirmModal, setShowRecreateConfirmModal] = useState<boolean>(false);
+
   const refreshFixtures = async () => {
     try {
       const res = await fetch(`/api/tournaments/${tournamentId}/fixtures`);
@@ -154,6 +164,8 @@ export function FixturesDashboard({
     setSelectedLuckyLosers([]);
     setTargetSize(null);
     setGenMode("REGISTRATION_ORDER");
+    setDrawSeed(generateDrawSeed(targetRound));
+    setShowLotteryPreview(true);
     setDefaultGround("");
     setDefaultTime("");
     setErrorMsg(null);
@@ -183,6 +195,10 @@ export function FixturesDashboard({
         luckyLoserTeamIds: selectedLuckyLosers,
         recreate,
       };
+
+      if (genMode === "DIGITAL_LOTTERY" && drawSeed.trim()) {
+        payload.drawSeed = drawSeed.trim();
+      }
 
       if (targetSize !== null) {
         payload.targetSize = targetSize;
@@ -283,6 +299,111 @@ export function FixturesDashboard({
   const eligiblePoolForNewRound =
     nextTargetRoundNumber === 1 ? approvedTeams : advancingTeams;
 
+  // Manual mode coverage helpers
+  const assignedTeamIds = React.useMemo(() => {
+    const set = new Set<string>();
+    for (const p of manualPairs) {
+      if (p.teamAId) set.add(p.teamAId);
+      if (p.teamBId) set.add(p.teamBId);
+    }
+    return set;
+  }, [manualPairs]);
+
+  const uncoveredTeams = React.useMemo(() => {
+    return eligiblePoolForNewRound.filter(
+      (t) => !assignedTeamIds.has(t.id) && !selectedByes.includes(t.id)
+    );
+  }, [eligiblePoolForNewRound, assignedTeamIds, selectedByes]);
+
+  const autoPairRemainingTeams = () => {
+    const remaining = [...uncoveredTeams];
+    const newPairs = [...manualPairs];
+    const newByes = [...selectedByes];
+
+    for (let i = 0; i < remaining.length; i += 2) {
+      if (i + 1 < remaining.length) {
+        newPairs.push({
+          teamAId: remaining[i].id,
+          teamBId: remaining[i + 1].id,
+        });
+      } else {
+        // Odd team gets a Bye
+        newByes.push(remaining[i].id);
+      }
+    }
+    setManualPairs(newPairs);
+    setSelectedByes(newByes);
+  };
+
+  const autoAssignRemainingByes = () => {
+    setSelectedByes([...selectedByes, ...uncoveredTeams.map((t) => t.id)]);
+  };
+
+  const removeManualPair = (index: number) => {
+    setManualPairs(manualPairs.filter((_, i) => i !== index));
+  };
+
+  // Digital Lottery live preview computation
+  const lotteryPreview = React.useMemo(() => {
+    if (genMode !== "DIGITAL_LOTTERY") return null;
+
+    const basePool = eligiblePoolForNewRound;
+    const luckyLoserPool = eliminatedTeams.filter((t) =>
+      selectedLuckyLosers.includes(t.id)
+    );
+    const combinedCandidates = [...basePool, ...luckyLoserPool];
+    if (combinedCandidates.length < 2) return null;
+
+    const currentByeSet = new Set(selectedByes);
+    const effectiveSeed = drawSeed.trim() || generateDrawSeed(nextTargetRoundNumber);
+    const rng = createPrng(effectiveSeed);
+
+    if (
+      targetSize &&
+      currentByeSet.size === 0 &&
+      combinedCandidates.length > targetSize &&
+      combinedCandidates.length < targetSize * 2
+    ) {
+      const byesNeeded = targetSize * 2 - combinedCandidates.length;
+      const candidatePool = shuffleArray(combinedCandidates, rng);
+      for (let i = 0; i < byesNeeded && i < candidatePool.length; i++) {
+        currentByeSet.add(candidatePool[i].id);
+      }
+    }
+
+    const byeTeamsList = combinedCandidates.filter((t) => currentByeSet.has(t.id));
+    const playingTeamsList = combinedCandidates.filter((t) => !currentByeSet.has(t.id));
+
+    const shuffled = shuffleArray(playingTeamsList, rng);
+    const previewPairs: Array<{ teamA: { id: string; name: string }; teamB: { id: string; name: string } }> = [];
+
+    for (let i = 0; i < shuffled.length; i += 2) {
+      if (i + 1 < shuffled.length) {
+        previewPairs.push({
+          teamA: shuffled[i],
+          teamB: shuffled[i + 1],
+        });
+      } else {
+        byeTeamsList.push(shuffled[i]);
+      }
+    }
+
+    return {
+      seed: effectiveSeed,
+      pairs: previewPairs,
+      byes: byeTeamsList,
+    };
+  }, [
+    genMode,
+    eligiblePoolForNewRound,
+    eliminatedTeams,
+    selectedLuckyLosers,
+    selectedByes,
+    drawSeed,
+    targetSize,
+    nextTargetRoundNumber,
+  ]);
+
   return (
     <div className="space-y-6">
       {/* Top Header & Action Controls */}
@@ -355,10 +476,11 @@ export function FixturesDashboard({
                   (m) =>
                     m.status === "COMPLETED" ||
                     m.status === "LIVE" ||
-                    m.status === "WALKOVER"
+                    m.status === "WALKOVER" ||
+                    m.status === "ABANDONED"
                 ) && (
                   <Button
-                    onClick={() => handleGenerateSubmit(true)}
+                    onClick={() => setShowRecreateConfirmModal(true)}
                     variant="outline"
                     size="sm"
                     className="text-xs text-slate-700 border-slate-300 gap-1.5"
@@ -812,7 +934,10 @@ export function FixturesDashboard({
 
                 <button
                   type="button"
-                  onClick={() => setGenMode("DIGITAL_LOTTERY")}
+                  onClick={() => {
+                    setGenMode("DIGITAL_LOTTERY");
+                    if (!drawSeed) setDrawSeed(generateDrawSeed(nextTargetRoundNumber));
+                  }}
                   className={`p-3 rounded-lg border text-left flex items-start gap-3 transition-colors ${
                     genMode === "DIGITAL_LOTTERY"
                       ? "border-emerald-600 bg-emerald-50/50"
@@ -850,6 +975,108 @@ export function FixturesDashboard({
                   </div>
                 </button>
               </div>
+
+              {/* Digital Lottery Transparency & Seed Controls */}
+              {genMode === "DIGITAL_LOTTERY" && (
+                <div className="space-y-3 pt-2 mt-2 bg-emerald-50/60 p-3 rounded-lg border border-emerald-200">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <label className="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
+                        <Dices className="size-3.5 text-emerald-700" />
+                        <span>{bn.fixtures.drawSeedLabel}</span>
+                      </label>
+                      <p className="text-[10px] text-emerald-800">
+                        লটারি সম্পূর্ণ নিরপেক্ষ ও স্বচ্ছ রাখতে এই কোডটি ব্যবহৃত হবে
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setDrawSeed(generateDrawSeed(nextTargetRoundNumber))}
+                        className="h-7 text-[11px] px-2 bg-white text-emerald-800 border-emerald-300 hover:bg-emerald-100 gap-1"
+                      >
+                        <RefreshCw className="size-3 text-emerald-600" />
+                        <span>{bn.fixtures.rerollSeedBtn}</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setShowLotteryPreview(!showLotteryPreview)}
+                        className="h-7 text-[11px] px-2 text-emerald-800 hover:bg-emerald-100 gap-1"
+                      >
+                        {showLotteryPreview ? (
+                          <>
+                            <EyeOff className="size-3 text-emerald-600" />
+                            <span>{bn.fixtures.hidePreviewBtn}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Eye className="size-3 text-emerald-600" />
+                            <span>{bn.fixtures.previewDrawBtn}</span>
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={drawSeed}
+                      onChange={(e) => setDrawSeed(e.target.value)}
+                      placeholder={bn.fixtures.drawSeedPlaceholder}
+                      className="w-full text-xs font-mono p-1.5 rounded border border-emerald-300 bg-white text-foreground"
+                    />
+                  </div>
+
+                  {/* Live Lottery Preview */}
+                  {showLotteryPreview && lotteryPreview && (
+                    <div className="space-y-2 pt-2 border-t border-emerald-200">
+                      <div className="flex items-center justify-between text-[11px] font-bold text-emerald-900">
+                        <span>{bn.fixtures.drawSummaryTitle}</span>
+                        <span className="font-mono text-[10px] bg-emerald-200/80 px-1.5 py-0.5 rounded text-emerald-900">
+                          {lotteryPreview.seed}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1 max-h-36 overflow-y-auto">
+                        {lotteryPreview.pairs.map((p, idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-center justify-between text-xs bg-white/80 border border-emerald-200/70 p-1.5 rounded"
+                          >
+                            <span className="font-semibold text-slate-800 truncate">
+                              {p.teamA.name}
+                            </span>
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 mx-1">
+                              বনাম
+                            </span>
+                            <span className="font-semibold text-slate-800 truncate text-right">
+                              {p.teamB.name}
+                            </span>
+                          </div>
+                        ))}
+                        {lotteryPreview.byes.map((b, idx) => (
+                          <div
+                            key={`bye-${idx}`}
+                            className="flex items-center justify-between text-xs bg-amber-50/80 border border-amber-200 p-1.5 rounded"
+                          >
+                            <span className="font-semibold text-amber-900 truncate">
+                              {b.name}
+                            </span>
+                            <Badge className="bg-amber-100 text-amber-800 text-[10px] border-amber-300 hover:bg-amber-100">
+                              বাই (Bye)
+                            </Badge>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Target Size Selector (Next-Round Bracket Alignment: 4 / 8 / 16 / 2) */}
@@ -1032,70 +1259,137 @@ export function FixturesDashboard({
 
             {/* Manual Pairs Builder (if mode === MANUAL) */}
             {genMode === "MANUAL" && (
-              <div className="space-y-2 pt-2 border-t border-border">
-                <label className="text-xs font-semibold text-foreground">
-                  ম্যাচ জোড়া নির্বাচন করুন
-                </label>
-                {manualPairs.map((pair, index) => (
-                  <div key={index} className="grid grid-cols-2 gap-2 text-xs">
-                    <div>
-                      <span className="text-[10px] text-muted-foreground">
-                        {bn.fixtures.pairTeamA}
-                      </span>
-                      <select
-                        value={pair.teamAId}
-                        onChange={(e) => {
-                          const updated = [...manualPairs];
-                          updated[index].teamAId = e.target.value;
-                          setManualPairs(updated);
-                        }}
-                        className="w-full text-xs p-1.5 rounded border border-border bg-background"
-                      >
-                        {eligiblePoolForNewRound
-                          .filter((t) => !selectedByes.includes(t.id))
-                          .map((t) => (
-                            <option key={t.id} value={t.id}>
-                              {t.name}
-                            </option>
-                          ))}
-                      </select>
+              <div className="space-y-2.5 pt-2 border-t border-border">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-semibold text-foreground">
+                    ম্যাচ জোড়া নির্বাচন করুন
+                  </label>
+                  <span className="text-[10px] text-muted-foreground">
+                    মোট যোগ্য দল: {toBengaliDigits(eligiblePoolForNewRound.length)}টি
+                  </span>
+                </div>
+
+                {/* Team Coverage Status & Uncovered Teams */}
+                {uncoveredTeams.length > 0 ? (
+                  <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 space-y-2">
+                    <div className="flex items-start gap-1.5">
+                      <AlertCircle className="size-4 text-amber-600 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-xs font-bold">
+                          {bn.fixtures.unassignedTeamsTitle} ({toBengaliDigits(uncoveredTeams.length)}টি দল বাদ রয়েছে)
+                        </p>
+                        <p className="text-[11px] text-amber-800 mt-0.5">
+                          {uncoveredTeams.map((t) => t.name).join(" • ")}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <span className="text-[10px] text-muted-foreground">
-                        {bn.fixtures.pairTeamB}
-                      </span>
-                      <select
-                        value={pair.teamBId}
-                        onChange={(e) => {
-                          const updated = [...manualPairs];
-                          updated[index].teamBId = e.target.value;
-                          setManualPairs(updated);
-                        }}
-                        className="w-full text-xs p-1.5 rounded border border-border bg-background"
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={autoPairRemainingTeams}
+                        className="h-6 text-[10px] bg-white border-amber-400 text-amber-900 hover:bg-amber-100"
                       >
-                        {eligiblePoolForNewRound
-                          .filter((t) => !selectedByes.includes(t.id))
-                          .map((t) => (
-                            <option key={t.id} value={t.id}>
-                              {t.name}
-                            </option>
-                          ))}
-                      </select>
+                        {bn.fixtures.autoPairRemainingBtn}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={autoAssignRemainingByes}
+                        className="h-6 text-[10px] bg-white border-amber-400 text-amber-900 hover:bg-amber-100"
+                      >
+                        {bn.fixtures.autoAssignRemainingByesBtn}
+                      </Button>
                     </div>
                   </div>
+                ) : (
+                  <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs flex items-center gap-1.5">
+                    <CheckCircle2 className="size-3.5 text-emerald-600 shrink-0" />
+                    <span>সকল দল সফলভাবে ম্যাচ অথবা বাইয়ে নির্ধারিত হয়েছে।</span>
+                  </div>
+                )}
+
+                {manualPairs.map((pair, index) => (
+                  <div key={index} className="flex items-center gap-1.5">
+                    <div className="grid grid-cols-2 gap-2 text-xs flex-1">
+                      <div>
+                        <span className="text-[10px] text-muted-foreground">
+                          {bn.fixtures.pairTeamA}
+                        </span>
+                        <select
+                          value={pair.teamAId}
+                          onChange={(e) => {
+                            const updated = [...manualPairs];
+                            updated[index].teamAId = e.target.value;
+                            setManualPairs(updated);
+                          }}
+                          className="w-full text-xs p-1.5 rounded border border-border bg-background"
+                        >
+                          {eligiblePoolForNewRound
+                            .filter((t) => !selectedByes.includes(t.id))
+                            .map((t) => (
+                              <option key={t.id} value={t.id}>
+                                {t.name}
+                              </option>
+                            ))}
+                        </select>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-muted-foreground">
+                          {bn.fixtures.pairTeamB}
+                        </span>
+                        <select
+                          value={pair.teamBId}
+                          onChange={(e) => {
+                            const updated = [...manualPairs];
+                            updated[index].teamBId = e.target.value;
+                            setManualPairs(updated);
+                          }}
+                          className="w-full text-xs p-1.5 rounded border border-border bg-background"
+                        >
+                          {eligiblePoolForNewRound
+                            .filter((t) => !selectedByes.includes(t.id))
+                            .map((t) => (
+                              <option key={t.id} value={t.id}>
+                                {t.name}
+                              </option>
+                            ))}
+                        </select>
+                      </div>
+                    </div>
+                    {manualPairs.length > 1 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => removeManualPair(index)}
+                        className="h-8 w-8 p-0 text-rose-600 hover:bg-rose-50 hover:text-rose-700 shrink-0 mt-3"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </Button>
+                    )}
+                  </div>
                 ))}
+
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={() => {
                     const remaining = eligiblePoolForNewRound.filter(
-                      (t) => !selectedByes.includes(t.id)
+                      (t) => !selectedByes.includes(t.id) && !assignedTeamIds.has(t.id)
                     );
                     if (remaining.length >= 2) {
                       setManualPairs([
                         ...manualPairs,
                         { teamAId: remaining[0].id, teamBId: remaining[1].id },
+                      ]);
+                    } else if (eligiblePoolForNewRound.length >= 2) {
+                      setManualPairs([
+                        ...manualPairs,
+                        { teamAId: eligiblePoolForNewRound[0].id, teamBId: eligiblePoolForNewRound[1].id },
                       ]);
                     }
                   }}
@@ -1134,29 +1428,83 @@ export function FixturesDashboard({
             </div>
 
             {/* Modal actions */}
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-3 border-t border-border">
+              {genMode === "MANUAL" && uncoveredTeams.length > 0 ? (
+                <span className="text-[11px] text-amber-700 font-medium">
+                  {bn.fixtures.uncoveredTeamsWarning}
+                </span>
+              ) : <div />}
+              <div className="flex items-center gap-2 ml-auto">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowGenModal(false)}
+                  disabled={isSubmitting}
+                  className="text-xs"
+                >
+                  {bn.common.cancel}
+                </Button>
+                <Button
+                  onClick={() => handleGenerateSubmit(false)}
+                  disabled={isSubmitting || (genMode === "MANUAL" && uncoveredTeams.length > 0)}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1"
+                >
+                  {isSubmitting ? (
+                    <span>{bn.common.loading}</span>
+                  ) : (
+                    <>
+                      <Check className="size-4" />
+                      <span>ফিক্সচার তৈরি নিশ্চিত করুন</span>
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Recreate / Re-roll Confirmation Guard */}
+      {showRecreateConfirmModal && activeRound && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="bg-card border border-border w-full max-w-md rounded-xl shadow-xl p-5 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="size-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                <AlertCircle className="size-6" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-sm font-bold text-foreground">
+                  {bn.fixtures.recreateConfirmTitle} ({activeRound.roundName})
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  {bn.fixtures.recreateConfirmDesc}
+                </p>
+                <p className="text-[11px] text-amber-700 font-medium mt-1">
+                  বর্তমান {toBengaliDigits(activeRound.matches.length)}টি ম্যাচ/বাই বাতিল হবে।
+                </p>
+              </div>
+            </div>
+
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setShowGenModal(false)}
+                onClick={() => setShowRecreateConfirmModal(false)}
                 disabled={isSubmitting}
                 className="text-xs"
               >
                 {bn.common.cancel}
               </Button>
               <Button
-                onClick={() => handleGenerateSubmit(false)}
+                onClick={async () => {
+                  setShowRecreateConfirmModal(false);
+                  await handleGenerateSubmit(true);
+                }}
                 disabled={isSubmitting}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1"
+                className="bg-rose-600 hover:bg-rose-700 text-white text-xs gap-1.5"
               >
-                {isSubmitting ? (
-                  <span>{bn.common.loading}</span>
-                ) : (
-                  <>
-                    <Check className="size-4" />
-                    <span>ফিক্সচার তৈরি নিশ্চিত করুন</span>
-                  </>
-                )}
+                <RotateCcw className="size-3.5" />
+                <span>{bn.fixtures.recreateConfirmBtn}</span>
               </Button>
             </div>
           </div>

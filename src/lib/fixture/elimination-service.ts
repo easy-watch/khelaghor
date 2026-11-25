@@ -89,8 +89,10 @@ export async function recomputeTournamentEliminations(
       const isFinished =
         m.status === MatchStatus.COMPLETED ||
         m.status === MatchStatus.WALKOVER ||
+        m.status === MatchStatus.ABANDONED ||
         m.isBye ||
-        m.resultType === MatchResultType.BYE;
+        m.resultType === MatchResultType.BYE ||
+        m.resultType === MatchResultType.ABANDONED;
 
       if (isFinished && m.winnerTeamId) {
         if (m.winnerTeamId === team.id) {
@@ -106,7 +108,8 @@ export async function recomputeTournamentEliminations(
         }
       } else if (
         m.status === MatchStatus.SCHEDULED ||
-        m.status === MatchStatus.LIVE
+        m.status === MatchStatus.LIVE ||
+        (isFinished && !m.winnerTeamId)
       ) {
         if (m.roundNumber > highestActiveOrWonRound) {
           highestActiveOrWonRound = m.roundNumber;

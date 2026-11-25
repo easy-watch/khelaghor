@@ -446,7 +446,19 @@ export function QuickResultForm({
   const handleSubmit = async () => {
     setSubmitError(null);
 
-    if (resultType !== "ABANDONED" && !winnerTeamId && resultType !== "TIE") {
+    if (!winnerTeamId) {
+      if (resultType === "TIE") {
+        setSubmitError(
+          "নকআউট ম্যাচে টাই হলে সুপার ওভার বা টাইব্রেকার বিজয়ী দল নির্বাচন করুন।"
+        );
+        return;
+      }
+      if (resultType === "ABANDONED") {
+        setSubmitError(
+          "নকআউট ম্যাচে পরিত্যক্ত হলে টস বা কমিটির সিদ্ধান্তের বিজয়ী দল নির্বাচন করুন।"
+        );
+        return;
+      }
       setSubmitError(bn.quickResult.selectWinnerNotice);
       return;
     }
