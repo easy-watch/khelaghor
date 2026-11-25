@@ -539,6 +539,142 @@ describe("Pure Deterministic Event-Sourced Cricket Scoring Reducer", () => {
     expect(returnErr?.code).toBe("BATTER_ALREADY_OUT");
   });
 
+  it("credits completed runs on run-out and sets isBoundary: false", () => {
+    const rules = fixture1.rules as TournamentRules;
+    const events: ScoringEvent[] = [
+      {
+        clientUuid: "ro-init",
+        eventKind: "INNINGS_START",
+        sequenceNo: 1,
+        battingTeamId: "team-a",
+        bowlingTeamId: "team-b",
+        strikerId: "p1",
+        nonStrikerId: "p2",
+        bowlerId: "bw1",
+      },
+      {
+        clientUuid: "ro-ball-1",
+        eventKind: "BALL",
+        sequenceNo: 2,
+        strikerId: "p1",
+        nonStrikerId: "p2",
+        bowlerId: "bw1",
+        runsOffBat: 0,
+        runsRan: 1,
+        isWicket: true,
+        wicketType: "RUN_OUT",
+        outPlayerId: "p2",
+        extraType: "NONE",
+      },
+    ];
+
+    const state = computeInningsState(events, rules);
+    expect(state.validationErrors).toEqual([]);
+    expect(state.runs).toBe(1);
+    expect(state.wickets).toBe(1);
+
+    // Striker (p1) gets credit for the completed run off the bat
+    const p1 = state.battingCard.find((b) => b.playerId === "p1");
+    expect(p1?.runs).toBe(1);
+    expect(p1?.ballsFaced).toBe(1);
+    expect(p1?.fours).toBe(0);
+
+    // Dismissed non-striker (p2) is out
+    const p2 = state.battingCard.find((b) => b.playerId === "p2");
+    expect(p2?.isOut).toBe(true);
+    expect(p2?.wicketType).toBe("RUN_OUT");
+
+    // Strike rotated because runsRan was 1, so p1 is now at non-striker end, waiting for incoming batter at striker end
+    expect(state.currentStrikerId).toBeNull();
+    expect(state.currentNonStrikerId).toBe("p1");
+    expect(state.needsBatterIn).toBe(true);
+
+    const lastBall = state.recentBalls[0];
+    expect(lastBall.runsOffBat).toBe(1);
+    expect(lastBall.runsRan).toBe(1);
+    expect(lastBall.isBoundary).toBe(false);
+  });
+
+  it("handles explicit boundary flag (all-run 4/6 or overthrows vs true boundary)", () => {
+    const rules = fixture1.rules as TournamentRules;
+    const events: ScoringEvent[] = [
+      {
+        clientUuid: "b-init",
+        eventKind: "INNINGS_START",
+        sequenceNo: 1,
+        battingTeamId: "team-a",
+        bowlingTeamId: "team-b",
+        strikerId: "p1",
+        nonStrikerId: "p2",
+        bowlerId: "bw1",
+      },
+      // Ball 1: All-run 4 (runsOffBat = 4, runsRan = 4, isBoundary = false)
+      {
+        clientUuid: "b-ball-1",
+        eventKind: "BALL",
+        sequenceNo: 2,
+        strikerId: "p1",
+        nonStrikerId: "p2",
+        bowlerId: "bw1",
+        runsOffBat: 4,
+        runsRan: 4,
+        isBoundary: false,
+      },
+      // Ball 2: True boundary 4 (runsOffBat = 4, isBoundary = true)
+      {
+        clientUuid: "b-ball-2",
+        eventKind: "BALL",
+        sequenceNo: 3,
+        strikerId: "p1",
+        nonStrikerId: "p2",
+        bowlerId: "bw1",
+        runsOffBat: 4,
+        runsRan: 0,
+        isBoundary: true,
+      },
+      // Ball 3: True boundary 6 (runsOffBat = 6, isBoundary omitted -> defaults to true)
+      {
+        clientUuid: "b-ball-3",
+        eventKind: "BALL",
+        sequenceNo: 4,
+        strikerId: "p1",
+        nonStrikerId: "p2",
+        bowlerId: "bw1",
+        runsOffBat: 6,
+        runsRan: 0,
+      },
+      // Ball 4: Overthrow 6 with isBoundary = false
+      {
+        clientUuid: "b-ball-4",
+        eventKind: "BALL",
+        sequenceNo: 5,
+        strikerId: "p1",
+        nonStrikerId: "p2",
+        bowlerId: "bw1",
+        runsOffBat: 6,
+        runsRan: 2,
+        isBoundary: false,
+      },
+    ];
+
+    const state = computeInningsState(events, rules);
+    expect(state.validationErrors).toEqual([]);
+    expect(state.runs).toBe(20);
+
+    const p1 = state.battingCard.find((b) => b.playerId === "p1");
+    expect(p1?.runs).toBe(20);
+    expect(p1?.ballsFaced).toBe(4);
+    // Only 1 boundary four (ball 2)
+    expect(p1?.fours).toBe(1);
+    // Only 1 boundary six (ball 3)
+    expect(p1?.sixes).toBe(1);
+
+    expect(state.recentBalls[0].isBoundary).toBe(false);
+    expect(state.recentBalls[1].isBoundary).toBe(true);
+    expect(state.recentBalls[2].isBoundary).toBe(true);
+    expect(state.recentBalls[3].isBoundary).toBe(false);
+  });
+
   it("contains zero React, DOM, DB, or network dependencies in scoring-reducer.ts", () => {
     const source = readFileSync(
       path.resolve(process.cwd(), "src/lib/cricket/scoring-reducer.ts"),

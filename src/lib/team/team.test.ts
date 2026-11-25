@@ -508,5 +508,199 @@ describe("Task 2.2: Bulk Team Add, Zero-Login Captain Squad Link & Approval Queu
       expect(team6Res.success).toBe(true);
     });
   });
+
+  describe("8. Batch 1: Diff Sync, ID Preservation, Approved Team Check & Minor Privacy", () => {
+    it("rejects captain squad submission if team is not APPROVED", async () => {
+      // Register a pending public team
+      const res = await registerPublicTeam(
+        tournamentSlug,
+        {
+          teamName: "অননুমোদিত টিম",
+          captainName: "টেস্ট ক্যাপ্টেন",
+          captainPhone: "01700112233",
+          players: [{ name: "খেলোয়াড় এক" }],
+        },
+        "192.168.1.199"
+      );
+
+      const pendingTeam = await db.tournamentTeam.findUniqueOrThrow({
+        where: { id: res.teamId },
+      });
+
+      // Attempt submitCaptainSquad on pending team
+      await expect(
+        submitCaptainSquad(
+          pendingTeam.joinCode,
+          { players: [{ name: "অননুমোদিত নতুন খেলোয়াড়" }] },
+          "192.168.1.199"
+        )
+      ).rejects.toThrow("টিমটি এখনও অনুমোদিত হয়নি");
+
+      // Attempt getTeamByJoinCode on pending team
+      await expect(
+        getTeamByJoinCode(pendingTeam.joinCode)
+      ).rejects.toThrow("টিমটি এখনও অনুমোদিত হয়নি");
+    });
+
+    it("preserves existing player IDs on re-submit without creating duplicate shadow players", async () => {
+      const team7 = await db.tournamentTeam.findFirstOrThrow({
+        where: { tournamentId, registrationOrder: 7 },
+      });
+
+      const sakibName = `সাকিব টেস্ট-${Date.now()}`;
+      const tamimName = `তামিম টেস্ট-${Date.now()}`;
+      const riyadName = `মাহমুদুল্লাহ টেস্ট-${Date.now()}`;
+
+      // 1st submission: Add 2 players
+      const sub1 = await submitCaptainSquad(
+        team7.joinCode,
+        {
+          players: [
+            { name: sakibName, jerseyNo: 75, playingRole: "ALL_ROUNDER" },
+            { name: tamimName, jerseyNo: 28, playingRole: "BATTER" },
+          ],
+        },
+        "192.168.2.1"
+      );
+      expect(sub1.success).toBe(true);
+
+      const squadBefore = await db.squadMember.findMany({
+        where: { teamId: team7.id },
+        include: { player: true },
+        orderBy: { jerseyNo: "asc" },
+      });
+      expect(squadBefore).toHaveLength(2);
+      const tamimBefore = squadBefore.find((s) => s.player.name === tamimName)!;
+      const sakibBefore = squadBefore.find((s) => s.player.name === sakibName)!;
+
+      // 2nd submission: Keep Sakib (update jersey to 76), keep Tamim, add Mahmudullah
+      const sub2 = await submitCaptainSquad(
+        team7.joinCode,
+        {
+          players: [
+            {
+              id: sakibBefore.player.id,
+              name: sakibName,
+              jerseyNo: 76,
+              playingRole: "ALL_ROUNDER",
+            },
+            {
+              khelaghorId: tamimBefore.player.khelaghorId,
+              name: tamimName,
+              jerseyNo: 28,
+              playingRole: "BATTER",
+            },
+            {
+              name: riyadName,
+              jerseyNo: 30,
+              playingRole: "ALL_ROUNDER",
+            },
+          ],
+        },
+        "192.168.2.2"
+      );
+      expect(sub2.success).toBe(true);
+
+      const squadAfter = await db.squadMember.findMany({
+        where: { teamId: team7.id },
+        include: { player: true },
+        orderBy: { jerseyNo: "asc" },
+      });
+      expect(squadAfter).toHaveLength(3);
+
+      const sakibAfter = squadAfter.find((s) => s.player.name === sakibName)!;
+      expect(sakibAfter.playerId).toBe(sakibBefore.playerId);
+      expect(sakibAfter.player.khelaghorId).toBe(sakibBefore.player.khelaghorId);
+      expect(sakibAfter.jerseyNo).toBe(76);
+
+      const tamimAfter = squadAfter.find((s) => s.player.name === tamimName)!;
+      expect(tamimAfter.playerId).toBe(tamimBefore.playerId);
+      expect(tamimAfter.player.khelaghorId).toBe(tamimBefore.player.khelaghorId);
+
+      // Verify no duplicate shadow players were created with the unique test name
+      const totalSakibs = await db.player.count({
+        where: { name: sakibName },
+      });
+      expect(totalSakibs).toBe(1);
+    });
+
+    it("preserves squad members who joined via INVITE_LINK when captain edits squad", async () => {
+      const team8 = await db.tournamentTeam.findFirstOrThrow({
+        where: { tournamentId, registrationOrder: 8 },
+      });
+
+      // Create an invite-link self-onboarded player
+      const invitePlayer = await db.player.create({
+        data: {
+          khelaghorId: generateKhelaghorId(99900 + Math.floor(Math.random() * 800)),
+          name: "সেলফ অনবোর্ড খেলোয়াড়",
+          playingRole: "BOWLER",
+          isClaimed: false,
+        },
+      });
+      await db.squadMember.create({
+        data: {
+          tournamentId,
+          teamId: team8.id,
+          playerId: invitePlayer.id,
+          jerseyNo: 99,
+          joinedVia: "INVITE_LINK",
+          isApproved: true,
+        },
+      });
+
+      // Captain submits squad with their own player via CAPTAIN_LINK
+      await submitCaptainSquad(
+        team8.joinCode,
+        {
+          players: [
+            { name: "ক্যাপ্টেনের খেলোয়াড়", jerseyNo: 11, playingRole: "BATTER" },
+          ],
+        },
+        "192.168.2.3"
+      );
+
+      const team8Squad = await db.squadMember.findMany({
+        where: { teamId: team8.id },
+        include: { player: true },
+      });
+
+      // Both captain's player and self-joined invite-link player must exist
+      expect(team8Squad).toHaveLength(2);
+      const inviteMember = team8Squad.find((s) => s.playerId === invitePlayer.id);
+      expect(inviteMember).toBeDefined();
+      expect(inviteMember?.joinedVia).toBe("INVITE_LINK");
+    });
+
+    it("scopes isMinor update safely and enforces hidePhotoPublicly: true", async () => {
+      const team9 = await db.tournamentTeam.findFirstOrThrow({
+        where: { tournamentId, registrationOrder: 9 },
+      });
+
+      await submitCaptainSquad(
+        team9.joinCode,
+        {
+          players: [
+            {
+              name: "অনূর্ধ্ব ১৮ কিশোর খেলোয়াড়",
+              jerseyNo: 17,
+              isMinor: true,
+              playingRole: "BATTER",
+            },
+          ],
+        },
+        "192.168.2.4"
+      );
+
+      const squad = await db.squadMember.findMany({
+        where: { teamId: team9.id },
+        include: { player: true },
+      });
+
+      const minorMember = squad[0];
+      expect(minorMember.player.isMinor).toBe(true);
+      expect(minorMember.player.hidePhotoPublicly).toBe(true);
+    });
+  });
 });
 

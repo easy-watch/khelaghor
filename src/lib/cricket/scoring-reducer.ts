@@ -108,6 +108,7 @@ export interface ScoringEvent {
   extraType?: ExtraType;
   extraRuns?: number;
   isLegalDelivery?: boolean;
+  isBoundary?: boolean;
 
   // BALL wicket details
   isWicket?: boolean;
@@ -215,6 +216,7 @@ export interface BallSummary {
   wicketType: WicketType | null;
   outPlayerId: string | null;
   label: string;
+  isBoundary?: boolean;
 }
 
 export type ValidationErrorCode =
@@ -1288,10 +1290,34 @@ function applyEventToAccumulator(
 
     case "BALL": {
       const extraType: ExtraType = ev.extraType ?? "NONE";
-      const runsOffBat = ev.runsOffBat ?? 0;
       const runsRan = ev.runsRan ?? 0;
+      const isWicket = Boolean(ev.isWicket);
+      const wicketType = isWicket ? ev.wicketType ?? null : null;
+      let runsOffBat = ev.runsOffBat ?? 0;
+
+      // Ensure completed runs on run-out/wickets are accounted for properly:
+      // If delivery is off the bat (extraType === "NONE") with a run out, but runsOffBat wasn't explicitly populated,
+      // fallback to the completed runsRan.
+      if (
+        runsOffBat === 0 &&
+        runsRan > 0 &&
+        extraType === "NONE" &&
+        isWicket &&
+        wicketType === "RUN_OUT"
+      ) {
+        runsOffBat = runsRan;
+      }
+
       const extraRuns = ev.extraRuns ?? 0;
       const legal = isDeliveryLegal(extraType, rules);
+
+      // Separate explicit boundary/overthrow intent from runsOffBat === 4/6
+      const isBoundary =
+        ev.isBoundary !== undefined
+          ? ev.isBoundary
+          : !isWicket &&
+            (extraType === "NONE" || extraType === "NO_BALL") &&
+            (runsOffBat === 4 || runsOffBat === 6);
 
       if (extraType === "PENALTY") {
         acc.runs += extraRuns;
@@ -1367,8 +1393,10 @@ function applyEventToAccumulator(
       if (extraType !== "WIDE") {
         striker.ballsFaced += 1;
         striker.runs += runsOffBat;
-        if (runsOffBat === 4) striker.fours += 1;
-        if (runsOffBat === 6) striker.sixes += 1;
+        if (isBoundary) {
+          if (runsOffBat === 4) striker.fours += 1;
+          if (runsOffBat === 6) striker.sixes += 1;
+        }
       }
 
       // Bowler legal delivery & dot tracking
@@ -1396,8 +1424,6 @@ function applyEventToAccumulator(
       }
 
       // Wicket handling
-      const isWicket = Boolean(ev.isWicket);
-      const wicketType = isWicket ? ev.wicketType ?? null : null;
       let outPlayerId: string | null = null;
 
       if (isWicket && wicketType) {
@@ -1480,6 +1506,7 @@ function applyEventToAccumulator(
         isWicket,
         wicketType,
         outPlayerId,
+        isBoundary,
         label: formatBallLabel(
           runsOffBat,
           extraType,

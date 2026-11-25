@@ -187,6 +187,7 @@ export function SquadForm({
     try {
       const payload = {
         players: validPlayers.map((r) => ({
+          id: r.id || undefined,
           name: r.name.trim(),
           khelaghorId: r.khelaghorId.trim() || undefined,
           jerseyNo: r.jerseyNo.trim() ? parseInt(r.jerseyNo, 10) : undefined,

@@ -220,15 +220,17 @@ export function ScorerOfflineShell({
 
   const handleLegalRunTap = async (runs: number) => {
     if (!ensureReadyForBall() || !currentInnings) return;
+    const isBoundary = runs === 4 || runs === 6;
     await enqueueEvent({
       eventKind: "BALL",
       inningsNo: currentInnings.inningsNo,
       runsOffBat: runs,
-      runsRan: runs,
+      runsRan: isBoundary ? 0 : runs,
       extraType: "NONE",
       extraRuns: 0,
       isLegalDelivery: true,
       isWicket: false,
+      isBoundary,
     });
   };
 
@@ -1075,6 +1077,13 @@ export function ScorerOfflineShell({
           rules={activeRules}
           lineup={lineup}
           onConfirm={async (payload) => {
+            const isRunOut = payload.wicketType === "RUN_OUT";
+            const runsOffBat =
+              payload.extraType === "NONE" && isRunOut
+                ? payload.runsRan
+                : payload.extraType === "NO_BALL" && isRunOut
+                  ? payload.runsRan
+                  : 0;
             const extraRuns =
               payload.extraType === "WIDE"
                 ? activeRules.wideRuns + payload.runsRan
@@ -1093,7 +1102,7 @@ export function ScorerOfflineShell({
             await enqueueEvent({
               eventKind: "BALL",
               inningsNo: currentInnings.inningsNo,
-              runsOffBat: 0,
+              runsOffBat,
               runsRan: payload.runsRan,
               extraType: payload.extraType,
               extraRuns,
@@ -1103,6 +1112,7 @@ export function ScorerOfflineShell({
               outPlayerId: payload.outPlayerId,
               fielderId: payload.fielderId,
               crossedOnWicket: payload.crossedOnWicket,
+              isBoundary: false,
             });
 
             if (payload.nextBatterId) {

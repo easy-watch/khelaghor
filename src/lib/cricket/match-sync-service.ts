@@ -60,6 +60,7 @@ interface StoredEventPayload {
   allottedBalls?: number | null;
   isSuperOver?: boolean | null;
   crossedOnWicket?: boolean;
+  isBoundary?: boolean;
 }
 
 function dbEventToScoringEvent(row: {
@@ -122,6 +123,7 @@ function dbEventToScoringEvent(row: {
     outPlayerId: row.outPlayerId,
     fielderId: row.fielderId,
     crossedOnWicket: payload.crossedOnWicket,
+    isBoundary: payload.isBoundary,
   };
 }
 
@@ -162,6 +164,10 @@ function buildPayloadJson(ev: ScoringEvent): StoredEventPayload | undefined {
   }
   if (ev.crossedOnWicket !== undefined) {
     payload.crossedOnWicket = ev.crossedOnWicket;
+    hasData = true;
+  }
+  if (ev.isBoundary !== undefined) {
+    payload.isBoundary = ev.isBoundary;
     hasData = true;
   }
   return hasData ? payload : undefined;

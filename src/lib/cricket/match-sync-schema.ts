@@ -74,6 +74,7 @@ export const ScoringEventSchema = z.object({
   outPlayerId: z.string().min(1).nullish(),
   fielderId: z.string().min(1).nullish(),
   crossedOnWicket: z.boolean().optional(),
+  isBoundary: z.boolean().optional(),
 });
 
 export const BatchLineupItemSchema = z.object({

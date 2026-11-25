@@ -346,6 +346,14 @@ export async function getTeamByJoinCode(joinCode: string) {
     throw new TeamServiceError(bn.squad.teamNotFound, 404, "TEAM_NOT_FOUND");
   }
 
+  if (team.approvalStatus !== TeamApprovalStatus.APPROVED) {
+    throw new TeamServiceError(
+      "টিমটি এখনও অনুমোদিত হয়নি। আয়োজকের অনুমোদনের জন্য অপেক্ষা করুন।",
+      400,
+      "TEAM_NOT_APPROVED"
+    );
+  }
+
   // A team's squad is locked if manually locked or if either match has started
   const hasStartedMatch =
     team.matchesAsTeamA.length > 0 || team.matchesAsTeamB.length > 0;
@@ -451,6 +459,14 @@ export async function submitCaptainSquad(
     );
   }
 
+  if (teamData.team.approvalStatus !== TeamApprovalStatus.APPROVED) {
+    throw new TeamServiceError(
+      "দলটি এখনো অনুমোদিত নয়",
+      400,
+      "TEAM_NOT_APPROVED"
+    );
+  }
+
   const tournamentId = teamData.tournament.id;
   const teamId = teamData.team.id;
 
@@ -465,9 +481,16 @@ export async function submitCaptainSquad(
     );
   }
 
-  // 6. Execute atomic squad synchronization inside transaction
+  // 6. Execute atomic squad synchronization inside transaction (Diff-Sync)
   try {
     const result = await db.$transaction(async (tx) => {
+      // Fetch current squad members for this team to support non-destructive diff sync
+      const existingSquad = await tx.squadMember.findMany({
+        where: { teamId },
+        include: { player: true },
+      });
+
+      const matchedSquadMemberIds = new Set<string>();
       const resolvedPlayerIds: Array<{
         playerId: string;
         jerseyNo: number | null;
@@ -477,7 +500,7 @@ export async function submitCaptainSquad(
       for (const p of players) {
         let resolvedPlayerId: string;
 
-        // If player provided Khelaghor ID, lookup and verify
+        // Case A: If player provided Khelaghor ID, lookup and verify
         if (p.khelaghorId) {
           const parsedId = parseKhelaghorId(p.khelaghorId);
           if (!parsedId) {
@@ -506,6 +529,7 @@ export async function submitCaptainSquad(
               tournamentId,
               playerId: existingPlayer.id,
               teamId: { not: teamId },
+              isActive: true,
             },
           });
 
@@ -517,58 +541,100 @@ export async function submitCaptainSquad(
             );
           }
 
-          if (p.isMinor && (!existingPlayer.isMinor || !existingPlayer.hidePhotoPublicly)) {
-            await tx.player.update({
-              where: { id: existingPlayer.id },
-              data: {
-                isMinor: true,
-                hidePhotoPublicly: true,
-              },
-            });
+          // Scope isMinor updates safely: never overwrite real claimed user accounts
+          if (!existingPlayer.isClaimed && !existingPlayer.userId) {
+            if (p.isMinor && (!existingPlayer.isMinor || !existingPlayer.hidePhotoPublicly)) {
+              await tx.player.update({
+                where: { id: existingPlayer.id },
+                data: {
+                  isMinor: true,
+                  hidePhotoPublicly: true,
+                },
+              });
+            }
+          }
+
+          const foundInSquad = existingSquad.find((s) => s.playerId === existingPlayer.id);
+          if (foundInSquad) {
+            matchedSquadMemberIds.add(foundInSquad.id);
           }
 
           resolvedPlayerId = existingPlayer.id;
         } else {
-          // Create shadow player profile (Child protection: minors always hidePhotoPublicly)
-          const tempId = `TEMP-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-          const shadow = await tx.player.create({
-            data: {
-              name: p.name,
-              area: p.area || null,
-              playingRole: p.playingRole,
-              isMinor: p.isMinor,
-              hidePhotoPublicly: p.isMinor ? true : false,
-              khelaghorId: tempId,
-              isClaimed: false,
-              isPublic: true,
-            },
-          });
+          // Case B: Match an existing squad member on this team by id or unmatched shadow name
+          const matchedMember = p.id
+            ? existingSquad.find(
+                (s) => s.player.id === p.id && !matchedSquadMemberIds.has(s.id)
+              )
+            : existingSquad.find(
+                (s) =>
+                  !matchedSquadMemberIds.has(s.id) &&
+                  !s.player.isClaimed &&
+                  !s.player.userId &&
+                  s.player.name.trim().toLowerCase() === p.name.trim().toLowerCase()
+              );
 
-          let seq = shadow.seqNo;
-          let finalKhelaghorId = generateKhelaghorId(seq);
-          let attempts = 0;
-          while (attempts < 50) {
-            const collision = await tx.player.findUnique({
-              where: { khelaghorId: finalKhelaghorId },
-              select: { id: true },
-            });
-            if (!collision || collision.id === shadow.id) {
-              break;
+          if (matchedMember) {
+            matchedSquadMemberIds.add(matchedMember.id);
+            resolvedPlayerId = matchedMember.player.id;
+
+            // Update existing shadow player details in-place without creating duplicate shadow player
+            if (!matchedMember.player.isClaimed && !matchedMember.player.userId) {
+              const isMinor = Boolean(p.isMinor);
+              await tx.player.update({
+                where: { id: resolvedPlayerId },
+                data: {
+                  name: p.name.trim(),
+                  area: p.area?.trim() || null,
+                  playingRole: p.playingRole,
+                  isMinor,
+                  hidePhotoPublicly: isMinor ? true : matchedMember.player.hidePhotoPublicly,
+                },
+              });
             }
-            const nextSeqRes = await tx.$queryRaw<Array<{ nextval: bigint }>>`
-              SELECT nextval('"Player_seqNo_seq"')
-            `;
-            seq = Number(nextSeqRes[0].nextval);
-            finalKhelaghorId = generateKhelaghorId(seq);
-            attempts++;
+          } else {
+            // Case C: Create brand new shadow player profile
+            const isMinor = Boolean(p.isMinor);
+            const tempId = `TEMP-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+            const shadow = await tx.player.create({
+              data: {
+                name: p.name.trim(),
+                area: p.area?.trim() || null,
+                playingRole: p.playingRole,
+                isMinor,
+                hidePhotoPublicly: isMinor,
+                khelaghorId: tempId,
+                isClaimed: false,
+                isPublic: true,
+              },
+            });
+
+            let seq = shadow.seqNo;
+            let finalKhelaghorId = generateKhelaghorId(seq);
+            let attempts = 0;
+            while (attempts < 50) {
+              const collision = await tx.player.findUnique({
+                where: { khelaghorId: finalKhelaghorId },
+                select: { id: true },
+              });
+              if (!collision || collision.id === shadow.id) {
+                break;
+              }
+              const nextSeqRes = await tx.$queryRaw<Array<{ nextval: bigint }>>`
+                SELECT nextval('"Player_seqNo_seq"')
+              `;
+              seq = Number(nextSeqRes[0].nextval);
+              finalKhelaghorId = generateKhelaghorId(seq);
+              attempts++;
+            }
+
+            await tx.player.update({
+              where: { id: shadow.id },
+              data: { khelaghorId: finalKhelaghorId },
+            });
+
+            resolvedPlayerId = shadow.id;
           }
-
-          await tx.player.update({
-            where: { id: shadow.id },
-            data: { khelaghorId: finalKhelaghorId },
-          });
-
-          resolvedPlayerId = shadow.id;
         }
 
         resolvedPlayerIds.push({
@@ -591,34 +657,55 @@ export async function submitCaptainSquad(
         idSet.add(item.playerId);
       }
 
-      // Clean existing squad for this team
-      await tx.squadMember.deleteMany({
-        where: { teamId },
-      });
-
-      // Insert new squad members
+      // Diff-sync squad members: update existing or insert new members
       for (const item of resolvedPlayerIds) {
-        await tx.squadMember.create({
-          data: {
-            tournamentId,
-            teamId,
-            playerId: item.playerId,
-            jerseyNo: item.jerseyNo,
-            isCaptain: item.isCaptain,
-            joinedVia: "CAPTAIN_LINK",
-            isApproved: true,
-          },
-        });
+        const existingMember = existingSquad.find((s) => s.playerId === item.playerId);
+        if (existingMember) {
+          await tx.squadMember.update({
+            where: { id: existingMember.id },
+            data: {
+              jerseyNo: item.jerseyNo,
+              isCaptain: item.isCaptain,
+              isApproved: true,
+              isActive: true,
+            },
+          });
+        } else {
+          await tx.squadMember.create({
+            data: {
+              tournamentId,
+              teamId,
+              playerId: item.playerId,
+              jerseyNo: item.jerseyNo,
+              isCaptain: item.isCaptain,
+              joinedVia: "CAPTAIN_LINK",
+              isApproved: true,
+              isActive: true,
+            },
+          });
+        }
+      }
+
+      // Safe deletion: only delete squad members that were added via CAPTAIN_LINK and not re-submitted.
+      // Avoid wiping unrelated squad members (e.g. joinedVia: INVITE_LINK, ORGANIZER, INLINE_MATCH, PUBLIC_REGISTRATION).
+      const resolvedIdSet = new Set(resolvedPlayerIds.map((r) => r.playerId));
+      for (const existingMember of existingSquad) {
+        if (
+          !resolvedIdSet.has(existingMember.playerId) &&
+          existingMember.joinedVia === "CAPTAIN_LINK"
+        ) {
+          await tx.squadMember.delete({
+            where: { id: existingMember.id },
+          });
+        }
       }
 
       // Update captainName on team if designated
       const captainItem = players.find((p) => p.isCaptain);
-      if (captainItem) {
-        await tx.tournamentTeam.update({
-          where: { id: teamId },
-          data: { captainName: captainItem.name },
-        });
-      }
+      await tx.tournamentTeam.update({
+        where: { id: teamId },
+        data: { captainName: captainItem ? captainItem.name.trim() : null },
+      });
 
       return { count: resolvedPlayerIds.length };
     });
@@ -1041,6 +1128,7 @@ export interface TeamJoinDetails {
     joinCode: string;
     themeColor: string | null;
     captainName: string | null;
+    approvalStatus: string;
     registrationOpen: boolean;
     squadLocked: boolean;
   };
@@ -1138,6 +1226,14 @@ export async function getTeamJoinDetails(
     throw new TeamServiceError(bn.playerJoin.teamNotFound, 404, "TEAM_NOT_FOUND");
   }
 
+  if (team.approvalStatus !== TeamApprovalStatus.APPROVED) {
+    throw new TeamServiceError(
+      "টিমটি এখনও অনুমোদিত হয়নি। আয়োজকের অনুমোদনের জন্য অপেক্ষা করুন।",
+      400,
+      "TEAM_NOT_APPROVED"
+    );
+  }
+
   const hasStartedMatch =
     team.matchesAsTeamA.length > 0 || team.matchesAsTeamB.length > 0;
   const isLocked = team.squadLocked || hasStartedMatch;
@@ -1167,6 +1263,7 @@ export async function getTeamJoinDetails(
       joinCode: team.joinCode,
       themeColor: team.themeColor,
       captainName: team.captainName,
+      approvalStatus: team.approvalStatus,
       registrationOpen: team.registrationOpen,
       squadLocked: team.squadLocked,
     },

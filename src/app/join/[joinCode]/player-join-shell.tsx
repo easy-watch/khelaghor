@@ -567,23 +567,14 @@ export function PlayerJoinShell({
 
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2">
               <Link
-                href={`/squad/${joinCode}`}
+                href={`/t/${tournament.slug}`}
                 className={cn(
                   buttonVariants({ variant: "default" }),
                   "w-full sm:w-auto h-11 font-bold gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
                 )}
               >
-                <span>{bn.playerJoin.viewSquadBtn}</span>
-                <ArrowRight className="size-4" />
-              </Link>
-              <Link
-                href={`/t/${tournament.slug}`}
-                className={cn(
-                  buttonVariants({ variant: "outline" }),
-                  "w-full sm:w-auto h-11 font-semibold"
-                )}
-              >
                 <span>{bn.playerJoin.viewTournamentBtn}</span>
+                <ArrowRight className="size-4" />
               </Link>
             </div>
           </div>
@@ -602,7 +593,7 @@ export function PlayerJoinShell({
               </p>
             </div>
             <Link
-              href={`/squad/${joinCode}`}
+              href="#squad-list"
               className={cn(
                 buttonVariants({ variant: "outline" }),
                 "h-10 text-xs font-bold gap-1.5"
@@ -651,7 +642,7 @@ export function PlayerJoinShell({
               </p>
             </div>
             <Link
-              href={`/squad/${joinCode}`}
+              href="#squad-list"
               className={cn(
                 buttonVariants({ variant: "outline" }),
                 "h-10 text-xs font-semibold"
@@ -947,15 +938,9 @@ export function PlayerJoinShell({
 
         {/* 9. Current Squad Members preview */}
         {squad.length > 0 && !joinedResult && (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3">
+          <div id="squad-list" className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3">
             <h4 className="text-xs font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center justify-between">
               <span>দলের বর্তমান স্কোয়াড ({toBengaliDigits(squad.length)} জন)</span>
-              <Link
-                href={`/squad/${joinCode}`}
-                className="text-[11px] font-bold text-emerald-600 hover:underline"
-              >
-                বিস্তারিত
-              </Link>
             </h4>
             <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
               {squad.map((item, idx) => (
