@@ -36,6 +36,7 @@ import { bn } from "@/lib/i18n/bn";
 import { formatWinMargin, toBengaliDigits, type WinType } from "@/lib/format/bangla";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { InfoHint } from "@/components/ui/info-hint";
 import { cn } from "@/lib/utils";
 import {
   BatterInModal,
@@ -349,7 +350,7 @@ export function ScorerOfflineShell({
     !currentInnings.isCompleted;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] overflow-x-hidden flex flex-col">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-x-hidden flex flex-col font-sans">
       <div className="w-full max-w-lg mx-auto flex-1 flex flex-col px-2.5 sm:px-4 py-2.5 gap-2.5">
         {/* Top Control Strip (All >= 48px touch targets, 360px safe) */}
         <header className="flex items-center justify-between gap-1.5">
@@ -358,14 +359,14 @@ export function ScorerOfflineShell({
               href={`/organizer/tournaments/${tournamentId}`}
               className={cn(
                 buttonVariants({ variant: "outline" }),
-                "min-h-[48px] min-w-[48px] px-2.5 bg-white border-2 border-slate-300 text-[#0F172A] font-bold text-xs gap-1 shrink-0"
+                "min-h-[48px] min-w-[48px] px-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 font-bold text-xs gap-1 shrink-0 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"
               )}
             >
               <ArrowLeft className="size-4" />
               <span className="hidden xs:inline">{bn.common.back}</span>
             </Link>
           ) : (
-            <div className="min-h-[48px] px-2.5 rounded-lg bg-white border-2 border-slate-200 flex items-center gap-1.5 text-[11px] font-bold text-[#0F172A] min-w-0">
+            <div className="min-h-[48px] px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-1.5 text-[11px] font-bold text-slate-800 dark:text-slate-200 min-w-0">
               <UserCheck className="size-4 text-emerald-600 shrink-0" />
               <span className="truncate max-w-[95px]">
                 {staffLabel || bn.scorer.scorerIdentityBadge}
@@ -376,7 +377,7 @@ export function ScorerOfflineShell({
           <div className="flex items-center gap-1.5 min-w-0">
             <Badge
               className={cn(
-                "min-h-[34px] px-2 text-[11px] font-extrabold gap-1 shrink-0 border",
+                "min-h-[34px] px-2 text-[11px] font-bold gap-1 shrink-0 rounded-lg border",
                 isOnline
                   ? "bg-emerald-600 text-white border-emerald-700"
                   : "bg-amber-500 text-slate-950 border-amber-600"
@@ -390,7 +391,7 @@ export function ScorerOfflineShell({
               <span>{isOnline ? bn.offline.onlineBadge : bn.offline.offlineBadge}</span>
             </Badge>
 
-            <Badge className="min-h-[34px] px-2 text-[11px] font-extrabold bg-white text-[#0F172A] border-2 border-slate-300 shrink-0">
+            <Badge className="min-h-[34px] px-2 text-[11px] font-bold bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-800 rounded-lg shrink-0">
               {bn.scorer.matchEpochLabel} #{toBengaliDigits(queueStatus.scorerEpoch)}
             </Badge>
 
@@ -398,7 +399,7 @@ export function ScorerOfflineShell({
               type="button"
               variant="outline"
               onClick={() => setActiveModal("MENU_DRAWER")}
-              className="min-h-[48px] min-w-[48px] px-2.5 bg-white border-2 border-slate-300 text-[#0F172A] font-bold text-xs gap-1 shrink-0"
+              className="min-h-[48px] min-w-[48px] px-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 font-bold text-xs gap-1 shrink-0 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <Menu className="size-4" />
               {queueStatus.pendingCount > 0 && (
@@ -412,34 +413,34 @@ export function ScorerOfflineShell({
 
         {/* Takeover Success Toast */}
         {takeoverSuccessToast && (
-          <div className="rounded-xl border-2 border-emerald-500 bg-emerald-50 px-3 py-2.5 text-xs font-extrabold text-emerald-900 flex items-center gap-2">
+          <div className="rounded-xl border border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 px-3.5 py-2.5 text-xs font-bold text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
             <Check className="size-4 text-emerald-600 shrink-0" />
             <span>{bn.scorer.takeoverSuccess}</span>
           </div>
         )}
 
-        {/* Sync Error / Retry Feedback Banner (H1) */}
+        {/* Sync Error / Retry Feedback Banner (Safety Rule: keep prominently on-screen!) */}
         {lastSyncError && !queueStatus.isStaleEpoch && (
-          <div className="rounded-2xl border-2 border-amber-500 bg-amber-50 p-3.5 space-y-2.5 shadow-sm">
+          <div className="rounded-2xl border border-amber-400 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3.5 space-y-2.5 shadow-xs">
             <div className="flex items-start gap-2.5">
               <AlertTriangle className="size-5 text-amber-600 shrink-0 mt-0.5" />
               <div className="space-y-1 min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <h2 className="font-extrabold text-sm text-amber-950">
+                  <h2 className="font-extrabold text-sm text-amber-950 dark:text-amber-100">
                     {bn.offline.syncErrorBanner}
                   </h2>
                   {syncAttemptCount > 0 && (
-                    <Badge className="bg-amber-200 text-amber-950 border-amber-300 text-[10px] font-black">
+                    <Badge className="bg-amber-200 dark:bg-amber-900 text-amber-950 dark:text-amber-100 border-amber-300 dark:border-amber-700 text-[10px] font-bold">
                       {bn.offline.syncRetryCountLabel} {toBengaliDigits(syncAttemptCount)}
                     </Badge>
                   )}
                   {queueStatus.pendingCount > 0 && (
-                    <Badge className="bg-amber-200 text-amber-950 border-amber-300 text-[10px] font-black">
+                    <Badge className="bg-amber-200 dark:bg-amber-900 text-amber-950 dark:text-amber-100 border-amber-300 dark:border-amber-700 text-[10px] font-bold">
                       {bn.offline.pendingEventsLabel} {toBengaliDigits(queueStatus.pendingCount)}
                     </Badge>
                   )}
                 </div>
-                <p className="text-xs font-medium text-amber-900">
+                <p className="text-xs font-medium text-amber-900 dark:text-amber-200">
                   {lastSyncError.toLowerCase().includes("timeout")
                     ? bn.offline.syncFetchTimeout
                     : lastSyncError.toLowerCase().includes("unauthor") ||
@@ -452,7 +453,7 @@ export function ScorerOfflineShell({
                         ? bn.offline.syncRejectedError
                         : lastSyncError}
                 </p>
-                <p className="text-[11px] text-amber-800">
+                <p className="text-[11px] text-amber-800 dark:text-amber-300">
                   {bn.offline.syncBackupHint}
                 </p>
               </div>
@@ -463,7 +464,7 @@ export function ScorerOfflineShell({
                 type="button"
                 variant="outline"
                 onClick={handleCopyBackup}
-                className="min-h-[48px] bg-white border-2 border-amber-300 text-amber-950 text-xs font-bold gap-1 px-1.5"
+                className="min-h-[48px] bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-800 text-amber-950 dark:text-amber-200 text-xs font-bold gap-1 px-1.5 rounded-xl hover:bg-amber-100 dark:hover:bg-amber-900/50"
               >
                 {copiedBackup ? (
                   <Check className="size-4 text-emerald-600" />
@@ -478,7 +479,7 @@ export function ScorerOfflineShell({
                 type="button"
                 variant="outline"
                 onClick={downloadBackup}
-                className="min-h-[48px] bg-white border-2 border-amber-300 text-amber-950 text-xs font-bold gap-1 px-1.5"
+                className="min-h-[48px] bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-800 text-amber-950 dark:text-amber-200 text-xs font-bold gap-1 px-1.5 rounded-xl hover:bg-amber-100 dark:hover:bg-amber-900/50"
               >
                 <Download className="size-4" />
                 <span className="truncate">{bn.offline.exportDownloadBtn}</span>
@@ -487,7 +488,7 @@ export function ScorerOfflineShell({
                 type="button"
                 disabled={isSyncing || !isOnline}
                 onClick={syncNow}
-                className="min-h-[48px] bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold gap-1 px-1.5"
+                className="min-h-[48px] bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold gap-1 px-1.5 rounded-xl"
               >
                 <RefreshCw className={cn("size-4", isSyncing && "animate-spin")} />
                 <span className="truncate">
@@ -498,36 +499,35 @@ export function ScorerOfflineShell({
           </div>
         )}
 
-        {/* Stale Epoch Banner (409 STALE_SCORER_EPOCH) */}
+        {/* Stale Epoch Banner (Safety Rule: keep prominently on-screen!) */}
         {queueStatus.isStaleEpoch && (
-          <div className="rounded-2xl border-2 border-rose-500 bg-rose-50 p-3.5 space-y-3 shadow-sm">
+          <div className="rounded-2xl border border-rose-400 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 p-3.5 space-y-3 shadow-xs">
             <div className="flex items-start gap-2.5">
               <AlertTriangle className="size-5 text-rose-600 shrink-0 mt-0.5" />
               <div className="space-y-1 min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <h2 className="font-extrabold text-sm text-rose-950">
+                  <h2 className="font-extrabold text-sm text-rose-950 dark:text-rose-100">
                     {bn.offline.staleEpochTitle}
                   </h2>
-                  <Badge className="bg-rose-200 text-rose-900 border-rose-300 text-[10px] font-black">
+                  <Badge className="bg-rose-200 dark:bg-rose-900 text-rose-900 dark:text-rose-200 border border-rose-300 dark:border-rose-700 text-[10px] font-bold">
                     {bn.offline.staleReadOnlyNotice}
                   </Badge>
                 </div>
-                <p className="text-xs font-medium text-rose-800">
+                <p className="text-xs font-medium text-rose-800 dark:text-rose-200">
                   {bn.offline.staleEpochDesc}
                 </p>
               </div>
             </div>
 
-            {/* H3: Option to export unsynced balls from stale device */}
             {queueStatus.pendingCount > 0 && (
-              <div className="rounded-xl border border-rose-200 bg-white p-2.5 space-y-2">
-                <div className="flex items-center justify-between text-xs font-extrabold text-rose-950">
+              <div className="rounded-xl border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 p-2.5 space-y-2">
+                <div className="flex items-center justify-between text-xs font-bold text-rose-950 dark:text-rose-100">
                   <span>{bn.offline.staleExportTitle}</span>
-                  <Badge className="bg-rose-100 text-rose-900 border-rose-300 font-extrabold text-[11px]">
+                  <Badge className="bg-rose-100 dark:bg-rose-950/60 text-rose-900 dark:text-rose-200 border border-rose-300 dark:border-rose-700 font-bold text-[11px]">
                     {bn.offline.stalePendingLabel} {toBengaliDigits(queueStatus.pendingCount)}
                   </Badge>
                 </div>
-                <p className="text-[11px] text-slate-600">
+                <p className="text-[11px] text-slate-600 dark:text-slate-400">
                   {bn.offline.staleExportDesc}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
@@ -535,7 +535,7 @@ export function ScorerOfflineShell({
                     type="button"
                     variant="outline"
                     onClick={handleCopyBackup}
-                    className="min-h-[48px] bg-rose-50 border-2 border-rose-300 text-rose-950 text-xs font-bold gap-1.5"
+                    className="min-h-[48px] bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-950 dark:text-rose-200 text-xs font-bold gap-1.5 rounded-xl hover:bg-rose-100"
                   >
                     {copiedBackup ? (
                       <Check className="size-4 text-emerald-600" />
@@ -550,7 +550,7 @@ export function ScorerOfflineShell({
                     type="button"
                     variant="outline"
                     onClick={downloadBackup}
-                    className="min-h-[48px] bg-rose-50 border-2 border-rose-300 text-rose-950 text-xs font-bold gap-1.5"
+                    className="min-h-[48px] bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-950 dark:text-rose-200 text-xs font-bold gap-1.5 rounded-xl hover:bg-rose-100"
                   >
                     <Download className="size-4" />
                     <span className="truncate">{bn.offline.exportDownloadBtn}</span>
@@ -563,7 +563,7 @@ export function ScorerOfflineShell({
               <Button
                 type="button"
                 onClick={() => setActiveModal("TAKEOVER")}
-                className="min-h-[48px] bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold gap-1.5"
+                className="min-h-[48px] bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold gap-1.5 rounded-xl shadow-xs"
               >
                 <ShieldAlert className="size-4" />
                 <span>{bn.scorer.takeoverBtn}</span>
@@ -572,7 +572,7 @@ export function ScorerOfflineShell({
                 type="button"
                 variant="outline"
                 onClick={() => window.location.reload()}
-                className="min-h-[48px] bg-white border-2 border-rose-300 text-rose-900 text-xs font-extrabold gap-1.5"
+                className="min-h-[48px] bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200 text-xs font-bold gap-1.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 <RefreshCw className="size-4" />
                 <span>{bn.founder.refresh}</span>
@@ -581,15 +581,15 @@ export function ScorerOfflineShell({
           </div>
         )}
 
-        {/* Live Scoreboard Header Card */}
-        <section className="rounded-2xl bg-white border-2 border-slate-200 p-3.5 shadow-xs space-y-2.5">
-          <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-600">
+        {/* Live Scoreboard Header Card (Crisp White Surface) */}
+        <section className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 shadow-xs space-y-2.5">
+          <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-500 dark:text-slate-400">
             <span className="truncate">
-              {tournamentName} • {roundName} • {bn.fixtures.matchNumber}{" "}
+              {bn.app.name} • {tournamentName} • {roundName} • {bn.fixtures.matchNumber}{" "}
               {toBengaliDigits(matchNo)}
             </span>
             {currentInnings && (
-              <Badge className="bg-emerald-100 text-emerald-950 border border-emerald-300 text-[10px] font-extrabold shrink-0">
+              <Badge className="bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold shrink-0">
                 {bn.scorer.inningsLabel} {toBengaliDigits(currentInnings.inningsNo)}
               </Badge>
             )}
@@ -597,18 +597,18 @@ export function ScorerOfflineShell({
 
           <div className="flex items-baseline justify-between gap-2">
             <div className="min-w-0">
-              <div className="text-xs font-bold text-emerald-700 truncate">
+              <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400 truncate">
                 {currentInnings
                   ? `${battingTeamName} (${bn.scorer.battingLabel})`
                   : `${teamAName} ${bn.match.vs} ${teamBName}`}
               </div>
               {currentInnings ? (
                 <div className="flex items-baseline gap-2 flex-wrap">
-                  <span className="text-4xl font-black tracking-tight text-[#0F172A]">
+                  <span className="text-4xl font-black tracking-tight text-slate-900 dark:text-slate-100">
                     {toBengaliDigits(currentInnings.runs)}/
                     {toBengaliDigits(currentInnings.wickets)}
                   </span>
-                  <span className="text-sm font-extrabold text-slate-700">
+                  <span className="text-sm font-extrabold text-slate-700 dark:text-slate-300">
                     ({toBengaliDigits(currentInnings.oversFormatted)} /{" "}
                     {toBengaliDigits(
                       Math.floor(
@@ -619,7 +619,7 @@ export function ScorerOfflineShell({
                   </span>
                 </div>
               ) : (
-                <div className="text-base font-extrabold text-slate-700 mt-0.5">
+                <div className="text-base font-extrabold text-slate-700 dark:text-slate-300 mt-0.5">
                   {toBengaliDigits(activeRules.oversPerInnings)}{" "}
                   {bn.scorer.oversProgressSuffix} •{" "}
                   {toBengaliDigits(activeRules.playersPerTeam)}{" "}
@@ -633,7 +633,7 @@ export function ScorerOfflineShell({
                 <div className="text-[10px] font-bold text-slate-500 uppercase">
                   {bn.scorer.crrLabel}
                 </div>
-                <div className="text-base font-black text-[#0F172A]">
+                <div className="text-base font-black text-slate-900 dark:text-slate-100">
                   {toBengaliDigits(currentInnings.runRate.toFixed(2))}
                 </div>
               </div>
@@ -642,7 +642,7 @@ export function ScorerOfflineShell({
 
           {/* 2nd Innings Target / Chase Strip */}
           {currentInnings && currentInnings.target !== null && (
-            <div className="rounded-xl bg-amber-50 border-2 border-amber-300 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-amber-950">
+            <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-amber-950 dark:text-amber-200">
               <span>
                 {bn.scorer.targetLabel}: {toBengaliDigits(currentInnings.target)}
               </span>
@@ -667,12 +667,12 @@ export function ScorerOfflineShell({
 
         {/* Lifecycle State Cards: NOT_STARTED / INNINGS_BREAK / SUPER_OVER_BREAK / COMPLETED */}
         {matchState.status === "NOT_STARTED" && (
-          <section className="rounded-2xl bg-white border-2 border-emerald-300 p-4 space-y-3 shadow-xs">
+          <section className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-xs">
             <Button
               type="button"
               disabled={queueStatus.isStaleEpoch}
               onClick={() => setActiveModal("OPENING_LINEUP")}
-              className="w-full min-h-[56px] bg-emerald-600 hover:bg-emerald-700 text-white text-base font-extrabold rounded-xl shadow-sm"
+              className="w-full min-h-[52px] bg-emerald-600 hover:bg-emerald-700 text-white text-base font-bold rounded-xl shadow-xs"
             >
               {bn.scorer.startMatchBtn}
             </Button>
@@ -680,7 +680,7 @@ export function ScorerOfflineShell({
               href={`/organizer/tournaments/${tournamentId}/matches/${matchId}/result`}
               className={cn(
                 buttonVariants({ variant: "outline" }),
-                "w-full min-h-[48px] border-2 border-slate-300 text-[#0F172A] text-xs font-bold gap-1.5 rounded-xl"
+                "w-full min-h-[48px] border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold gap-1.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"
               )}
             >
               <Trophy className="size-4 text-emerald-600" />
@@ -690,8 +690,8 @@ export function ScorerOfflineShell({
         )}
 
         {matchState.status === "INNINGS_BREAK" && (
-          <section className="rounded-2xl bg-white border-2 border-amber-400 p-4 space-y-3 shadow-xs">
-            <div className="text-sm font-extrabold text-amber-950">
+          <section className="rounded-2xl bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-800 p-4 space-y-3 shadow-xs">
+            <div className="text-sm font-bold text-amber-950 dark:text-amber-200">
               {bn.scorer.inningsBreakTitle} •{" "}
               {bn.scorer.targetLabel}:{" "}
               {toBengaliDigits((currentInnings?.runs ?? 0) + 1)}
@@ -700,7 +700,7 @@ export function ScorerOfflineShell({
               type="button"
               disabled={queueStatus.isStaleEpoch}
               onClick={() => setActiveModal("OPENING_LINEUP")}
-              className="w-full min-h-[56px] bg-emerald-600 hover:bg-emerald-700 text-white text-base font-extrabold rounded-xl"
+              className="w-full min-h-[52px] bg-emerald-600 hover:bg-emerald-700 text-white text-base font-bold rounded-xl shadow-xs"
             >
               {bn.scorer.startSecondInningsBtn}
             </Button>
@@ -708,15 +708,15 @@ export function ScorerOfflineShell({
         )}
 
         {matchState.status === "SUPER_OVER_BREAK" && (
-          <section className="rounded-2xl bg-white border-2 border-rose-400 p-4 space-y-3 shadow-xs">
-            <div className="text-sm font-extrabold text-rose-950">
+          <section className="rounded-2xl bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-800 p-4 space-y-3 shadow-xs">
+            <div className="text-sm font-bold text-rose-950 dark:text-rose-200">
               {bn.scorer.superOverBreakTitle}
             </div>
             <Button
               type="button"
               disabled={queueStatus.isStaleEpoch}
               onClick={() => setActiveModal("OPENING_LINEUP")}
-              className="w-full min-h-[56px] bg-rose-600 hover:bg-rose-700 text-white text-base font-extrabold rounded-xl"
+              className="w-full min-h-[52px] bg-emerald-600 hover:bg-emerald-700 text-white text-base font-bold rounded-xl shadow-xs"
             >
               {bn.scorer.startSuperOverBtn}
             </Button>
@@ -724,13 +724,13 @@ export function ScorerOfflineShell({
         )}
 
         {matchState.status === "COMPLETED" && (
-          <section className="rounded-2xl bg-emerald-50 border-2 border-emerald-500 p-4 space-y-3 shadow-xs">
-            <div className="flex items-center gap-2 text-emerald-950 font-black text-base">
+          <section className="rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-800 p-4 space-y-3 shadow-xs">
+            <div className="flex items-center gap-2 text-emerald-950 dark:text-emerald-100 font-extrabold text-base">
               <Trophy className="size-5 text-emerald-600 shrink-0" />
               <span>{bn.scorer.matchCompletedTitle}</span>
             </div>
             {resultWinText && (
-              <p className="text-sm font-extrabold text-emerald-900">
+              <p className="text-sm font-bold text-emerald-900 dark:text-emerald-200">
                 {resultWinText}
               </p>
             )}
@@ -739,7 +739,7 @@ export function ScorerOfflineShell({
                 href={`/m/${matchId}`}
                 className={cn(
                   buttonVariants(),
-                  "min-h-[48px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs gap-1.5 rounded-xl"
+                  "min-h-[48px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs gap-1.5 rounded-xl shadow-xs"
                 )}
               >
                 <ExternalLink className="size-4" />
@@ -749,7 +749,7 @@ export function ScorerOfflineShell({
                 href={`/organizer/tournaments/${tournamentId}/matches/${matchId}/result`}
                 className={cn(
                   buttonVariants({ variant: "outline" }),
-                  "min-h-[48px] bg-white border-2 border-slate-300 text-[#0F172A] font-bold text-xs gap-1.5 rounded-xl"
+                  "min-h-[48px] bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs gap-1.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"
                 )}
               >
                 <span>{bn.quickResult.actionEditResult}</span>
@@ -763,14 +763,14 @@ export function ScorerOfflineShell({
           <>
             {/* Missing Batter / Bowler Action Banners */}
             {currentInnings.needsBatterIn && (
-              <div className="rounded-2xl border-2 border-rose-500 bg-rose-50 p-3 flex items-center justify-between gap-2">
-                <span className="text-xs font-extrabold text-rose-950">
+              <div className="rounded-2xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 p-3 flex items-center justify-between gap-2 shadow-xs">
+                <span className="text-xs font-bold text-rose-950 dark:text-rose-200">
                   {bn.scorer.needBatterInBanner}
                 </span>
                 <Button
                   type="button"
                   onClick={() => setActiveModal("BATTER_IN")}
-                  className="min-h-[48px] bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shrink-0"
+                  className="min-h-[48px] bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shrink-0 rounded-xl"
                 >
                   {bn.scorer.selectNextBatterBtn}
                 </Button>
@@ -778,14 +778,14 @@ export function ScorerOfflineShell({
             )}
 
             {currentInnings.needsBowlerChange && (
-              <div className="rounded-2xl border-2 border-amber-500 bg-amber-50 p-3 flex items-center justify-between gap-2">
-                <span className="text-xs font-extrabold text-amber-950">
+              <div className="rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 flex items-center justify-between gap-2 shadow-xs">
+                <span className="text-xs font-bold text-amber-950 dark:text-amber-200">
                   {bn.scorer.needBowlerChangeBanner}
                 </span>
                 <Button
                   type="button"
                   onClick={() => setActiveModal("BOWLER_CHANGE")}
-                  className="min-h-[48px] bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shrink-0"
+                  className="min-h-[48px] bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 rounded-xl"
                 >
                   {bn.scorer.selectBowlerBtn}
                 </Button>
@@ -793,11 +793,11 @@ export function ScorerOfflineShell({
             )}
 
             {/* Striker & Non-Striker Crease Card */}
-            <section className="rounded-2xl bg-white border-2 border-slate-200 p-3 space-y-2 shadow-xs">
-              <div className="flex items-center justify-between text-[11px] font-bold text-slate-600">
+            <section className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 space-y-2 shadow-xs">
+              <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400">
                 <span>{bn.scorer.creaseTitle}</span>
                 {currentInnings.isLastManStanding && (
-                  <Badge className="bg-amber-100 text-amber-950 border border-amber-300 text-[10px]">
+                  <Badge className="bg-amber-100 dark:bg-amber-950/60 text-amber-950 dark:text-amber-200 border border-amber-300 dark:border-amber-700 text-[10px]">
                     {bn.scorer.lastManStandsBadge}
                   </Badge>
                 )}
@@ -805,21 +805,21 @@ export function ScorerOfflineShell({
 
               <div className="grid grid-cols-1 gap-1.5">
                 {striker && (
-                  <div className="rounded-xl border-2 border-emerald-500 bg-emerald-50/70 px-3 py-2 flex items-center justify-between gap-2">
+                  <div className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/30 px-3 py-2 flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="text-sm font-black text-[#0F172A] truncate">
+                      <div className="text-sm font-black text-slate-900 dark:text-slate-100 truncate">
                         {striker.playerName} *
                       </div>
-                      <div className="text-[10px] font-bold text-emerald-800">
+                      <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
                         {bn.scorer.strikerTag}
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="text-sm font-black text-[#0F172A]">
+                      <div className="text-sm font-black text-slate-900 dark:text-slate-100">
                         {toBengaliDigits(striker.runs)} (
                         {toBengaliDigits(striker.ballsFaced)})
                       </div>
-                      <div className="text-[10px] font-bold text-slate-600">
+                      <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
                         {toBengaliDigits(striker.fours)}×৪ •{" "}
                         {toBengaliDigits(striker.sixes)}×৬ • {bn.scorer.strikeRateShort}{" "}
                         {toBengaliDigits(striker.strikeRate.toFixed(0))}
@@ -829,21 +829,21 @@ export function ScorerOfflineShell({
                 )}
 
                 {nonStriker && (
-                  <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 flex items-center justify-between gap-2">
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 px-3 py-2 flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="text-sm font-bold text-[#0F172A] truncate">
+                      <div className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">
                         {nonStriker.playerName}
                       </div>
-                      <div className="text-[10px] font-semibold text-slate-500">
+                      <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
                         {bn.scorer.nonStrikerTag}
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="text-sm font-extrabold text-[#0F172A]">
+                      <div className="text-sm font-bold text-slate-800 dark:text-slate-200">
                         {toBengaliDigits(nonStriker.runs)} (
                         {toBengaliDigits(nonStriker.ballsFaced)})
                       </div>
-                      <div className="text-[10px] font-semibold text-slate-500">
+                      <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
                         {toBengaliDigits(nonStriker.fours)}×৪ •{" "}
                         {toBengaliDigits(nonStriker.sixes)}×৬
                       </div>
@@ -854,26 +854,26 @@ export function ScorerOfflineShell({
             </section>
 
             {/* Active Bowler & Over Ball-by-Ball Pills */}
-            <section className="rounded-2xl bg-white border-2 border-slate-200 p-3 space-y-2.5 shadow-xs">
+            <section className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 space-y-2.5 shadow-xs">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="text-[11px] font-bold text-slate-500">
+                  <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                     {bn.scorer.bowlerTitle} ({bowlingTeamName})
                   </div>
-                  <div className="text-sm font-black text-[#0F172A] truncate">
+                  <div className="text-sm font-black text-slate-900 dark:text-slate-100 truncate">
                     {bowler ? bowler.playerName : bn.scorer.selectBowlerBtn}
                   </div>
                 </div>
 
                 {bowler ? (
                   <div className="text-right shrink-0">
-                    <div className="text-xs font-black text-[#0F172A]">
+                    <div className="text-xs font-black text-slate-900 dark:text-slate-100">
                       {toBengaliDigits(bowler.oversFormatted)}-
                       {toBengaliDigits(bowler.maidens)}-
                       {toBengaliDigits(bowler.runsConceded)}-
                       {toBengaliDigits(bowler.wickets)}
                     </div>
-                    <div className="text-[10px] font-bold text-slate-500">
+                    <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
                       {bn.scorer.econLabel}: {toBengaliDigits(bowler.economy.toFixed(1))}
                     </div>
                   </div>
@@ -882,15 +882,15 @@ export function ScorerOfflineShell({
                     type="button"
                     size="sm"
                     onClick={() => setActiveModal("BOWLER_CHANGE")}
-                    className="min-h-[48px] bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold"
+                    className="min-h-[48px] bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl"
                   >
                     {bn.scorer.selectBowlerBtn}
                   </Button>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
-                <span className="text-[11px] font-bold text-slate-600 mr-1">
+              <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
+                <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400 mr-1">
                   {bn.scorer.thisOverLabel}
                 </span>
                 {currentInnings.currentOverEvents.length === 0 ? (
@@ -913,8 +913,8 @@ export function ScorerOfflineShell({
                             : isBoundary
                               ? "bg-emerald-600 text-white border-emerald-700"
                               : isExtra
-                                ? "bg-amber-100 text-amber-950 border-amber-400"
-                                : "bg-slate-100 text-[#0F172A] border-slate-300"
+                                ? "bg-amber-100 dark:bg-amber-950/60 text-amber-950 dark:text-amber-200 border-amber-300 dark:border-amber-700"
+                                : "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border-slate-300 dark:border-slate-700"
                         )}
                       >
                         {toBengaliDigits(ball.label)}
@@ -927,11 +927,11 @@ export function ScorerOfflineShell({
           </>
         )}
 
-        {/* Bottom Thumb-Zone Keypad (All buttons >= 48px x 48px) */}
+        {/* Bottom Thumb-Zone Keypad (All buttons >= 48px, High-Contrast Outdoor Readability) */}
         {isKeypadActive && (
           <section className="mt-auto pt-1 pb-2 space-y-2.5">
             {queueStatus.isStaleEpoch && (
-              <div className="rounded-xl bg-rose-100 border border-rose-300 px-3 py-2 text-xs font-bold text-rose-900 text-center">
+              <div className="rounded-xl bg-rose-100 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800 px-3 py-2 text-xs font-bold text-rose-900 dark:text-rose-200 text-center">
                 {bn.scorer.staleLockedNotice}
               </div>
             )}
@@ -949,8 +949,8 @@ export function ScorerOfflineShell({
                     className={cn(
                       "min-h-[56px] min-w-[48px] rounded-2xl border-2 text-xl font-black transition-transform active:scale-95 disabled:opacity-50",
                       isBoundary
-                        ? "bg-emerald-600 border-emerald-700 text-white shadow-sm"
-                        : "bg-white border-slate-300 text-[#0F172A] hover:bg-slate-50 shadow-xs"
+                        ? "bg-emerald-600 border-emerald-700 text-white shadow-xs hover:bg-emerald-700"
+                        : "bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-xs"
                     )}
                   >
                     {toBengaliDigits(run)}
@@ -967,7 +967,7 @@ export function ScorerOfflineShell({
                 onClick={() => {
                   if (ensureReadyForBall()) setActiveModal("EXTRAS_WIDE");
                 }}
-                className="min-h-[52px] min-w-[48px] rounded-2xl border-2 border-amber-400 bg-amber-100 text-amber-950 text-xs font-extrabold px-1.5 active:scale-95 disabled:opacity-50"
+                className="min-h-[52px] min-w-[48px] rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-950 dark:text-amber-200 text-xs font-bold px-1.5 active:scale-95 disabled:opacity-50 hover:bg-amber-100 dark:hover:bg-amber-900/40 shadow-xs"
               >
                 {bn.scorer.wideBtn}
               </button>
@@ -977,7 +977,7 @@ export function ScorerOfflineShell({
                 onClick={() => {
                   if (ensureReadyForBall()) setActiveModal("EXTRAS_NO_BALL");
                 }}
-                className="min-h-[52px] min-w-[48px] rounded-2xl border-2 border-amber-400 bg-amber-100 text-amber-950 text-xs font-extrabold px-1.5 active:scale-95 disabled:opacity-50"
+                className="min-h-[52px] min-w-[48px] rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-950 dark:text-amber-200 text-xs font-bold px-1.5 active:scale-95 disabled:opacity-50 hover:bg-amber-100 dark:hover:bg-amber-900/40 shadow-xs"
               >
                 {bn.scorer.noBallBtn}
               </button>
@@ -987,7 +987,7 @@ export function ScorerOfflineShell({
                 onClick={() => {
                   if (ensureReadyForBall()) setActiveModal("EXTRAS_BYE");
                 }}
-                className="min-h-[52px] min-w-[48px] rounded-2xl border-2 border-amber-300 bg-amber-50 text-amber-950 text-xs font-extrabold px-1.5 active:scale-95 disabled:opacity-50"
+                className="min-h-[52px] min-w-[48px] rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/30 text-amber-950 dark:text-amber-200 text-xs font-bold px-1.5 active:scale-95 disabled:opacity-50 hover:bg-amber-100 dark:hover:bg-amber-900/40 shadow-xs"
               >
                 {bn.scorer.byeLegByeBtn}
               </button>
@@ -1001,7 +1001,7 @@ export function ScorerOfflineShell({
                 onClick={() => {
                   if (ensureReadyForBall()) setActiveModal("WICKET");
                 }}
-                className="min-h-[52px] min-w-[48px] rounded-2xl border-2 border-rose-700 bg-rose-600 text-white text-sm font-black px-2 shadow-sm active:scale-95 disabled:opacity-50"
+                className="min-h-[52px] min-w-[48px] rounded-2xl border border-rose-700 bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold px-2 shadow-xs active:scale-95 disabled:opacity-50"
               >
                 {bn.scorer.wicketBtn}
               </button>
@@ -1009,7 +1009,7 @@ export function ScorerOfflineShell({
                 type="button"
                 disabled={!isReady || queueStatus.isStaleEpoch}
                 onClick={() => setActiveModal("RETIRED")}
-                className="min-h-[52px] min-w-[48px] rounded-2xl border-2 border-slate-300 bg-white text-[#0F172A] text-xs font-extrabold px-2 active:scale-95 disabled:opacity-50"
+                className="min-h-[52px] min-w-[48px] rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs font-bold px-2 active:scale-95 disabled:opacity-50 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-xs"
               >
                 {bn.scorer.retiredBtn}
               </button>
@@ -1017,7 +1017,7 @@ export function ScorerOfflineShell({
                 type="button"
                 disabled={!isReady || queueStatus.isStaleEpoch || !lastUndoableEvent}
                 onClick={handleUndoLast}
-                className="min-h-[52px] min-w-[48px] rounded-2xl border-2 border-slate-900 bg-slate-900 text-white text-xs font-extrabold px-2 flex items-center justify-center gap-1 active:scale-95 disabled:opacity-40"
+                className="min-h-[52px] min-w-[48px] rounded-2xl border border-slate-800 dark:border-slate-600 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-2 flex items-center justify-center gap-1 active:scale-95 disabled:opacity-40 shadow-xs"
               >
                 <RotateCcw className="size-3.5" />
                 <span>{bn.scorer.undoBtn}</span>
@@ -1227,36 +1227,43 @@ export function ScorerOfflineShell({
       {/* Menu, Sync, Takeover, Backup & Quick Result Fallback Drawer */}
       {activeModal === "MENU_DRAWER" && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/70 p-0 sm:p-4 overflow-y-auto">
-          <div className="bg-white text-[#0F172A] w-full max-w-lg rounded-t-2xl sm:rounded-2xl border-t-2 sm:border-2 border-slate-200 p-4 sm:p-5 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="text-base font-extrabold text-[#0F172A]">
+          <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 w-full max-w-lg rounded-t-2xl sm:rounded-2xl border-t sm:border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                 {bn.scorer.optionsBtn}
               </h3>
               <Button
                 type="button"
                 variant="ghost"
                 onClick={() => setActiveModal(null)}
-                className="min-h-[48px] min-w-[48px] p-0 text-slate-600"
+                className="min-h-[48px] min-w-[48px] p-0 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
               >
                 <X className="size-5" />
               </Button>
             </div>
 
             {/* Sync & Storage Status */}
-            <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-                <span>
-                  {bn.offline.pendingEventsLabel}{" "}
-                  {toBengaliDigits(queueStatus.pendingCount)}
-                </span>
-                <span>
-                  {bn.offline.lastSyncedSeqLabel}{" "}
-                  {toBengaliDigits(queueStatus.lastSyncedSeq)}
-                </span>
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-3.5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200">
+                  <span>
+                    {bn.offline.pendingEventsLabel}{" "}
+                    {toBengaliDigits(queueStatus.pendingCount)}
+                  </span>
+                  <span>•</span>
+                  <span>
+                    {bn.offline.lastSyncedSeqLabel}{" "}
+                    {toBengaliDigits(queueStatus.lastSyncedSeq)}
+                  </span>
+                </div>
+                <InfoHint
+                  content="অফলাইন ডাটাবেসে প্রতিটি বল ও রান তাৎক্ষণিকভাবে সংরক্ষিত থাকে। ইন্টারনেট সক্রিয় হলে স্বয়ংক্রিয়ভাবে সার্ভারের সাথে সিঙ্ক সম্পন্ন হবে।"
+                  label="স্টোরেজ ও সিঙ্ক সংক্রান্ত তথ্য"
+                />
               </div>
 
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-                <HardDrive className="size-3.5 text-emerald-600" />
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                <HardDrive className="size-3.5 text-emerald-600 shrink-0" />
                 <span>
                   {storagePersisted
                     ? bn.offline.storagePersisted
@@ -1274,7 +1281,7 @@ export function ScorerOfflineShell({
                   queueStatus.pendingCount === 0
                 }
                 onClick={syncNow}
-                className="w-full min-h-[48px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold gap-2"
+                className="w-full min-h-[48px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold gap-2 rounded-xl"
               >
                 <CloudUpload className="size-4" />
                 <span>
@@ -1289,9 +1296,9 @@ export function ScorerOfflineShell({
               variant="outline"
               disabled={!isOnline}
               onClick={() => setActiveModal("TAKEOVER")}
-              className="w-full min-h-[48px] border-2 border-amber-400 bg-amber-50 text-amber-950 hover:bg-amber-100 text-xs font-extrabold gap-2"
+              className="w-full min-h-[48px] border border-amber-300 dark:border-amber-700 bg-amber-50/60 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/50 text-xs font-extrabold gap-2 rounded-xl"
             >
-              <ShieldAlert className="size-4 text-amber-700" />
+              <ShieldAlert className="size-4 text-amber-600" />
               <span>{bn.scorer.takeoverBtn}</span>
             </Button>
 
@@ -1302,27 +1309,30 @@ export function ScorerOfflineShell({
                 variant="outline"
                 disabled={queueStatus.isStaleEpoch}
                 onClick={handleEndInningsManual}
-                className="w-full min-h-[48px] border-2 border-slate-300 text-[#0F172A] text-xs font-bold gap-2"
+                className="w-full min-h-[48px] border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold gap-2 rounded-xl"
               >
-                <Flag className="size-4 text-slate-600" />
+                <Flag className="size-4 text-slate-600 dark:text-slate-400" />
                 <span>{bn.scorer.endInningsBtn}</span>
               </Button>
             )}
 
             {/* JSON Backup Export / Copy */}
-            <div className="rounded-xl border border-slate-200 p-3.5 space-y-2.5">
-              <div className="text-xs font-extrabold text-[#0F172A]">
-                {bn.offline.backupSectionTitle}
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
+                  {bn.offline.backupSectionTitle}
+                </div>
+                <InfoHint
+                  content={bn.offline.backupSectionDesc}
+                  label={bn.offline.backupSectionTitle}
+                />
               </div>
-              <p className="text-[11px] text-slate-600">
-                {bn.offline.backupSectionDesc}
-              </p>
               <div className="grid grid-cols-2 gap-2">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={handleCopyBackup}
-                  className="min-h-[48px] border-2 border-slate-300 text-[#0F172A] text-xs font-bold gap-1.5"
+                  className="min-h-[48px] border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold gap-1.5 rounded-xl"
                 >
                   {copiedBackup ? (
                     <Check className="size-4 text-emerald-600" />
@@ -1337,7 +1347,7 @@ export function ScorerOfflineShell({
                   type="button"
                   variant="outline"
                   onClick={downloadBackup}
-                  className="min-h-[48px] border-2 border-slate-300 text-[#0F172A] text-xs font-bold gap-1.5"
+                  className="min-h-[48px] border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold gap-1.5 rounded-xl"
                 >
                   <Download className="size-4" />
                   <span className="truncate">{bn.offline.exportDownloadBtn}</span>
@@ -1346,15 +1356,21 @@ export function ScorerOfflineShell({
             </div>
 
             {/* Mid-match Quick Result Fallback */}
-            <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 space-y-2">
-              <p className="text-[11px] text-slate-600">
-                {bn.scorer.quickResultFallbackHint}
-              </p>
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-3.5 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
+                  {bn.scorer.quickResultFallbackBtn}
+                </span>
+                <InfoHint
+                  content={bn.scorer.quickResultFallbackHint}
+                  label={bn.scorer.quickResultFallbackBtn}
+                />
+              </div>
               <Link
                 href={`/organizer/tournaments/${tournamentId}/matches/${matchId}/result`}
                 className={cn(
                   buttonVariants({ variant: "outline" }),
-                  "w-full min-h-[48px] bg-white border-2 border-slate-300 text-[#0F172A] text-xs font-extrabold gap-2"
+                  "w-full min-h-[48px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs font-extrabold gap-2 rounded-xl"
                 )}
               >
                 <Trophy className="size-4 text-emerald-600" />
@@ -1367,7 +1383,7 @@ export function ScorerOfflineShell({
                 type="button"
                 variant="outline"
                 onClick={handlePinLogout}
-                className="w-full min-h-[48px] border-2 border-rose-300 text-rose-700 hover:bg-rose-50 text-xs font-extrabold gap-2"
+                className="w-full min-h-[48px] border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-extrabold gap-2 rounded-xl"
               >
                 <LogOut className="size-4" />
                 <span>{bn.scorerPin.logoutPinBtn}</span>

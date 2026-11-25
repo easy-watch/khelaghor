@@ -81,54 +81,56 @@ export function ScorerPinLoginCard({
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] px-3 py-6 flex items-center justify-center overflow-x-hidden">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-6 flex items-center justify-center overflow-x-hidden font-sans">
       <div className="w-full max-w-md space-y-4">
         {/* Match Context Card */}
-        <div className="rounded-2xl bg-white border-2 border-slate-200 p-4 shadow-sm space-y-1.5">
-          <div className="text-xs font-bold text-emerald-700">
-            {tournamentName} • {roundName} • {bn.fixtures.matchNumber}{" "}
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-1.5">
+          <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+            {bn.app.name} • {tournamentName} • {roundName} • {bn.fixtures.matchNumber}{" "}
             {toBengaliDigits(matchNo)}
           </div>
-          <h1 className="text-lg font-extrabold text-[#0F172A] leading-snug">
+          <h1 className="text-lg font-extrabold text-slate-900 dark:text-slate-100 leading-snug">
             {teamAName} {bn.match.vs} {teamBName}
           </h1>
         </div>
 
         {/* PIN / Link Auth Card */}
-        <div className="rounded-2xl bg-white border-2 border-slate-200 p-5 shadow-sm space-y-5">
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-5">
           <div className="flex items-start gap-3">
-            <div className="size-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+            <div className="size-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-800/40 flex items-center justify-center shrink-0">
               <KeyRound className="size-6" />
             </div>
             <div className="space-y-1 min-w-0">
-              <h2 className="text-base font-extrabold text-[#0F172A]">
+              <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                 {bn.scorerPin.loginTitle}
               </h2>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 {bn.scorerPin.loginSubtitle}
               </p>
             </div>
           </div>
 
           {errorMsg && (
-            <div className="rounded-xl border-2 border-rose-300 bg-rose-50 px-3.5 py-3 text-xs font-bold text-rose-900 flex items-start gap-2">
-              <AlertCircle className="size-4 text-rose-600 shrink-0 mt-0.5" />
+            <div className="rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-3.5 py-3 text-xs font-bold text-rose-900 dark:text-rose-200 flex items-start gap-2">
+              <AlertCircle className="size-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {initialToken && (
-            <div className="rounded-xl border-2 border-emerald-400 bg-emerald-50 p-4 space-y-3">
-              <div className="flex items-center gap-2 text-emerald-900 font-extrabold text-sm">
-                <ShieldCheck className="size-5 text-emerald-600 shrink-0" />
+            <div className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 space-y-3">
+              <div className="flex items-center gap-2 text-emerald-900 dark:text-emerald-100 font-extrabold text-sm">
+                <ShieldCheck className="size-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span>{bn.scorerPin.tokenDetectedTitle}</span>
               </div>
-              <p className="text-xs text-emerald-800">{bn.scorerPin.tokenDetectedDesc}</p>
+              <p className="text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed">
+                {bn.scorerPin.tokenDetectedDesc}
+              </p>
               <Button
                 type="button"
                 disabled={submitting}
                 onClick={handleTokenSubmit}
-                className="w-full min-h-[52px] bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold rounded-xl"
+                className="w-full min-h-[48px] bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-xs transition-colors"
               >
                 {submitting ? bn.scorerPin.verifying : bn.scorerPin.enterWithTokenBtn}
               </Button>
@@ -137,11 +139,11 @@ export function ScorerPinLoginCard({
 
           {initialToken && (
             <div className="relative flex items-center py-1">
-              <div className="flex-grow border-t border-slate-200" />
+              <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
               <span className="shrink mx-3 text-[11px] font-bold text-slate-500">
                 {bn.scorerPin.orDivider}
               </span>
-              <div className="flex-grow border-t border-slate-200" />
+              <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
             </div>
           )}
 
@@ -149,7 +151,7 @@ export function ScorerPinLoginCard({
             <div className="space-y-1.5">
               <label
                 htmlFor="scorer-pin-input"
-                className="block text-xs font-extrabold text-[#0F172A]"
+                className="block text-xs font-bold text-slate-800 dark:text-slate-200"
               >
                 {bn.scorerPin.pinInputLabel}
               </label>
@@ -161,25 +163,25 @@ export function ScorerPinLoginCard({
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 maxLength={8}
-                className="min-h-[52px] text-center text-xl font-black tracking-[0.25em] bg-[#F8FAFC] border-2 border-slate-300 text-[#0F172A] rounded-xl focus:border-emerald-600"
+                className="min-h-[48px] text-center text-xl font-black tracking-[0.25em] bg-slate-50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:border-emerald-600 focus:ring-emerald-600"
               />
             </div>
 
             <Button
               type="submit"
               disabled={submitting || pin.trim().length < 4}
-              className="w-full min-h-[52px] bg-[#0F172A] hover:bg-slate-800 text-white text-sm font-extrabold rounded-xl"
+              className="w-full min-h-[48px] bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-xs transition-colors"
             >
               {submitting ? bn.scorerPin.verifying : bn.scorerPin.verifyPinBtn}
             </Button>
           </form>
 
-          <div className="pt-3 border-t border-slate-200 text-center">
+          <div className="pt-3 border-t border-slate-200 dark:border-slate-800 text-center">
             <Link
               href="/organizer"
-              className="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 text-xs font-bold text-slate-600 hover:text-[#0F172A]"
+              className="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
             >
-              <LogIn className="size-4" />
+              <LogIn className="size-4 text-slate-500" />
               <span>{bn.scorerPin.organizerLoginLink}</span>
             </Link>
           </div>

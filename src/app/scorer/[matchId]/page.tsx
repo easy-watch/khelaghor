@@ -92,16 +92,16 @@ async function ScorerContent({ params, searchParams }: ScorerPageProps) {
     matchHeader.teamB.deletedAt !== null
   ) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex items-center justify-center p-6">
-        <div className="max-w-md w-full rounded-2xl bg-white border-2 border-slate-200 p-6 text-center space-y-4">
-          <h1 className="text-lg font-bold text-amber-700">
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex items-center justify-center p-4">
+        <div className="max-w-md w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 text-center space-y-4 shadow-xs">
+          <h1 className="text-lg font-bold text-amber-700 dark:text-amber-400">
             {bn.scorer.invalidMatchForScoring}
           </h1>
           <Link
             href={`/organizer/tournaments/${matchHeader.tournamentId}`}
             className={cn(
               buttonVariants({ variant: "outline" }),
-              "min-h-[48px] px-4"
+              "min-h-[48px] px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-bold"
             )}
           >
             {bn.common.back}
@@ -318,7 +318,7 @@ export default function ScorerPage({ params, searchParams }: ScorerPageProps) {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center text-sm font-bold text-slate-600">
+        <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center text-sm font-bold text-slate-600 dark:text-slate-400">
           {bn.common.loading}
         </div>
       }

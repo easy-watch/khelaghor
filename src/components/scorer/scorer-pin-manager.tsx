@@ -18,6 +18,7 @@ import { formatBanglaDateTime, toBengaliDigits } from "@/lib/format/bangla";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { InfoHint } from "@/components/ui/info-hint";
 
 export interface ScorerPinLinkItem {
   id: string;
@@ -221,28 +222,32 @@ export function ScorerPinManager({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 overflow-y-auto">
-      <div className="bg-white text-slate-900 border border-slate-200 w-full max-w-xl rounded-2xl shadow-2xl p-5 space-y-5 my-8">
-        <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
+      <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 w-full max-w-xl rounded-2xl shadow-xl p-4 sm:p-5 space-y-4 my-8">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
           <div className="space-y-1">
-            <h3 className="text-base sm:text-lg font-extrabold flex items-center gap-2 text-slate-900">
+            <h3 className="text-base sm:text-lg font-extrabold flex items-center gap-2 text-slate-900 dark:text-slate-100">
               <KeyRound className="size-5 text-emerald-600 shrink-0" />
               <span>{bn.scorerPin.managerTitle}</span>
+              <InfoHint
+                label="স্কোরার পিন ও লিঙ্ক তথ্য"
+                content="ম্যাজিক লিঙ্ক সরাসরি ব্রাউজারে সেশন খুলে দেয়, আর ৬-সংখ্যার পিন দিয়ে যেকোনো ফোনে সহজে লগইন করা যায়।"
+              />
             </h3>
-            <p className="text-xs text-slate-600">{bn.scorerPin.managerDesc}</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400">{bn.scorerPin.managerDesc}</p>
           </div>
           <Button
             type="button"
             variant="ghost"
             size="sm"
             onClick={onClose}
-            className="min-h-[40px] min-w-[40px] p-0 text-slate-600 hover:bg-slate-100"
+            className="min-h-[44px] min-w-[44px] p-0 text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 rounded-xl"
           >
             <X className="size-5" />
           </Button>
         </div>
 
         {displayError && (
-          <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2.5 text-xs font-medium text-rose-800 flex items-center gap-2">
+          <div className="rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-3.5 py-2.5 text-xs font-bold text-rose-800 dark:text-rose-200 flex items-center gap-2">
             <ShieldAlert className="size-4 text-rose-600 shrink-0" />
             <span>{displayError}</span>
           </div>
@@ -250,55 +255,57 @@ export function ScorerPinManager({
 
         {/* Newly Created Secret Box (Shown ONCE) */}
         {createdSecret && (
-          <div className="rounded-xl border-2 border-emerald-500 bg-emerald-50 p-4 space-y-3">
+          <div className="rounded-xl border-2 border-emerald-500/80 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-extrabold text-emerald-900">
+              <span className="text-sm font-extrabold text-emerald-950 dark:text-emerald-100">
                 {bn.scorerPin.createdSuccessTitle}
               </span>
-              <Badge className="bg-emerald-700 text-white text-xs">
+              <Badge className="bg-emerald-600 text-white text-xs">
                 {createdSecret.staff.label}
               </Badge>
             </div>
-            <p className="text-xs text-amber-900 bg-amber-100 border border-amber-300 rounded-lg px-2.5 py-1.5 font-medium">
+            <p className="text-xs text-amber-900 dark:text-amber-200 bg-amber-100/80 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 rounded-lg px-2.5 py-1.5 font-medium">
               {bn.scorerPin.createdOnceWarning}
             </p>
-            <div className="rounded-lg bg-white border border-emerald-200 p-3 flex items-center justify-between gap-3">
-              <span className="text-xs font-semibold text-slate-600">
+            <div className="rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 p-3 flex items-center justify-between gap-3">
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
                 {bn.scorerPin.pinCodeLabel}
               </span>
-              <span className="text-2xl font-black tracking-widest text-slate-900 font-mono">
+              <span className="text-2xl font-black tracking-widest text-slate-900 dark:text-slate-100 font-mono">
                 {createdSecret.pin}
               </span>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
+                variant="outline"
                 onClick={handleCopySecret}
-                className="min-h-[44px] flex-1 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold gap-1.5"
+                className="min-h-[44px] flex-1 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold gap-1.5 rounded-xl transition-colors"
               >
                 {copiedSecret ? (
-                  <Check className="size-4 text-emerald-400" />
+                  <Check className="size-4 text-emerald-500" />
                 ) : (
                   <Copy className="size-4" />
                 )}
-                {copiedSecret ? bn.scorerPin.copiedSuccess : bn.scorerPin.copyPinLinkBtn}
+                <span>{copiedSecret ? bn.scorerPin.copiedSuccess : bn.scorerPin.copyPinLinkBtn}</span>
               </Button>
               <Button
                 type="button"
+                variant="outline"
                 onClick={handleShareWhatsApp}
-                className="min-h-[44px] flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold gap-1.5"
+                className="min-h-[44px] flex-1 border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-xs font-bold gap-1.5 rounded-xl transition-colors"
               >
-                <Share2 className="size-4" />
-                {bn.scorerPin.shareWhatsAppBtn}
+                <Share2 className="size-4 text-emerald-600 dark:text-emerald-400" />
+                <span>{bn.scorerPin.shareWhatsAppBtn}</span>
               </Button>
             </div>
           </div>
         )}
 
         {/* Create New Scorer PIN-Link Form */}
-        <form onSubmit={handleCreate} className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <form onSubmit={handleCreate} className="space-y-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 p-4">
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-800">
+            <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
               {bn.scorerPin.labelInput}
             </label>
             <Input
@@ -307,19 +314,25 @@ export function ScorerPinManager({
               placeholder={bn.scorerPin.labelPlaceholder}
               required
               maxLength={60}
-              className="min-h-[44px] bg-white border-slate-300 text-slate-900"
+              className="min-h-[44px] bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-800">
-                {bn.scorerPin.scopeLabel}
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                  {bn.scorerPin.scopeLabel}
+                </label>
+                <InfoHint
+                  label="অ্যাক্সেস সীমা সংক্রান্ত তথ্য"
+                  content="স্কোরার পুরো টুর্নামেন্টের সব ম্যাচে স্কোর করবেন নাকি শুধুমাত্র একটি নির্দিষ্ট ম্যাচে প্রবেশ করতে পারবেন তা নির্বাচন করুন।"
+                />
+              </div>
               <select
                 value={scopedMatchId}
                 onChange={(e) => setScopedMatchId(e.target.value)}
-                className="w-full min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-900"
+                className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-semibold text-slate-900 dark:text-slate-100"
               >
                 <option value="">{bn.scorerPin.scopeAllMatches}</option>
                 {matches.map((m) => (
@@ -332,13 +345,13 @@ export function ScorerPinManager({
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-800">
+              <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
                 {bn.scorerPin.expiryLabel}
               </label>
               <select
                 value={expiresInHours}
                 onChange={(e) => setExpiresInHours(e.target.value)}
-                className="w-full min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-900"
+                className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-semibold text-slate-900 dark:text-slate-100"
               >
                 <option value="6">{bn.scorerPin.expiry6h}</option>
                 <option value="12">{bn.scorerPin.expiry12h}</option>
@@ -350,23 +363,29 @@ export function ScorerPinManager({
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-800">
-              {bn.scorerPin.customPinLabel}
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                {bn.scorerPin.customPinLabel}
+              </label>
+              <InfoHint
+                label="কাস্টম পিন তথ্য"
+                content="খালি রাখলে স্বয়ংক্রিয়ভাবে ৬ সংখ্যার পিন তৈরি হবে। চাইলে ৬–৮ সংখ্যার নিজস্ব পিনও দিতে পারেন।"
+              />
+            </div>
             <Input
               value={customPin}
               onChange={(e) => setCustomPin(e.target.value)}
               placeholder={bn.scorerPin.customPinPlaceholder}
               inputMode="numeric"
               maxLength={8}
-              className="min-h-[44px] bg-white border-slate-300 text-slate-900"
+              className="min-h-[44px] bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
             />
           </div>
 
           <Button
             type="submit"
             disabled={creating || !label.trim()}
-            className="w-full min-h-[48px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2"
+            className="w-full min-h-[48px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2 rounded-xl shadow-xs transition-colors"
           >
             <PlusCircle className="size-4" />
             {creating ? bn.scorerPin.generating : bn.scorerPin.generateBtn}
@@ -375,7 +394,7 @@ export function ScorerPinManager({
 
         {/* Active & Revoked PIN-Links List */}
         <div className="space-y-2">
-          <h4 className="text-xs font-extrabold text-slate-700 uppercase tracking-wide">
+          <h4 className="text-xs font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wide">
             {bn.scorerPin.activeLinksTitle}
           </h4>
 
@@ -384,7 +403,7 @@ export function ScorerPinManager({
               {bn.common.loading}
             </div>
           ) : links.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-300 py-5 text-center text-xs text-slate-500">
+            <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 py-5 text-center text-xs text-slate-500">
               {bn.scorerPin.noLinksYet}
             </div>
           ) : (
@@ -398,29 +417,29 @@ export function ScorerPinManager({
                 return (
                   <div
                     key={item.id}
-                    className="rounded-xl border border-slate-200 bg-white p-3 flex items-center justify-between gap-3"
+                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 flex items-center justify-between gap-3 shadow-xs"
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-sm text-slate-900 truncate">
+                        <span className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate">
                           {item.label}
                         </span>
                         {!item.isActive ? (
-                          <Badge className="bg-slate-200 text-slate-700 text-[10px]">
+                          <Badge className="bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px]">
                             {bn.scorerPin.statusRevoked}
                           </Badge>
                         ) : isExpired ? (
-                          <Badge className="bg-amber-100 text-amber-900 text-[10px]">
+                          <Badge className="bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 text-[10px]">
                             {bn.scorerPin.statusExpired}
                           </Badge>
                         ) : (
-                          <Badge className="bg-emerald-100 text-emerald-900 border border-emerald-300 text-[10px]">
+                          <Badge className="bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800 text-[10px]">
                             {bn.scorerPin.statusActive}
                           </Badge>
                         )}
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
+                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600 dark:text-slate-400">
                         <span className="inline-flex items-center gap-1">
                           <Lock className="size-3 text-slate-400" />
                           {scopedMatch
@@ -444,12 +463,14 @@ export function ScorerPinManager({
                         size="sm"
                         disabled={revokingId === item.id}
                         onClick={() => handleRevoke(item.id)}
-                        className="min-h-[40px] border-rose-300 text-rose-700 hover:bg-rose-50 text-xs font-bold gap-1 shrink-0"
+                        className="min-h-[40px] border border-rose-300 dark:border-rose-800 bg-white dark:bg-slate-900 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-bold gap-1 shrink-0 rounded-xl"
                       >
                         <Trash2 className="size-3.5" />
-                        {revokingId === item.id
-                          ? bn.scorerPin.revoking
-                          : bn.scorerPin.revokeBtn}
+                        <span>
+                          {revokingId === item.id
+                            ? bn.scorerPin.revoking
+                            : bn.scorerPin.revokeBtn}
+                        </span>
                       </Button>
                     )}
                   </div>
