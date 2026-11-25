@@ -5,6 +5,7 @@ import {
   getMatchCardKey,
   getTournamentBannerKey,
   deleteR2AssetByUrl,
+  isValidScopedR2Url,
 } from "@/lib/storage/r2";
 import { bn } from "@/lib/i18n/bn";
 import { revalidatePath } from "next/cache";
@@ -215,19 +216,6 @@ export async function handleSaveMatchOgImage(
     };
   }
 
-  if (
-    !ogImageUrl ||
-    typeof ogImageUrl !== "string" ||
-    (!ogImageUrl.startsWith("http://") && !ogImageUrl.startsWith("https://"))
-  ) {
-    return {
-      success: false,
-      status: 400,
-      error: "Valid ogImageUrl is required",
-      code: "INVALID_OG_IMAGE_URL",
-    };
-  }
-
   const staffCheck = await checkStaffAuthority({
     tournamentId,
     userId,
@@ -240,6 +228,15 @@ export async function handleSaveMatchOgImage(
       status: staffCheck.error?.status || 403,
       error: staffCheck.error?.message || bn.auth.unauthorizedStaff,
       code: staffCheck.error?.code || "NOT_STAFF",
+    };
+  }
+
+  if (!isValidScopedR2Url(ogImageUrl, `og/t/${tournamentId}/m/${matchId}-`)) {
+    return {
+      success: false,
+      status: 400,
+      error: "Valid ogImageUrl is required",
+      code: "INVALID_OG_IMAGE_URL",
     };
   }
 
@@ -417,19 +414,6 @@ export async function handleSaveTournamentOgImage(
     };
   }
 
-  if (
-    !ogImageUrl ||
-    typeof ogImageUrl !== "string" ||
-    (!ogImageUrl.startsWith("http://") && !ogImageUrl.startsWith("https://"))
-  ) {
-    return {
-      success: false,
-      status: 400,
-      error: "Valid ogImageUrl is required",
-      code: "INVALID_OG_IMAGE_URL",
-    };
-  }
-
   const staffCheck = await checkStaffAuthority({
     tournamentId,
     userId,
@@ -442,6 +426,15 @@ export async function handleSaveTournamentOgImage(
       status: staffCheck.error?.status || 403,
       error: staffCheck.error?.message || bn.auth.unauthorizedStaff,
       code: staffCheck.error?.code || "NOT_STAFF",
+    };
+  }
+
+  if (!isValidScopedR2Url(ogImageUrl, `og/t/${tournamentId}/`)) {
+    return {
+      success: false,
+      status: 400,
+      error: "Valid ogImageUrl is required",
+      code: "INVALID_OG_IMAGE_URL",
     };
   }
 

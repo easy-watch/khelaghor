@@ -3,6 +3,7 @@ import { checkStaffAuthority } from "@/lib/auth/staff";
 import { bn } from "@/lib/i18n/bn";
 import { MergePlayersInputSchema } from "./player-merge-schema";
 import { parseKhelaghorId } from "@/lib/security/khelaghor-id";
+import { isFounderEmail } from "@/lib/auth/founder";
 
 export class PlayerMergeServiceError extends Error {
   readonly status: 400 | 401 | 403 | 404;
@@ -453,6 +454,101 @@ export async function mergeDuplicatePlayers({
       400,
       "CLAIMED_ACCOUNT_CONFLICT"
     );
+  }
+
+  // 3b. Verify BOTH players belong as active SquadMember records in tournamentId
+  const [primaryMembership, duplicateMembership] = await Promise.all([
+    db.squadMember.findFirst({
+      where: {
+        tournamentId,
+        playerId: primaryPlayerId,
+        isActive: true,
+        team: { deletedAt: null },
+        tournament: { deletedAt: null },
+      },
+      select: { id: true },
+    }),
+    db.squadMember.findFirst({
+      where: {
+        tournamentId,
+        playerId: duplicatePlayerId,
+        isActive: true,
+        team: { deletedAt: null },
+        tournament: { deletedAt: null },
+      },
+      select: { id: true },
+    }),
+  ]);
+
+  if (!primaryMembership || !duplicateMembership) {
+    throw new PlayerMergeServiceError(
+      "উভয় খেলোয়াড়কে অবশ্যই এই টুর্নামেন্টের সক্রিয় স্কোয়াড সদস্য হতে হবে",
+      400,
+      "PLAYER_NOT_IN_TOURNAMENT"
+    );
+  }
+
+  // 3c. Block non-founder organizers from merging/soft-deleting a duplicatePlayerId
+  // that has active SquadMember or PlayerMatchStats in another organizer's tournament
+  const caller = userId
+    ? await db.user.findUnique({
+        where: { id: userId },
+        select: { email: true },
+      })
+    : null;
+  const isFounder = isFounderEmail(caller?.email);
+
+  if (!isFounder) {
+    const [foreignSquad, foreignStats] = await Promise.all([
+      db.squadMember.findFirst({
+        where: {
+          playerId: duplicatePlayerId,
+          isActive: true,
+          tournamentId: { not: tournamentId },
+          team: { deletedAt: null },
+          tournament: {
+            deletedAt: null,
+            staff: {
+              none: {
+                userId: userId!,
+                isActive: true,
+                role: "OWNER",
+              },
+            },
+          },
+        },
+        select: { id: true },
+      }),
+      db.playerMatchStats.findFirst({
+        where: {
+          playerId: duplicatePlayerId,
+          deletedAt: null,
+          match: {
+            deletedAt: null,
+            tournamentId: { not: tournamentId },
+            tournament: {
+              deletedAt: null,
+              staff: {
+                none: {
+                  userId: userId!,
+                  isActive: true,
+                  role: "OWNER",
+                },
+              },
+            },
+          },
+        },
+        select: { id: true },
+      }),
+    ]);
+
+    if (foreignSquad || foreignStats) {
+      throw new PlayerMergeServiceError(
+        "অন্য আয়োজকের টুর্নামেন্টে সক্রিয় খেলোয়াড় মার্জ বা মুছে ফেলা যাবে না",
+        403,
+        "CROSS_TENANT_MERGE_FORBIDDEN"
+      );
+    }
   }
 
   // 4. Execute transactional merge adhering strictly to Conflict Rules

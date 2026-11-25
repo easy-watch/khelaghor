@@ -21,7 +21,7 @@ export async function generateMetadata({
 
   if (!data) {
     return {
-      title: `টুর্নামেন্ট পাওয়া যায়নি | ${bn.app.name}`,
+      title: "টুর্নামেন্ট পাওয়া যায়নি",
       robots: { index: false, follow: false },
     };
   }
@@ -32,7 +32,7 @@ export async function generateMetadata({
   const tournamentOgUrl = `/t/${slug}${versionQuery}`;
 
   return {
-    title: `${tournament.name} | ${bn.app.name}`,
+    title: tournament.name,
     description: `${tournament.name} — সরাসরি লাইভ সূচি, ম্যাচের ফলাফল ও টুর্নামেন্ট সেরা লিডারবোর্ড দেখুন খেলাঘরে।`,
     alternates: {
       canonical: `/t/${slug}`,

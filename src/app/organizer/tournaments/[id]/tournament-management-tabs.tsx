@@ -11,12 +11,16 @@ import {
 } from "./fixtures-dashboard";
 import { LeaderboardView } from "@/components/leaderboard/leaderboard-view";
 import { TournamentLeaderboards } from "@/lib/leaderboard/leaderboard-service";
-import { Trophy, Users, Award, Table2 } from "lucide-react";
+import { Trophy, Users, Award, Table2, Settings } from "lucide-react";
 import {
   GroupsDashboard,
   GroupsDashboardData,
   ApprovedTeamItem,
 } from "./groups-dashboard";
+import {
+  TournamentSettingsPanel,
+  TournamentSettingsInitialData,
+} from "./tournament-settings-panel";
 
 interface TournamentManagementTabsProps {
   tournamentId: string;
@@ -24,6 +28,7 @@ interface TournamentManagementTabsProps {
   tournamentFormat: string;
   playersPerTeam: number;
   isOwner?: boolean;
+  tournamentSettings?: TournamentSettingsInitialData;
   teams: TeamItem[];
   initialRounds: RoundGroup[];
   advancingTeams: { id: string; name: string; shortName: string }[];
@@ -45,6 +50,7 @@ export function TournamentManagementTabs({
   tournamentFormat,
   playersPerTeam,
   isOwner = false,
+  tournamentSettings,
   teams,
   initialRounds,
   advancingTeams,
@@ -60,7 +66,7 @@ export function TournamentManagementTabs({
 
   // If there are matches already created, default to fixtures tab, else teams
   const [activeTab, setActiveTab] = useState<
-    "FIXTURES" | "POINTS_TABLE" | "TEAMS" | "LEADERBOARDS"
+    "FIXTURES" | "POINTS_TABLE" | "TEAMS" | "LEADERBOARDS" | "SETTINGS"
   >(
     isGroupFormat && groupsData && groupsData.groups.length > 0
       ? "POINTS_TABLE"
@@ -149,6 +155,21 @@ export function TournamentManagementTabs({
           <Award className="size-4" />
           <span>{bn.leaderboard.tabLeaderboard}</span>
         </button>
+
+        {isOwner && tournamentSettings && (
+          <button
+            type="button"
+            onClick={() => setActiveTab("SETTINGS")}
+            className={`min-h-[44px] shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
+              activeTab === "SETTINGS"
+                ? "bg-emerald-600 text-white font-bold shadow-xs"
+                : "bg-slate-100 text-slate-700 hover:text-slate-900 hover:bg-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            }`}
+          >
+            <Settings className="size-4" />
+            <span>সেটিংস</span>
+          </button>
+        )}
       </div>
 
       {/* Tab Panels */}
@@ -175,6 +196,11 @@ export function TournamentManagementTabs({
           tournamentName={tournamentName}
           playersPerTeam={playersPerTeam}
           initialTeams={teams}
+        />
+      ) : activeTab === "SETTINGS" && tournamentSettings ? (
+        <TournamentSettingsPanel
+          tournament={tournamentSettings}
+          isOwner={isOwner}
         />
       ) : (
         <LeaderboardView

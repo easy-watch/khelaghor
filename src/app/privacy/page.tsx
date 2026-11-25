@@ -6,8 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { ShieldCheck, Lock, UserCheck, Cookie, Mail, ChevronLeft, EyeOff } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: `গোপনীয়তা নীতি (Privacy Policy) | ${bn.app.name}`,
-  description: "খেলাঘর (Khelaghor) প্ল্যাটফর্মের ডেটা নিরাপত্তা, Google OAuth ও খেলোয়াড়দের গোপনীয়তা নীতি।",
+  title: "গোপনীয়তা নীতি (Privacy Policy)",
+  description: `${bn.app.name} (Khelaghor) প্ল্যাটফর্মের ডেটা নিরাপত্তা, Google OAuth ও খেলোয়াড়দের গোপনীয়তা নীতি।`,
   robots: {
     index: true,
     follow: true,

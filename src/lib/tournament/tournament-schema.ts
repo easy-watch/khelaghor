@@ -138,3 +138,21 @@ export const CreateTournamentSubmitSchema = z.object({
 });
 
 export type CreateTournamentSubmitData = z.infer<typeof CreateTournamentSubmitSchema>;
+
+/**
+ * Schema for PATCH /api/tournaments/[id] (OWNER-only tournament settings & publish updates).
+ */
+export const UpdateTournamentSchema = z.object({
+  name: z.string().trim().min(3, "টুর্নামেন্টের নাম কমপক্ষে ৩ অক্ষরের হতে হবে").optional(),
+  venue: z.string().trim().nullable().optional(),
+  district: z.string().trim().nullable().optional(),
+  upazila: z.string().trim().nullable().optional(),
+  startDate: z.string().nullable().optional(),
+  status: z
+    .enum(["DRAFT", "REGISTRATION_OPEN", "ONGOING", "COMPLETED", "ARCHIVED"])
+    .optional(),
+  publicRegistrationOpen: z.boolean().optional(),
+  rules: TournamentRulesSchema.optional(),
+});
+
+export type UpdateTournamentData = z.infer<typeof UpdateTournamentSchema>;

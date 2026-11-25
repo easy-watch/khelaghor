@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, afterEach, vi } from "vitest";
 import fs from "fs";
 import path from "path";
 import {
@@ -10,8 +10,16 @@ import {
   createPresignedUploadUrl,
   uploadBufferToR2,
   deleteObjectFromR2,
+  getR2Client,
+  getR2PublicBaseUrl,
+  extractR2KeyFromUrl,
+  deleteR2AssetByUrl,
 } from "./r2";
-import { handleMatchOgPresign } from "./og-presign";
+import {
+  handleMatchOgPresign,
+  handleSaveMatchOgImage,
+  handleSaveTournamentOgImage,
+} from "./og-presign";
 import { generateETag, checkETagMatches, createCachedResponse } from "../http/etag";
 import { db } from "../db";
 import { StaffRole } from "@prisma/client";
@@ -371,6 +379,88 @@ describe("Task 1.4: Staff-Only R2 Storage & CDN Cache Helper", () => {
         params: Promise.resolve({ slug: "unknown-slug" }),
       });
       expect(res.status).toBe(404);
+    });
+  });
+
+  describe("5. Production Fail-Closed Config, Origin Verification & Arbitrary URL Rejection", () => {
+    const originalEnv = { ...process.env };
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      process.env = { ...originalEnv };
+    });
+
+    it("fails closed in production when required R2 env vars are missing", () => {
+      vi.stubEnv("NODE_ENV", "production");
+      delete process.env.R2_ACCESS_KEY_ID;
+      delete process.env.R2_SECRET_ACCESS_KEY;
+      delete process.env.R2_ACCOUNT_ID;
+      delete process.env.R2_ENDPOINT;
+      delete process.env.R2_PUBLIC_BASE_URL;
+
+      expect(() => getR2PublicBaseUrl()).toThrow();
+      expect(() => getR2Client()).toThrow();
+    });
+
+    it("extractR2KeyFromUrl rejects mismatched origins and prevents cross-tenant deletion", async () => {
+      const evilUrl = `https://evil.com/og/t/${seededTournamentId}/banner-v1.webp`;
+      expect(extractR2KeyFromUrl(evilUrl)).toBeNull();
+
+      const deleted = await deleteR2AssetByUrl(evilUrl);
+      expect(deleted).toBe(false);
+
+      const validUrl = getPublicR2Url(`og/t/${seededTournamentId}/banner-v1.webp`);
+      expect(extractR2KeyFromUrl(validUrl)).toBe(
+        `og/t/${seededTournamentId}/banner-v1.webp`
+      );
+    });
+
+    it("handleSaveTournamentOgImage and handleSaveMatchOgImage reject arbitrary external URLs and foreign prefixes with 400", async () => {
+      const evilTournamentRes = await handleSaveTournamentOgImage({
+        tournamentId: seededTournamentId,
+        userId: ownerUserId,
+        ogImageUrl: `https://evil.com/og/t/${seededTournamentId}/banner-v1.webp`,
+      });
+      expect(evilTournamentRes.success).toBe(false);
+      if (!evilTournamentRes.success) {
+        expect(evilTournamentRes.status).toBe(400);
+        expect(evilTournamentRes.code).toBe("INVALID_OG_IMAGE_URL");
+      }
+
+      const foreignTournamentRes = await handleSaveTournamentOgImage({
+        tournamentId: seededTournamentId,
+        userId: ownerUserId,
+        ogImageUrl: getPublicR2Url("og/t/victim-other-tid/banner-v1.webp"),
+      });
+      expect(foreignTournamentRes.success).toBe(false);
+      if (!foreignTournamentRes.success) {
+        expect(foreignTournamentRes.status).toBe(400);
+        expect(foreignTournamentRes.code).toBe("INVALID_OG_IMAGE_URL");
+      }
+
+      const evilMatchRes = await handleSaveMatchOgImage({
+        tournamentId: seededTournamentId,
+        matchId: seededMatchId,
+        userId: ownerUserId,
+        ogImageUrl: `https://evil.com/og/t/${seededTournamentId}/m/${seededMatchId}-v1.webp`,
+      });
+      expect(evilMatchRes.success).toBe(false);
+      if (!evilMatchRes.success) {
+        expect(evilMatchRes.status).toBe(400);
+        expect(evilMatchRes.code).toBe("INVALID_OG_IMAGE_URL");
+      }
+
+      const foreignMatchRes = await handleSaveMatchOgImage({
+        tournamentId: seededTournamentId,
+        matchId: seededMatchId,
+        userId: ownerUserId,
+        ogImageUrl: getPublicR2Url(`og/t/${seededTournamentId}/m/other-match-id-v1.webp`),
+      });
+      expect(foreignMatchRes.success).toBe(false);
+      if (!foreignMatchRes.success) {
+        expect(foreignMatchRes.status).toBe(400);
+        expect(foreignMatchRes.code).toBe("INVALID_OG_IMAGE_URL");
+      }
     });
   });
 });

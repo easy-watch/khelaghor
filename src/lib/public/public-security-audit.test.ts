@@ -34,6 +34,7 @@ import {
 import {
   extractR2KeyFromUrl,
   deleteR2AssetByUrl,
+  getPublicR2Url,
 } from "@/lib/storage/r2";
 import { handleSavePlayerPhoto } from "@/lib/storage/player-photo";
 
@@ -689,7 +690,7 @@ describe("High-Leverage Security & Privacy Audit (H1, H2, H3)", () => {
       const res = await handleSavePlayerPhoto({
         playerId: minorPlayerId,
         userId: organizerUserId,
-        photoUrl: "https://pub-93d81a45e72a4995aaa546d1a459a40a.r2.dev/players/minor-new.webp",
+        photoUrl: getPublicR2Url(`players/${minorPlayerId}/minor-new.webp`),
       });
 
       expect(res.success).toBe(true);

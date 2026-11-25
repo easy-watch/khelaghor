@@ -6,8 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { FileText, Trophy, Scale, ShieldAlert, Mail, ChevronLeft, CheckCircle } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: `ব্যবহারের শর্তাবলী (Terms of Service) | ${bn.app.name}`,
-  description: "খেলাঘর (Khelaghor) ব্যবহারের শর্তাবলী, আয়োজকদের দায়িত্ব এবং খেলোয়াড়দের আচরণবিধি।",
+  title: "ব্যবহারের শর্তাবলী (Terms of Service)",
+  description: `${bn.app.name} (Khelaghor) ব্যবহারের শর্তাবলী, আয়োজকদের দায়িত্ব এবং খেলোয়াড়দের আচরণবিধি।`,
   robots: {
     index: true,
     follow: true,

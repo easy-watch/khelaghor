@@ -2,21 +2,46 @@ import { S3Client, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 export const R2_BUCKET_NAME = process.env.R2_BUCKET_NAME || "khelaghor-media";
-export const R2_PUBLIC_BASE_URL = (
-  process.env.R2_PUBLIC_BASE_URL || "https://pub-93d81a45e72a4995aaa546d1a459a40a.r2.dev"
-).replace(/\/+$/, "");
+
+/**
+ * Returns the configured R2 public base URL (without trailing slashes).
+ * Fails closed in production if R2_PUBLIC_BASE_URL is missing.
+ */
+export function getR2PublicBaseUrl(): string {
+  const configured = process.env.R2_PUBLIC_BASE_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, "");
+  }
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Missing required R2_PUBLIC_BASE_URL environment variable in production");
+  }
+  return "https://r2.khelaghor.local";
+}
 
 let _r2Client: S3Client | null = null;
 
 /**
  * Returns a configured S3-compatible client for Cloudflare R2.
  * Lazy getter ensures latest environment variables are evaluated.
+ * Fails closed in production if required R2 credentials/endpoint are missing.
  */
 export function getR2Client(): S3Client {
-  const accountId = process.env.R2_ACCOUNT_ID || "ce238720cbdfc30c8a64671eaaa2eb72";
-  const accessKeyId = process.env.R2_ACCESS_KEY_ID || "mock-key";
-  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY || "mock-secret";
-  const endpoint = process.env.R2_ENDPOINT || `https://${accountId}.r2.cloudflarestorage.com`;
+  const accountId = process.env.R2_ACCOUNT_ID?.trim();
+  const accessKeyId = process.env.R2_ACCESS_KEY_ID?.trim();
+  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY?.trim();
+  const endpoint =
+    process.env.R2_ENDPOINT?.trim() ||
+    (accountId ? `https://${accountId}.r2.cloudflarestorage.com` : undefined);
+
+  if (process.env.NODE_ENV === "production") {
+    if (!accessKeyId || !secretAccessKey || !endpoint) {
+      throw new Error(
+        "Missing required Cloudflare R2 environment variables in production (R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_ACCOUNT_ID or R2_ENDPOINT)"
+      );
+    }
+    // Ensure public base URL is also configured in production
+    getR2PublicBaseUrl();
+  }
 
   if (_r2Client && process.env.NODE_ENV !== "test") {
     return _r2Client;
@@ -24,20 +49,15 @@ export function getR2Client(): S3Client {
 
   _r2Client = new S3Client({
     region: "auto",
-    endpoint,
+    endpoint: endpoint || "https://dev-r2-account.r2.cloudflarestorage.com",
     credentials: {
-      accessKeyId,
-      secretAccessKey,
+      accessKeyId: accessKeyId || "dev-access-key",
+      secretAccessKey: secretAccessKey || "dev-secret-key",
     },
   });
 
   return _r2Client;
 }
-
-/**
- * Singleton Cloudflare R2 S3-compatible client.
- */
-export const r2Client = getR2Client();
 
 /**
  * Builds versioned match result card key:
@@ -82,7 +102,7 @@ export function getPublicR2Url(key: string): string {
     return key;
   }
   const cleanKey = key.replace(/^\/+/, "");
-  return `${R2_PUBLIC_BASE_URL}/${cleanKey}`;
+  return `${getR2PublicBaseUrl()}/${cleanKey}`;
 }
 
 /**
@@ -194,18 +214,49 @@ export async function deleteObjectFromR2(
 }
 
 /**
- * Safely extracts an R2 object key from a full CDN URL or relative path.
- * Only returns keys within allowed namespaces: `og/` and `players/`.
+ * Validates that a submitted URL belongs to our configured R2 public origin
+ * and starts with the expected scoped key prefix (e.g., `players/${playerId}/`).
+ * Prevents arbitrary URL injection, path traversal, and cross-tenant deletion.
+ */
+export function isValidScopedR2Url(
+  url: string | null | undefined,
+  expectedKeyPrefix: string
+): boolean {
+  if (!url || typeof url !== "string") return false;
+  if (!url.startsWith("http://") && !url.startsWith("https://")) return false;
+  try {
+    const parsed = new URL(url);
+    const baseParsed = new URL(getR2PublicBaseUrl());
+    if (parsed.origin !== baseParsed.origin) return false;
+    const cleanPath = parsed.pathname.replace(/^\/+/, "");
+    if (cleanPath.includes("..") || cleanPath.includes("\\")) return false;
+    const cleanPrefix = expectedKeyPrefix.replace(/^\/+/, "");
+    return cleanPath.startsWith(cleanPrefix);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Safely extracts an R2 object key from a full CDN URL.
+ * Strictly verifies parsed.origin === new URL(getR2PublicBaseUrl()).origin
+ * and only returns keys within allowed namespaces: `og/` and `players/`.
  */
 export function extractR2KeyFromUrl(url: string | null | undefined): string | null {
   if (!url || typeof url !== "string") return null;
+  if (!url.startsWith("http://") && !url.startsWith("https://")) {
+    return null;
+  }
   try {
-    let pathname = url;
-    if (url.startsWith("http://") || url.startsWith("https://")) {
-      const parsed = new URL(url);
-      pathname = parsed.pathname;
+    const parsed = new URL(url);
+    const expectedOrigin = new URL(getR2PublicBaseUrl()).origin;
+    if (parsed.origin !== expectedOrigin) {
+      return null;
     }
-    const cleanKey = pathname.replace(/^\/+/, "");
+    const cleanKey = parsed.pathname.replace(/^\/+/, "");
+    if (cleanKey.includes("..") || cleanKey.includes("\\")) {
+      return null;
+    }
     if (cleanKey.startsWith("og/") || cleanKey.startsWith("players/")) {
       return cleanKey;
     }

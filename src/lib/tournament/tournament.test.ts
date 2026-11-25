@@ -11,6 +11,7 @@ import { slugifyTitle, generateUniqueTournamentSlug } from "./slug";
 import {
   createTournament,
   softDeleteTournament,
+  updateTournament,
   TournamentServiceError,
 } from "./tournament-service";
 
@@ -256,6 +257,132 @@ describe("Task 2.1: Create Tournament & Pitch Presets (9 Players / 8 Overs Defau
       });
       await db.tournament.deleteMany({
         where: { id: { in: [tournament.id, reusedTournament.id] } },
+      });
+    });
+  });
+
+  describe("5. Format Persistence (KNOCKOUT, GROUP_KNOCKOUT, SINGLE_LEAGUE)", () => {
+    it("persists all 3 tournament formats accurately instead of hardcoding KNOCKOUT", async () => {
+      const formats = ["KNOCKOUT", "GROUP_KNOCKOUT", "SINGLE_LEAGUE"] as const;
+      const createdIds: string[] = [];
+
+      for (const fmt of formats) {
+        const created = await createTournament(
+          {
+            name: `ফরম্যাট টেস্ট ${fmt} ২০২৬`,
+            pitchType: "SHORT_PITCH",
+            format: fmt,
+            status: "DRAFT",
+            publicRegistrationOpen: false,
+            rules: PITCH_PRESETS.SHORT_PITCH.rules,
+          },
+          testOrganizerUserId
+        );
+        createdIds.push(created.id);
+        expect(created.format).toBe(fmt);
+
+        const inDb = await db.tournament.findUnique({
+          where: { id: created.id },
+          select: { format: true },
+        });
+        expect(inDb?.format).toBe(fmt);
+      }
+
+      await db.tournamentStaff.deleteMany({
+        where: { tournamentId: { in: createdIds } },
+      });
+      await db.tournament.deleteMany({
+        where: { id: { in: createdIds } },
+      });
+    });
+  });
+
+  describe("6. OWNER-Only updateTournament (Publish DRAFT -> ONGOING & Registration Toggle)", () => {
+    it("enforces OWNER-only authorization, publishes DRAFT -> ONGOING, and toggles publicRegistrationOpen", async () => {
+      const scorer = await db.user.upsert({
+        where: { email: "update-scorer@khelaghor.test" },
+        update: { name: "স্কোরার" },
+        create: { email: "update-scorer@khelaghor.test", name: "স্কোরার" },
+      });
+
+      const outsider = await db.user.upsert({
+        where: { email: "update-outsider@khelaghor.test" },
+        update: { name: "আউটসাইডার" },
+        create: { email: "update-outsider@khelaghor.test", name: "আউটসাইডার" },
+      });
+
+      const draftTournament = await createTournament(
+        {
+          name: "খসড়া টুর্নামেন্ট ২০২৬",
+          pitchType: "SHORT_PITCH",
+          format: "KNOCKOUT",
+          status: "DRAFT",
+          publicRegistrationOpen: false,
+          rules: PITCH_PRESETS.SHORT_PITCH.rules,
+        },
+        testOrganizerUserId
+      );
+
+      await db.tournamentStaff.create({
+        data: {
+          tournamentId: draftTournament.id,
+          userId: scorer.id,
+          role: StaffRole.SCORER,
+          label: "Scorer",
+        },
+      });
+
+      // Unauthenticated -> 401
+      await expect(
+        updateTournament(draftTournament.id, { status: "ONGOING" }, null)
+      ).rejects.toMatchObject({ status: 401, code: "UNAUTHENTICATED" });
+
+      // Outsider -> 403
+      await expect(
+        updateTournament(draftTournament.id, { status: "ONGOING" }, outsider.id)
+      ).rejects.toMatchObject({ status: 403 });
+
+      // SCORER (non-OWNER) -> 403
+      await expect(
+        updateTournament(draftTournament.id, { status: "ONGOING" }, scorer.id)
+      ).rejects.toMatchObject({ status: 403 });
+
+      // OWNER publishes DRAFT -> ONGOING and opens registration
+      const published = await updateTournament(
+        draftTournament.id,
+        {
+          status: "ONGOING",
+          publicRegistrationOpen: true,
+          district: "কুমিল্লা",
+          upazila: "লাকসাম",
+        },
+        testOrganizerUserId
+      );
+
+      expect(published.status).toBe("ONGOING");
+      expect(published.publicRegistrationOpen).toBe(true);
+      expect(published.district).toBe("কুমিল্লা");
+      expect(published.upazila).toBe("লাকসাম");
+
+      // OWNER toggles registration back to false
+      const toggledOff = await updateTournament(
+        draftTournament.id,
+        { publicRegistrationOpen: false },
+        testOrganizerUserId
+      );
+      expect(toggledOff.publicRegistrationOpen).toBe(false);
+
+      // Invalid transition: ONGOING -> DRAFT must be rejected
+      await expect(
+        updateTournament(draftTournament.id, { status: "DRAFT" }, testOrganizerUserId)
+      ).rejects.toMatchObject({ status: 400, code: "INVALID_STATUS_TRANSITION" });
+
+      // Cleanup
+      await db.tournamentStaff.deleteMany({
+        where: { tournamentId: draftTournament.id },
+      });
+      await db.tournament.delete({
+        where: { id: draftTournament.id },
       });
     });
   });

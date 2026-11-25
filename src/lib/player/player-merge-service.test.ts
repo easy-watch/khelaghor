@@ -264,12 +264,19 @@ describe("Task P.2: Admin Duplicate-Player Merge Tool", () => {
       const playerA = await createTestPlayer("সাকিব আল হাসান", "মাগুরা");
       const playerB = await createTestPlayer("সাকিব হাসান", "মাগুরা");
 
-      // Enroll both in Team 1 (first cleanup one squad membership if needed, or put them in different tournaments)
+      // Enroll both in Team 1
       await db.squadMember.create({
         data: {
           tournamentId,
           teamId: team1Id,
           playerId: playerA.id,
+        },
+      });
+      await db.squadMember.create({
+        data: {
+          tournamentId,
+          teamId: team1Id,
+          playerId: playerB.id,
         },
       });
 
@@ -381,7 +388,14 @@ describe("Task P.2: Admin Duplicate-Player Merge Tool", () => {
         },
       });
 
-      // Player B is in Team 2 (Tournament 2)
+      // Player B is in Team 1 (Tournament 1) AND Team 2 (Tournament 2, same owner)
+      await db.squadMember.create({
+        data: {
+          tournamentId,
+          teamId: team1Id,
+          playerId: playerB.id,
+        },
+      });
       await db.squadMember.create({
         data: {
           tournamentId: tournament2Id,
@@ -496,6 +510,14 @@ describe("Task P.2: Admin Duplicate-Player Merge Tool", () => {
       const playerA = await createTestPlayer("মাহমুদুল্লাহ রিয়াদ");
       const playerB = await createTestPlayer("মাহমুদুল্লাহ");
       const playerC = await createTestPlayer("রিয়াদ");
+
+      await db.squadMember.createMany({
+        data: [
+          { tournamentId, teamId: team1Id, playerId: playerA.id },
+          { tournamentId, teamId: team1Id, playerId: playerB.id },
+          { tournamentId, teamId: team1Id, playerId: playerC.id },
+        ],
+      });
 
       // Merge B into A first
       await mergeDuplicatePlayers({
@@ -685,6 +707,106 @@ describe("Task P.2: Admin Duplicate-Player Merge Tool", () => {
       expect(preview.matchesCount).toBe(0);
       expect(preview.totalRuns).toBe(0);
       expect(preview.totalWickets).toBe(0);
+    });
+  });
+
+  describe("7. Cross-Tournament & Cross-Tenant IDOR Prevention", () => {
+    it("rejects with 400 PLAYER_NOT_IN_TOURNAMENT when duplicatePlayerId is not an active SquadMember in tournamentId", async () => {
+      const playerA = await createTestPlayer("লিটন দাস", "দিনাজপুর");
+      const playerB = await createTestPlayer("লিটন কুমার", "দিনাজপুর");
+
+      await db.squadMember.create({
+        data: { tournamentId, teamId: team1Id, playerId: playerA.id },
+      });
+      // playerB is only in tournament2Id, NOT tournamentId
+      await db.squadMember.create({
+        data: { tournamentId: tournament2Id, teamId: team2Id, playerId: playerB.id },
+      });
+
+      await expect(
+        mergeDuplicatePlayers({
+          tournamentId,
+          primaryPlayerId: playerA.id,
+          duplicatePlayerId: playerB.id,
+          userId: ownerUserId,
+        })
+      ).rejects.toMatchObject({
+        status: 400,
+        code: "PLAYER_NOT_IN_TOURNAMENT",
+      });
+    });
+
+    it("rejects with 403 CROSS_TENANT_MERGE_FORBIDDEN when non-founder tries to merge duplicatePlayerId active in another organizer's tournament", async () => {
+      const otherOrganizer = await db.user.create({
+        data: {
+          name: "অন্য আয়োজক",
+          email: `other-org-${Date.now()}-${Math.random()}@khelaghor.test`,
+        },
+      });
+
+      const victimTournament = await db.tournament.create({
+        data: {
+          name: "ভিকটিম টুর্নামেন্ট ২০২৬",
+          slug: `victim-merge-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          organizerId: otherOrganizer.id,
+          status: TournamentStatus.ONGOING,
+          rulesJson: {
+            playersPerTeam: 9,
+            oversPerInnings: 8,
+            ballsPerOver: 6,
+            maxOversPerBowler: 2,
+          },
+          staff: {
+            create: {
+              userId: otherOrganizer.id,
+              role: StaffRole.OWNER,
+              label: "Victim Owner",
+            },
+          },
+        },
+      });
+
+      const victimTeam = await db.tournamentTeam.create({
+        data: {
+          tournamentId: victimTournament.id,
+          name: "ভিকটিম একাদশ",
+          shortName: "VCT",
+          joinCode: `vct-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          approvalStatus: TeamApprovalStatus.APPROVED,
+        },
+      });
+
+      const playerA = await createTestPlayer("নাজমুল হোসেন", "রাজশাহী");
+      const playerB = await createTestPlayer("শান্ত", "রাজশাহী");
+
+      // Both are in ownerUserId's tournamentId
+      await db.squadMember.createMany({
+        data: [
+          { tournamentId, teamId: team1Id, playerId: playerA.id },
+          { tournamentId, teamId: team1Id, playerId: playerB.id },
+        ],
+      });
+
+      // playerB is ALSO active in otherOrganizer's tournament
+      await db.squadMember.create({
+        data: {
+          tournamentId: victimTournament.id,
+          teamId: victimTeam.id,
+          playerId: playerB.id,
+        },
+      });
+
+      await expect(
+        mergeDuplicatePlayers({
+          tournamentId,
+          primaryPlayerId: playerA.id,
+          duplicatePlayerId: playerB.id,
+          userId: ownerUserId,
+        })
+      ).rejects.toMatchObject({
+        status: 403,
+        code: "CROSS_TENANT_MERGE_FORBIDDEN",
+      });
     });
   });
 });

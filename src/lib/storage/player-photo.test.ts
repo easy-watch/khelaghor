@@ -7,6 +7,7 @@ import {
   checkPlayerPhotoAuthority,
 } from "./player-photo";
 import { getTeamJoinDetails } from "@/lib/team/team-service";
+import { getPublicR2Url } from "./r2";
 
 describe("Task 5.2: Player Photo Storage, Presign & Child Protection Invariants", () => {
   // Test entities
@@ -412,7 +413,7 @@ describe("Task 5.2: Player Photo Storage, Presign & Child Protection Invariants"
 
   describe("4. Child Protection Guard (isMinor & hidePhotoPublicly Invariants)", () => {
     it("persisting photo for an Under-18 player guarantees hidePhotoPublicly remains true", async () => {
-      const testPhotoUrl = "https://pub-r2.khelaghor.test/players/minor/avatar-1.webp";
+      const testPhotoUrl = getPublicR2Url(`players/${minorPlayerId}/avatar-1.webp`);
 
       const saveRes = await handleSavePlayerPhoto({
         playerId: minorPlayerId,
@@ -438,7 +439,7 @@ describe("Task 5.2: Player Photo Storage, Presign & Child Protection Invariants"
 
     it("getTeamJoinDetails masks photoUrl to null for Under-18 players", async () => {
       // First save an adult photo for shadowPlayer
-      const adultPhotoUrl = "https://pub-r2.khelaghor.test/players/shadow/avatar-1.webp";
+      const adultPhotoUrl = getPublicR2Url(`players/${shadowPlayerId}/avatar-1.webp`);
       await handleSavePlayerPhoto({
         playerId: shadowPlayerId,
         photoUrl: adultPhotoUrl,
@@ -484,6 +485,48 @@ describe("Task 5.2: Player Photo Storage, Presign & Child Protection Invariants"
         where: { id: shadowPlayerId },
       });
       expect(dbPlayer?.photoUrl).toBeNull();
+    });
+  });
+
+  describe("5. Arbitrary URL Injection & Cross-Tenant Prefix Prevention", () => {
+    it("rejects arbitrary external URLs with 400 INVALID_PHOTO_URL", async () => {
+      const res = await handleSavePlayerPhoto({
+        playerId: shadowPlayerId,
+        photoUrl: `https://evil.com/players/${shadowPlayerId}/avatar-1.webp`,
+        userId: ownerUserId,
+      });
+
+      expect(res.success).toBe(false);
+      if (!res.success) {
+        expect(res.status).toBe(400);
+        expect(res.code).toBe("INVALID_PHOTO_URL");
+      }
+    });
+
+    it("rejects foreign player key prefixes and path traversal on our R2 origin with 400 INVALID_PHOTO_URL", async () => {
+      const foreignRes = await handleSavePlayerPhoto({
+        playerId: shadowPlayerId,
+        photoUrl: getPublicR2Url(`players/${minorPlayerId}/avatar-1.webp`),
+        userId: ownerUserId,
+      });
+
+      expect(foreignRes.success).toBe(false);
+      if (!foreignRes.success) {
+        expect(foreignRes.status).toBe(400);
+        expect(foreignRes.code).toBe("INVALID_PHOTO_URL");
+      }
+
+      const traversalRes = await handleSavePlayerPhoto({
+        playerId: shadowPlayerId,
+        photoUrl: getPublicR2Url(`players/${shadowPlayerId}/../${minorPlayerId}/avatar-1.webp`),
+        userId: ownerUserId,
+      });
+
+      expect(traversalRes.success).toBe(false);
+      if (!traversalRes.success) {
+        expect(traversalRes.status).toBe(400);
+        expect(traversalRes.code).toBe("INVALID_PHOTO_URL");
+      }
     });
   });
 });

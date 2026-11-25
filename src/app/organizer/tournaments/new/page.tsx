@@ -44,8 +44,8 @@ export default function CreateTournamentWizardPage() {
   const [step1Data, setStep1Data] = useState<TournamentStep1Data>({
     name: "",
     venue: "",
-    district: "ঢাকা",
-    upazila: "মিরপুর",
+    district: "",
+    upazila: "",
     startDate: "",
     pitchType: "SHORT_PITCH",
     format: "KNOCKOUT",

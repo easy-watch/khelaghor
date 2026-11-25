@@ -3,6 +3,7 @@ import { StaffRole } from "@prisma/client";
 import {
   createPresignedUploadUrl,
   deleteR2AssetByUrl,
+  isValidScopedR2Url,
 } from "@/lib/storage/r2";
 import {
   ALLOWED_PHOTO_MIME_TYPES,
@@ -335,9 +336,9 @@ export async function handleSavePlayerPhoto(
     };
   }
 
-  // 2. Validate photoUrl if provided
-  if (photoUrl && typeof photoUrl === "string") {
-    if (!photoUrl.startsWith("http://") && !photoUrl.startsWith("https://")) {
+  // 2. Validate photoUrl if provided (must match R2 origin + players/${playerId}/ prefix)
+  if (photoUrl !== null && photoUrl !== undefined) {
+    if (!isValidScopedR2Url(photoUrl, `players/${playerId}/`)) {
       return {
         success: false,
         status: 400,

@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import {
   softDeleteTournament,
+  updateTournament,
   TournamentServiceError,
 } from "@/lib/tournament/tournament-service";
 import { checkStaffAuthority } from "@/lib/auth/staff";
@@ -128,6 +129,51 @@ export async function DELETE(
       );
     }
     console.error("Unhandled error deleting tournament:", error);
+    return NextResponse.json(
+      { error: bn.common.error, code: "INTERNAL_ERROR" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params;
+  const session = await auth();
+
+  if (!session?.user?.id) {
+    return NextResponse.json(
+      { error: bn.auth.loginRequired, code: "UNAUTHENTICATED" },
+      { status: 401 }
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json(
+      { error: "Invalid JSON payload", code: "INVALID_JSON" },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const tournament = await updateTournament(id, body, session.user.id);
+    return NextResponse.json({
+      message: "টুর্নামেন্টের তথ্য হালনাগাদ হয়েছে!",
+      tournament,
+    });
+  } catch (error) {
+    if (error instanceof TournamentServiceError) {
+      return NextResponse.json(
+        { error: error.message, code: error.code },
+        { status: error.status }
+      );
+    }
+    console.error("Unhandled error updating tournament:", error);
     return NextResponse.json(
       { error: bn.common.error, code: "INTERNAL_ERROR" },
       { status: 500 }

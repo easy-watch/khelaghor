@@ -19,7 +19,7 @@ export async function generateMetadata({
 
   if (!data) {
     return {
-      title: `ম্যাচ পাওয়া যায়নি | ${bn.app.name}`,
+      title: "ম্যাচ পাওয়া যায়নি",
       robots: { index: false, follow: false },
     };
   }
