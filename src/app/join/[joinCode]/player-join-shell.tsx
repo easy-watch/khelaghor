@@ -28,6 +28,7 @@ import { detectEmbeddedWebView, getAndroidChromeIntentUrl } from "@/lib/webview"
 import { TeamJoinDetails } from "@/lib/team/team-service";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { InfoHint } from "@/components/ui/info-hint";
 import { cn } from "@/lib/utils";
 import { PlayerPhotoUploader } from "@/components/player/player-photo-uploader";
 import {
@@ -61,7 +62,7 @@ const PLAYING_ROLES = [
   { value: "ALL_ROUNDER", label: "অলরাউন্ডার" },
   { value: "BATTER", label: "ব্যাটার" },
   { value: "BOWLER", label: "বোলার" },
-  { value: "WICKET_KEEPER", label: "উইকেটরক্ষক" },
+  { value: "WICKET_KEEPER", label: "উইকেটকিপার" },
 ] as const;
 
 const BATTING_STYLES = [
@@ -277,7 +278,6 @@ export function PlayerJoinShell({
         setTimeout(() => setCopiedLink(false), 2500);
       }
     } catch {
-      // Fallback if clipboard fails
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2500);
     }
@@ -341,9 +341,9 @@ export function PlayerJoinShell({
       : "";
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-6 px-3 sm:px-6">
+    <div className="min-h-screen bg-slate-50/60 dark:bg-slate-950 py-6 px-3 sm:px-4 font-sans">
       <div className="mx-auto max-w-lg space-y-4">
-        {/* 1. In-App WebView Detection Banner */}
+        {/* 1. In-App WebView Detection Banner (Safety Warning kept visible) */}
         {isWebView && (
           <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 space-y-3 text-xs text-amber-950 dark:text-amber-200">
             <div className="flex items-center gap-2 font-bold text-sm text-amber-900 dark:text-amber-300">
@@ -362,8 +362,8 @@ export function PlayerJoinShell({
                 <a
                   href={chromeIntentUrl}
                   className={cn(
-                    buttonVariants({ size: "sm" }),
-                    "h-8 text-xs font-bold gap-1.5 bg-amber-600 hover:bg-amber-700 text-white"
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                    "h-9 text-xs font-semibold gap-1.5 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200"
                   )}
                 >
                   <ExternalLink className="size-3.5" />
@@ -375,7 +375,7 @@ export function PlayerJoinShell({
                 variant="outline"
                 size="sm"
                 onClick={handleCopyLink}
-                className="h-8 text-xs font-semibold gap-1.5 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200"
+                className="h-9 text-xs font-semibold gap-1.5 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200"
               >
                 {copiedLink ? (
                   <>
@@ -393,7 +393,7 @@ export function PlayerJoinShell({
           </div>
         )}
 
-        {/* 2. Team Branding Card */}
+        {/* 2. Team Branding Card (Crisp white surface, minimal subtle borders) */}
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs text-center space-y-3">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 text-xs font-bold border border-emerald-200 dark:border-emerald-800">
             <Trophy className="size-3.5" />
@@ -430,18 +430,18 @@ export function PlayerJoinShell({
           </div>
         </div>
 
-        {/* 3. Joined Success View */}
+        {/* 3. Joined Success View (ONE solid emerald primary button, subtle secondary actions) */}
         {joinedResult ? (
-          <div className="bg-white dark:bg-slate-900 border border-emerald-500/30 rounded-2xl p-6 shadow-md text-center space-y-4">
-            <div className="size-14 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto shadow-xs">
+          <div className="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl p-6 shadow-xs text-center space-y-4">
+            <div className="size-14 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto shadow-xs">
               <Sparkles className="size-7" />
             </div>
 
             <div className="space-y-1">
-              <h2 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
                 {bn.playerJoin.joinSuccessTitle}
               </h2>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
+              <p className="text-xs text-slate-600 dark:text-slate-300">
                 {bn.playerJoin.joinSuccessDesc(team.name)}
               </p>
             </div>
@@ -457,8 +457,8 @@ export function PlayerJoinShell({
 
             {/* 1:1 Photo Cropper & Direct R2 Uploader */}
             <div className="py-2 flex flex-col items-center border-t border-slate-100 dark:border-slate-800">
-              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-2">
-                {bn.photoUpload.uploadPhotoTitle} (১:১ স্কয়ার)
+              <span className="text-xs font-bold text-slate-600 dark:text-slate-300 mb-2">
+                {bn.photoUpload.uploadPhotoTitle}
               </span>
               <PlayerPhotoUploader
                 playerId={joinedResult.player.id}
@@ -492,7 +492,7 @@ export function PlayerJoinShell({
             {/* Instant Official Bangla Player Card Showcase */}
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3 text-left">
               <div className="space-y-0.5 text-center">
-                <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 flex items-center justify-center gap-1.5">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center justify-center gap-1.5">
                   <CreditCard className="size-4 text-emerald-600 dark:text-emerald-400" />
                   <span>{bn.playerCard.previewTitle}</span>
                 </h3>
@@ -525,13 +525,13 @@ export function PlayerJoinShell({
                 </div>
               )}
 
-              {/* 1-Tap Download & Share Action Toolbar (>= 48px touch targets, mobile-first) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+              {/* Action Toolbar: ONE solid emerald primary + subtle outline secondary */}
+              <div className="space-y-2 pt-1">
                 <Button
                   type="button"
                   onClick={handleDownloadPlayerCard}
                   disabled={isPlayerCardRendering || isDownloadingCard}
-                  className="w-full h-12 text-xs sm:text-sm font-extrabold gap-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs"
+                  className="w-full h-12 text-sm font-bold gap-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs cursor-pointer"
                 >
                   {isDownloadingCard ? (
                     <Loader2 className="size-4 animate-spin" />
@@ -541,46 +541,48 @@ export function PlayerJoinShell({
                   <span>{bn.playerCard.downloadCardBtn}</span>
                 </Button>
 
-                <Button
-                  type="button"
-                  onClick={handleSharePlayerCardWhatsApp}
-                  disabled={isPlayerCardRendering}
-                  className="w-full h-12 text-xs sm:text-sm font-extrabold gap-2 bg-green-600 hover:bg-green-700 text-white rounded-xl shadow-xs"
-                >
-                  <Send className="size-4" />
-                  <span>{bn.playerCard.shareCardWhatsApp}</span>
-                </Button>
-              </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleSharePlayerCardWhatsApp}
+                    disabled={isPlayerCardRendering}
+                    className="w-full h-11 text-xs font-semibold gap-2 rounded-xl border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  >
+                    <Send className="size-3.5" />
+                    <span>{bn.playerCard.shareCardWhatsApp}</span>
+                  </Button>
 
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setIsShareModalOpen(true)}
-                disabled={isPlayerCardRendering}
-                className="w-full h-10 text-xs font-bold gap-1.5 border-slate-200 dark:border-slate-700"
-              >
-                <Share2 className="size-3.5" />
-                <span>{bn.playerCard.viewModalBtn}</span>
-              </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsShareModalOpen(true)}
+                    disabled={isPlayerCardRendering}
+                    className="w-full h-11 text-xs font-semibold gap-1.5 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  >
+                    <Share2 className="size-3.5" />
+                    <span>{bn.playerCard.viewModalBtn}</span>
+                  </Button>
+                </div>
+              </div>
             </div>
 
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2">
+            <div className="pt-2">
               <Link
                 href={`/t/${tournament.slug}`}
                 className={cn(
-                  buttonVariants({ variant: "default" }),
-                  "w-full sm:w-auto h-11 font-bold gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+                  buttonVariants({ variant: "outline" }),
+                  "w-full h-11 text-xs font-semibold gap-1.5 border-slate-200 dark:border-slate-700 rounded-xl"
                 )}
               >
                 <span>{bn.playerJoin.viewTournamentBtn}</span>
-                <ArrowRight className="size-4" />
+                <ArrowRight className="size-3.5" />
               </Link>
             </div>
           </div>
         ) : isAlreadyEnrolled ? (
-          /* 4. Already Enrolled State */
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 text-center space-y-4">
+          /* 4. Already Enrolled State (Zero badge clutter) */
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 text-center space-y-3 shadow-xs">
             <div className="size-12 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center mx-auto">
               <UserCheck className="size-6" />
             </div>
@@ -596,7 +598,7 @@ export function PlayerJoinShell({
               href="#squad-list"
               className={cn(
                 buttonVariants({ variant: "outline" }),
-                "h-10 text-xs font-bold gap-1.5"
+                "h-10 text-xs font-semibold gap-1.5 border-slate-200 dark:border-slate-700 rounded-xl"
               )}
             >
               <span>{bn.playerJoin.viewSquadBtn}</span>
@@ -604,8 +606,8 @@ export function PlayerJoinShell({
             </Link>
           </div>
         ) : isLocked ? (
-          /* 5. Squad Locked State */
-          <div className="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/40 rounded-2xl p-6 text-center space-y-3">
+          /* 5. Squad Locked State (Safety Rule: Notice kept clearly visible) */
+          <div className="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/40 rounded-2xl p-6 text-center space-y-3 shadow-xs">
             <div className="size-12 rounded-full bg-rose-50 dark:bg-rose-950 text-rose-600 flex items-center justify-center mx-auto">
               <Lock className="size-6" />
             </div>
@@ -613,7 +615,7 @@ export function PlayerJoinShell({
               <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 {bn.playerJoin.squadLocked}
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 leading-relaxed">
                 ম্যাচ শুরু হয়ে যাওয়ায় বা আয়োজক কর্তৃক স্কোয়াড লক থাকায় নতুন সদস্য নেওয়া বন্ধ রয়েছে।
               </p>
             </div>
@@ -621,15 +623,15 @@ export function PlayerJoinShell({
               href={`/t/${tournament.slug}`}
               className={cn(
                 buttonVariants({ variant: "outline" }),
-                "h-10 text-xs font-semibold"
+                "h-10 text-xs font-semibold border-slate-200 dark:border-slate-700 rounded-xl"
               )}
             >
               <span>{bn.playerJoin.viewTournamentBtn}</span>
             </Link>
           </div>
         ) : isSquadFull ? (
-          /* 6. Squad Full State */
-          <div className="bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900/40 rounded-2xl p-6 text-center space-y-3">
+          /* 6. Squad Full State (Safety Rule: Notice kept clearly visible) */
+          <div className="bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900/40 rounded-2xl p-6 text-center space-y-3 shadow-xs">
             <div className="size-12 rounded-full bg-amber-50 dark:bg-amber-950 text-amber-600 flex items-center justify-center mx-auto">
               <Users className="size-6" />
             </div>
@@ -637,7 +639,7 @@ export function PlayerJoinShell({
               <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 {bn.playerJoin.squadFull}
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 leading-relaxed">
                 দলের নির্ধারিত {toBengaliDigits(maxPlayers)} জন খেলোয়াড়ের কোটা পূরণ হয়ে গেছে।
               </p>
             </div>
@@ -645,16 +647,16 @@ export function PlayerJoinShell({
               href="#squad-list"
               className={cn(
                 buttonVariants({ variant: "outline" }),
-                "h-10 text-xs font-semibold"
+                "h-10 text-xs font-semibold border-slate-200 dark:border-slate-700 rounded-xl"
               )}
             >
               <span>{bn.playerJoin.viewSquadBtn}</span>
             </Link>
           </div>
         ) : userPlayer ? (
-          /* 7. Case A: 1-Tap Join for Returning Player */
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-5">
-            <div className="flex items-center gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+          /* 7. Case A: 1-Tap Join for Returning Player (ONE solid emerald button) */
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-4">
+            <div className="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
               <PlayerPhotoUploader
                 playerId={userPlayer.id}
                 currentPhotoUrl={userPlayer.photoUrl}
@@ -667,7 +669,7 @@ export function PlayerJoinShell({
                 <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-wide block">
                   {bn.playerJoin.welcomeReturning(userPlayer.name)}
                 </span>
-                <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100 truncate">
+                <h3 className="font-bold text-base text-slate-900 dark:text-slate-100 truncate">
                   {userPlayer.name}
                 </h3>
                 <span className="text-xs font-mono text-slate-500 block">
@@ -681,8 +683,8 @@ export function PlayerJoinShell({
             </p>
 
             {/* Optional Jersey Number */}
-            <div className="space-y-1.5">
-              <label htmlFor="oneTapJersey" className="text-xs font-bold">
+            <div className="space-y-1">
+              <label htmlFor="oneTapJersey" className="text-xs font-semibold">
                 {bn.playerJoin.jerseyNoLabel}
               </label>
               <Input
@@ -693,7 +695,7 @@ export function PlayerJoinShell({
                 onChange={(e) => setJerseyNo(e.target.value)}
                 min="0"
                 max="999"
-                className="h-10 text-sm"
+                className="h-11 text-sm rounded-xl"
               />
             </div>
 
@@ -707,7 +709,7 @@ export function PlayerJoinShell({
               type="button"
               onClick={() => handleSubmit()}
               disabled={loading}
-              className="w-full h-12 text-sm font-extrabold gap-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs"
+              className="w-full h-12 text-sm font-bold gap-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs cursor-pointer"
             >
               <UserCheck className="size-4" />
               <span>
@@ -718,8 +720,8 @@ export function PlayerJoinShell({
             </Button>
           </div>
         ) : (
-          /* 8. Case B: 30-Second Signup / Unauthenticated Form */
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-5">
+          /* 8. Case B: New Player Form (InfoHint, >=44px tap targets, single emerald submit) */
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-4">
             {/* Google 1-Tap Sign In prompt if not logged in and not in restricted WebView */}
             {!isLoggedIn && !isWebView && (
               <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-xl p-3.5 text-center space-y-2">
@@ -731,7 +733,7 @@ export function PlayerJoinShell({
                   variant="outline"
                   size="sm"
                   onClick={() => signIn("google")}
-                  className="h-9 w-full font-bold text-xs gap-2 border-slate-300 dark:border-slate-600 hover:bg-white"
+                  className="h-10 w-full font-semibold text-xs gap-2 border-slate-300 dark:border-slate-600 rounded-xl hover:bg-white"
                 >
                   <svg className="size-3.5" viewBox="0 0 24 24">
                     <path
@@ -763,10 +765,10 @@ export function PlayerJoinShell({
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-3.5">
               {/* Name */}
               <div className="space-y-1">
-                <label htmlFor="playerName" className="text-xs font-bold">
+                <label htmlFor="playerName" className="text-xs font-semibold text-foreground">
                   {bn.playerJoin.nameLabel}
                 </label>
                 <Input
@@ -777,15 +779,22 @@ export function PlayerJoinShell({
                   required
                   minLength={2}
                   maxLength={60}
-                  className="h-11 text-sm"
+                  className="h-11 text-sm rounded-xl"
                 />
               </div>
 
               {/* Playing Role */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold">
-                  {bn.playerJoin.roleLabel}
-                </label>
+                <div className="flex items-center gap-1.5">
+                  <label className="text-xs font-semibold text-foreground">
+                    {bn.playerJoin.roleLabel}
+                  </label>
+                  <InfoHint
+                    content="দলে আপনার প্রধান ভূমিকা নির্বাচন করুন (যেমন: অলরাউন্ডার, ব্যাটার, বোলার অথবা উইকেটকিপার)।"
+                    label="খেলোয়াড় ভূমিকা তথ্য"
+                    side="top"
+                  />
+                </div>
                 <div className="grid grid-cols-2 gap-2">
                   {PLAYING_ROLES.map((r) => (
                     <button
@@ -793,10 +802,10 @@ export function PlayerJoinShell({
                       type="button"
                       onClick={() => setPlayingRole(r.value)}
                       className={cn(
-                        "h-10 px-3 rounded-xl border text-xs font-bold transition-all text-left flex items-center justify-between",
+                        "h-11 min-h-[44px] px-3 rounded-xl border text-xs font-semibold transition-all text-left flex items-center justify-between cursor-pointer",
                         playingRole === r.value
                           ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-800 dark:text-emerald-300 ring-1 ring-emerald-500"
-                          : "border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50"
+                          : "border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                       )}
                     >
                       <span>{r.label}</span>
@@ -811,7 +820,7 @@ export function PlayerJoinShell({
               {/* Area & Jersey No */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label htmlFor="playerArea" className="text-xs font-bold">
+                  <label htmlFor="playerArea" className="text-xs font-semibold text-foreground">
                     {bn.playerJoin.areaLabel}
                   </label>
                   <Input
@@ -820,11 +829,11 @@ export function PlayerJoinShell({
                     value={area}
                     onChange={(e) => setArea(e.target.value)}
                     maxLength={60}
-                    className="h-10 text-sm"
+                    className="h-11 text-sm rounded-xl"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="playerJersey" className="text-xs font-bold">
+                  <label htmlFor="playerJersey" className="text-xs font-semibold text-foreground">
                     {bn.playerJoin.jerseyNoLabel}
                   </label>
                   <Input
@@ -835,7 +844,7 @@ export function PlayerJoinShell({
                     onChange={(e) => setJerseyNo(e.target.value)}
                     min="0"
                     max="999"
-                    className="h-10 text-sm"
+                    className="h-11 text-sm rounded-xl"
                   />
                 </div>
               </div>
@@ -843,13 +852,20 @@ export function PlayerJoinShell({
               {/* Batting & Bowling Styles */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                    {bn.playerJoin.battingStyleLabel}
-                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <label className="text-xs font-semibold text-muted-foreground">
+                      {bn.playerJoin.battingStyleLabel}
+                    </label>
+                    <InfoHint
+                      content="ব্যাটিং ও বোলিং স্টাইল ঐচ্ছিক — এগুলো আপনার ডিজিটাল প্লেয়ার কার্ড ও ম্যাচ স্কোরকার্ডে প্রদর্শিত হবে।"
+                      label="খেলার ধরন তথ্য"
+                      side="top"
+                    />
+                  </div>
                   <select
                     value={battingStyle}
                     onChange={(e) => setBattingStyle(e.target.value)}
-                    className="w-full h-10 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs transition-colors"
+                    className="w-full h-11 rounded-xl border border-input bg-background px-3 text-sm shadow-xs transition-colors"
                   >
                     <option value="">নির্বাচন করুন</option>
                     {BATTING_STYLES.map((b) => (
@@ -860,13 +876,13 @@ export function PlayerJoinShell({
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                  <label className="text-xs font-semibold text-muted-foreground">
                     {bn.playerJoin.bowlingStyleLabel}
                   </label>
                   <select
                     value={bowlingStyle}
                     onChange={(e) => setBowlingStyle(e.target.value)}
-                    className="w-full h-10 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs transition-colors"
+                    className="w-full h-11 rounded-xl border border-input bg-background px-3 text-sm shadow-xs transition-colors"
                   >
                     <option value="">নির্বাচন করুন</option>
                     {BOWLING_STYLES.map((b) => (
@@ -878,13 +894,13 @@ export function PlayerJoinShell({
                 </div>
               </div>
 
-              {/* Under-18 Checkbox */}
-              <label className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 cursor-pointer">
+              {/* Under-18 Checkbox (Safety Rule: Critical privacy notice kept clearly visible) */}
+              <label className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 cursor-pointer min-h-[44px]">
                 <input
                   type="checkbox"
                   checked={isMinor}
                   onChange={(e) => setIsMinor(e.target.checked)}
-                  className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                  className="mt-0.5 size-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                 />
                 <div className="space-y-0.5 text-xs">
                   <span className="font-bold text-slate-800 dark:text-slate-200 block">
@@ -896,21 +912,28 @@ export function PlayerJoinShell({
                 </div>
               </label>
 
-              {/* Existing Khelaghor ID (Optional) */}
+              {/* Existing Khelaghor ID (Optional with InfoHint) */}
               <div className="space-y-1">
-                <label
-                  htmlFor="existingId"
-                  className="text-xs font-semibold text-slate-600 dark:text-slate-400"
-                >
-                  {bn.playerJoin.existingKhelaghorIdLabel}
-                </label>
+                <div className="flex items-center gap-1.5">
+                  <label
+                    htmlFor="existingId"
+                    className="text-xs font-semibold text-muted-foreground"
+                  >
+                    {bn.playerJoin.existingKhelaghorIdLabel}
+                  </label>
+                  <InfoHint
+                    content="পূর্বে ব্যবহৃত খেলাঘর আইডি (যেমন: KG-1042K) থাকলে লিখুন। পূর্বের সব রেকর্ড নতুন দলের সাথে যুক্ত হবে।"
+                    label="খেলাঘর আইডি তথ্য"
+                    side="top"
+                  />
+                </div>
                 <Input
                   id="existingId"
                   placeholder={bn.playerJoin.existingKhelaghorIdPlaceholder}
                   value={khelaghorId}
                   onChange={(e) => setKhelaghorId(e.target.value.toUpperCase())}
                   maxLength={15}
-                  className="h-10 text-sm font-mono uppercase"
+                  className="h-11 text-sm font-mono uppercase rounded-xl"
                 />
               </div>
 
@@ -920,10 +943,11 @@ export function PlayerJoinShell({
                 </div>
               )}
 
+              {/* ONE solid emerald primary submit button */}
               <Button
                 type="submit"
                 disabled={loading || !name.trim()}
-                className="w-full h-12 text-sm font-extrabold gap-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs"
+                className="w-full h-12 text-sm font-bold gap-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs cursor-pointer"
               >
                 <span>
                   {loading
@@ -938,15 +962,15 @@ export function PlayerJoinShell({
 
         {/* 9. Current Squad Members preview */}
         {squad.length > 0 && !joinedResult && (
-          <div id="squad-list" className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3">
-            <h4 className="text-xs font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center justify-between">
+          <div id="squad-list" className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3 shadow-xs">
+            <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center justify-between">
               <span>দলের বর্তমান স্কোয়াড ({toBengaliDigits(squad.length)} জন)</span>
             </h4>
             <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
               {squad.map((item, idx) => (
                 <div
                   key={item.id}
-                  className="py-2 flex items-center justify-between"
+                  className="py-2.5 flex items-center justify-between"
                 >
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-slate-400 text-[11px] w-4">
@@ -956,8 +980,8 @@ export function PlayerJoinShell({
                       {item.player.name}
                     </span>
                     {item.isCaptain && (
-                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                        অধিনায়ক
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                        অধিনায়ক
                       </span>
                     )}
                   </div>
@@ -983,9 +1007,10 @@ export function PlayerJoinShell({
                         });
                       }}
                       title={bn.playerCard.viewSquadCardBtn}
-                      className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors flex items-center gap-1"
+                      className="min-w-[44px] min-h-[44px] rounded-xl text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors inline-flex items-center justify-center gap-1 cursor-pointer"
+                      aria-label={bn.playerCard.viewSquadCardBtn}
                     >
-                      <CreditCard className="size-3.5" />
+                      <CreditCard className="size-4" />
                     </button>
                   </div>
                 </div>

@@ -43,14 +43,14 @@ async function RegisterContent({ params }: RegisterPageProps) {
   const playersPerTeam = rules?.playersPerTeam ?? 9;
 
   return (
-    <div className="min-h-screen bg-slate-50/50 py-6 px-3 sm:px-6 dark:bg-slate-950">
+    <div className="min-h-screen bg-slate-50/60 py-6 px-3 sm:px-4 dark:bg-slate-950 font-sans">
       <div className="mx-auto max-w-lg space-y-4">
         <div className="text-center space-y-1">
           <span className="inline-block text-xs font-bold tracking-wider text-emerald-600 uppercase">
             {bn.app.name} • {bn.registration.publicRegTitle}
           </span>
-          <h1 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
-            {bn.registration.publicRegTitle}
+          <h1 className="text-xl font-black tracking-tight text-foreground sm:text-2xl">
+            {tournament.name}
           </h1>
           <p className="text-xs text-muted-foreground">
             {bn.registration.publicRegDesc}

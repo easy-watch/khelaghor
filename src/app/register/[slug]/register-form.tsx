@@ -3,11 +3,11 @@
 import React, { useState } from "react";
 import { bn } from "@/lib/i18n/bn";
 import { toBengaliDigits } from "@/lib/format/bangla";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { InfoHint } from "@/components/ui/info-hint";
 import {
-  Users,
   ShieldCheck,
   Plus,
   Trash2,
@@ -16,6 +16,7 @@ import {
   Phone,
   User,
   Clock,
+  MapPin,
 } from "lucide-react";
 
 interface RegisterFormProps {
@@ -131,17 +132,18 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
     }
   };
 
+  // Status State: Registration Closed
   if (!tournament.publicRegistrationOpen) {
     return (
-      <Card className="border-border text-center py-8">
-        <CardContent className="space-y-3">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800">
-            <Clock className="h-6 w-6" />
+      <Card className="border-border bg-card text-center py-8 rounded-2xl shadow-xs font-sans">
+        <CardContent className="space-y-3 p-6">
+          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            <Clock className="size-6" />
           </div>
           <h3 className="font-bold text-base text-foreground">
             {bn.registration.registrationClosed}
           </h3>
-          <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+          <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
             টুর্নামেন্ট কমিটি উন্মুক্ত নিবন্ধন বন্ধ রেখেছে। যোগাযোগের জন্য আয়োজকদের সাথে যোগাযোগ করুন।
           </p>
         </CardContent>
@@ -149,12 +151,13 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
     );
   }
 
+  // Status State: Registration Submitted / Approval Pending (Safety Rule: Notice kept clearly visible)
   if (submitted) {
     return (
-      <Card className="border-emerald-300 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/20 shadow-sm">
+      <Card className="border-emerald-200 dark:border-emerald-800/60 bg-white dark:bg-slate-900 rounded-2xl shadow-xs font-sans">
         <CardContent className="p-6 text-center space-y-4">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300">
-            <CheckCircle2 className="h-8 w-8" />
+          <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
+            <CheckCircle2 className="size-8" />
           </div>
 
           <div className="space-y-1.5">
@@ -166,11 +169,11 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
             </p>
           </div>
 
-          <div className="rounded-lg border border-emerald-200 bg-white p-3 text-xs text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 max-w-sm mx-auto">
-            <p className="font-semibold text-emerald-800 dark:text-emerald-400">
+          <div className="rounded-xl border border-border bg-slate-50 dark:bg-slate-800/50 p-3.5 text-xs text-foreground max-w-sm mx-auto space-y-1">
+            <p className="font-bold text-emerald-700 dark:text-emerald-400">
               দল: {teamName}
             </p>
-            <p className="mt-1">অধিনায়ক: {captainName}</p>
+            <p className="text-muted-foreground">অধিনায়ক: {captainName}</p>
           </div>
         </CardContent>
       </Card>
@@ -178,36 +181,37 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      {/* Tournament Info Banner */}
-      <Card className="border-border shadow-sm">
-        <CardHeader className="p-4 pb-3">
-          <div className="flex items-center gap-2">
-            <Badge variant="outline" className="border-emerald-300 text-emerald-800 text-xs">
-              {bn.tournament.formatKnockout}
-            </Badge>
-            <Badge variant="secondary" className="text-xs">
-              {tournament.pitchType === "SHORT_PITCH"
-                ? "শর্ট-পিচ (৯/৮)"
-                : tournament.pitchType === "FULL_PITCH"
-                ? "ফুল-পিচ (১১/১২)"
-                : "কাস্টম"}
-            </Badge>
+    <form onSubmit={handleSubmit} className="space-y-4 font-sans">
+      {/* Tournament Info Banner (Minimal subtle border, clean badges) */}
+      <Card className="border-border bg-card shadow-xs rounded-2xl overflow-hidden">
+        <CardContent className="p-4 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="border-emerald-200 text-emerald-800 dark:border-emerald-800 dark:text-emerald-300 text-xs">
+                {bn.tournament.formatKnockout}
+              </Badge>
+              <Badge variant="secondary" className="text-xs">
+                {tournament.pitchType === "SHORT_PITCH"
+                  ? "শর্ট-পিচ"
+                  : tournament.pitchType === "FULL_PITCH"
+                  ? "ফুল-পিচ"
+                  : "কাস্টম"}
+              </Badge>
+            </div>
+            {tournament.venue && (
+              <span className="text-xs text-muted-foreground flex items-center gap-1">
+                <MapPin className="size-3 text-slate-400" />
+                <span>{tournament.venue}</span>
+              </span>
+            )}
           </div>
-          <CardTitle className="text-lg font-bold text-foreground mt-2">
-            {tournament.name}
-          </CardTitle>
-          {tournament.venue && (
-            <CardDescription className="text-xs text-muted-foreground">
-              মাঠ: {tournament.venue}
-            </CardDescription>
-          )}
-        </CardHeader>
+        </CardContent>
       </Card>
 
+      {/* Validation / Submission Error Alert (Clearly visible on-screen) */}
       {errorMsg && (
-        <div className="rounded-lg border border-rose-300 bg-rose-50 p-4 text-xs text-rose-900 flex items-start gap-2">
-          <AlertCircle className="size-4 shrink-0 text-rose-600 mt-0.5" />
+        <div className="rounded-2xl border border-rose-300 bg-rose-50 dark:bg-rose-950/30 dark:border-rose-900 p-4 text-xs text-rose-900 dark:text-rose-200 flex items-start gap-2">
+          <AlertCircle className="size-4 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
           <div>
             <h4 className="font-bold">{bn.common.error}</h4>
             <p className="mt-0.5">{errorMsg}</p>
@@ -215,17 +219,16 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
         </div>
       )}
 
-      {/* Team & Captain Details */}
-      <Card className="border-border shadow-sm">
-        <CardHeader className="p-4 pb-2">
-          <CardTitle className="text-sm font-bold flex items-center gap-2">
-            <Users className="size-4 text-emerald-600" />
-            দলের তথ্য ও অধিনায়ক
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-4 pt-2 space-y-3">
+      {/* Team & Captain Details Card */}
+      <Card className="border-border bg-card shadow-xs rounded-2xl overflow-hidden">
+        <CardContent className="p-4 space-y-3">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+            <User className="size-3.5 text-emerald-600" />
+            <span>দলের তথ্য ও অধিনায়ক</span>
+          </h3>
+
           <div>
-            <label className="block text-xs font-semibold text-foreground mb-1">
+            <label className="block text-xs font-semibold text-foreground mb-1.5">
               {bn.registration.teamNameLabel} *
             </label>
             <input
@@ -234,14 +237,13 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
               placeholder={bn.registration.teamNamePlaceholder}
               value={teamName}
               onChange={(e) => setTeamName(e.target.value)}
-              className="w-full h-9 px-3 rounded-md border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+              className="w-full h-11 px-3 rounded-xl border border-input bg-background text-sm text-foreground font-medium placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-foreground mb-1 flex items-center gap-1">
-                <User className="size-3 text-muted-foreground" />
+              <label className="block text-xs font-semibold text-foreground mb-1.5">
                 {bn.registration.captainNameLabel} *
               </label>
               <input
@@ -250,14 +252,14 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
                 placeholder={bn.registration.captainNamePlaceholder}
                 value={captainName}
                 onChange={(e) => setCaptainName(e.target.value)}
-                className="w-full h-9 px-3 rounded-md border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                className="w-full h-11 px-3 rounded-xl border border-input bg-background text-sm text-foreground font-medium placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-foreground mb-1 flex items-center gap-1">
+              <label className="block text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1">
                 <Phone className="size-3 text-muted-foreground" />
-                {bn.registration.captainPhoneLabel} *
+                <span>{bn.registration.captainPhoneLabel} *</span>
               </label>
               <input
                 type="tel"
@@ -265,91 +267,95 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
                 placeholder={bn.registration.captainPhonePlaceholder}
                 value={captainPhone}
                 onChange={(e) => setCaptainPhone(e.target.value)}
-                className="w-full h-9 px-3 rounded-md border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                className="w-full h-11 px-3 rounded-xl border border-input bg-background text-sm text-foreground font-mono placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
               />
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Initial Player List */}
-      <Card className="border-border shadow-sm">
-        <CardHeader className="p-4 pb-2">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-sm font-bold flex items-center gap-2">
+      {/* Initial Player List Card (InfoHint for explanation, >= 44px tap targets) */}
+      <Card className="border-border bg-card shadow-xs rounded-2xl overflow-hidden">
+        <CardContent className="p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
               <ShieldCheck className="size-4 text-emerald-600" />
-              {bn.registration.playersSectionTitle}
-            </CardTitle>
-            <span className="text-xs text-muted-foreground">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                {bn.registration.playersSectionTitle}
+              </h3>
+              <InfoHint
+                content="অনুমোদন পাওয়ার পর অধিনায়কের গোপন স্কোয়াড লিঙ্ক থেকে খেলোয়াড় তালিকা যে কোনো সময় পরিবর্তন বা সংযোজন করা যাবে।"
+                label="স্কোয়াড সম্পাদন তথ্য"
+                side="top"
+              />
+            </div>
+            <span className="text-xs font-semibold text-muted-foreground">
               {toBengaliDigits(players.length)} / {toBengaliDigits(maxPlayers)} জন
             </span>
           </div>
-          <CardDescription className="text-xs text-muted-foreground">
-            অনুমোদন পাওয়ার পর অধিনায়কের স্কোয়াড লিঙ্ক থেকে খেলোয়াড় তালিকা পরিবর্তন করা যাবে।
-          </CardDescription>
-        </CardHeader>
 
-        <CardContent className="p-4 pt-2 space-y-2.5">
-          {players.map((p, idx) => (
-            <div
-              key={idx}
-              className="flex items-center gap-2 p-2 rounded-md border border-border bg-slate-50/50 dark:bg-slate-900/40"
-            >
-              <span className="flex size-5.5 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                {toBengaliDigits(idx + 1)}
-              </span>
+          <div className="space-y-2">
+            {players.map((p, idx) => (
+              <div
+                key={idx}
+                className="flex items-center gap-2 p-2 rounded-xl border border-border bg-slate-50/50 dark:bg-slate-900/40"
+              >
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                  {toBengaliDigits(idx + 1)}
+                </span>
 
-              <input
-                type="text"
-                placeholder={idx === 0 ? "অধিনায়ক (তানভীর আহমেদ)" : bn.squad.enterPlayerName}
-                value={p.name}
-                onChange={(e) => handlePlayerChange(idx, "name", e.target.value)}
-                className="flex-1 h-8 px-2.5 rounded-md border border-input bg-background text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
-              />
+                <input
+                  type="text"
+                  placeholder={idx === 0 ? "অধিনায়কের নাম" : bn.squad.enterPlayerName}
+                  value={p.name}
+                  onChange={(e) => handlePlayerChange(idx, "name", e.target.value)}
+                  className="flex-1 h-11 px-3 rounded-xl border border-input bg-background text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                />
 
-              <input
-                type="text"
-                placeholder="এলাকা"
-                value={p.area}
-                onChange={(e) => handlePlayerChange(idx, "area", e.target.value)}
-                className="w-24 sm:w-32 h-8 px-2 rounded-md border border-input bg-background text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
-              />
+                <input
+                  type="text"
+                  placeholder="এলাকা"
+                  value={p.area}
+                  onChange={(e) => handlePlayerChange(idx, "area", e.target.value)}
+                  className="w-24 sm:w-32 h-11 px-2.5 rounded-xl border border-input bg-background text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                />
 
-              {players.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => handleRemovePlayer(idx)}
-                  className="text-slate-400 hover:text-rose-600 p-1 rounded-md transition-colors cursor-pointer"
-                >
-                  <Trash2 className="size-3.5" />
-                </button>
-              )}
-            </div>
-          ))}
+                {players.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemovePlayer(idx)}
+                    className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-slate-400 hover:text-rose-600 rounded-xl transition-colors cursor-pointer"
+                    title={bn.squad.removePlayer}
+                    aria-label={bn.squad.removePlayer}
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
 
           {players.length < maxPlayers && (
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={handleAddPlayer}
-              className="text-xs gap-1.5 border-dashed border-emerald-400 text-emerald-700 hover:bg-emerald-50 w-full"
+              className="w-full h-11 text-xs font-semibold gap-1.5 border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 hover:bg-emerald-50/50 text-slate-700 dark:text-slate-300 rounded-xl cursor-pointer"
             >
-              <Plus className="size-3.5" />
-              {bn.squad.addPlayer}
+              <Plus className="size-4" />
+              <span>{bn.squad.addPlayer}</span>
             </Button>
           )}
         </CardContent>
       </Card>
 
-      {/* Submit Button */}
+      {/* ONE solid emerald primary submit button */}
       <Button
         type="submit"
         disabled={isSubmitting}
-        className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm h-11 gap-2 cursor-pointer shadow-sm"
+        className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm h-12 rounded-xl shadow-xs cursor-pointer"
       >
-        <Users className="size-4" />
-        {isSubmitting ? bn.registration.submitting : bn.registration.submitRegistration}
+        <span>{isSubmitting ? bn.registration.submitting : bn.registration.submitRegistration}</span>
       </Button>
     </form>
   );

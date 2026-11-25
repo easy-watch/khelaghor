@@ -3,11 +3,11 @@
 import React, { useState } from "react";
 import { bn } from "@/lib/i18n/bn";
 import { toBengaliDigits } from "@/lib/format/bangla";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { InfoHint } from "@/components/ui/info-hint";
 import {
-  Users,
   ShieldCheck,
   Lock,
   Plus,
@@ -15,7 +15,6 @@ import {
   Crown,
   CheckCircle2,
   AlertCircle,
-  HelpCircle,
   CreditCard,
 } from "lucide-react";
 import { PlayerOfficialCardData } from "@/lib/cards/canvas-card";
@@ -220,47 +219,49 @@ export function SquadForm({
     }
   };
 
-  return (
-    <div className="space-y-4">
-      {/* Team & Tournament Banner */}
-      <Card className="border-border shadow-sm">
-        <CardHeader className="p-4 pb-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Badge variant="outline" className="border-emerald-300 text-emerald-800 text-xs">
-              {tournament.pitchType === "SHORT_PITCH"
-                ? "শর্ট-পিচ (৯ জন / ৮ ওভার)"
-                : tournament.pitchType === "FULL_PITCH"
-                ? "ফুল-পিচ (১১ জন / ১২ ওভার)"
-                : "কাস্টম নিয়ম"}
-            </Badge>
+  const filledCount = rows.filter((r) => r.name.trim().length > 0).length;
 
-            {isLocked ? (
-              <Badge variant="destructive" className="gap-1 text-xs">
-                <Lock className="size-3" />
-                {bn.squad.squadLocked}
+  return (
+    <div className="space-y-4 font-sans">
+      {/* Team & Tournament Banner (Crisp white surface, minimal subtle borders) */}
+      <Card className="border-border bg-card shadow-xs rounded-2xl overflow-hidden">
+        <CardContent className="p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="border-emerald-200 text-emerald-800 dark:border-emerald-800 dark:text-emerald-300 text-xs">
+                {tournament.pitchType === "SHORT_PITCH"
+                  ? "শর্ট-পিচ"
+                  : tournament.pitchType === "FULL_PITCH"
+                  ? "ফুল-পিচ"
+                  : "কাস্টম"}
               </Badge>
-            ) : (
-              <Badge variant="secondary" className="gap-1 text-xs text-emerald-700 bg-emerald-50">
-                <ShieldCheck className="size-3" />
-                {bn.teams.squadOpenBadge}
-              </Badge>
-            )}
+
+              {isLocked ? (
+                <Badge variant="destructive" className="gap-1 text-xs">
+                  <Lock className="size-3" />
+                  {bn.squad.squadLocked}
+                </Badge>
+              ) : (
+                <Badge variant="outline" className="gap-1 border-emerald-200 text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300 text-xs">
+                  <ShieldCheck className="size-3" />
+                  {bn.teams.squadOpenBadge}
+                </Badge>
+              )}
+            </div>
+
+            <InfoHint
+              content="পাসওয়ার্ড ছাড়াই এই লিঙ্কে স্কোয়াড তালিকা পরিবর্তন করা যাবে। টুর্নামেন্টে দলের প্রথম ম্যাচ শুরু হওয়া মাত্রই তালিকাটি স্বয়ংক্রিয়ভাবে লক হয়ে যাবে।"
+              label="ক্যাপ্টেন স্কোয়াড সহায়িকা"
+              side="bottom"
+              align="end"
+            />
           </div>
 
-          <CardTitle className="text-xl font-bold text-foreground mt-2">
-            {team.name}
-          </CardTitle>
-          <CardDescription className="text-xs text-muted-foreground">
-            {tournament.name}
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent className="p-4 pt-0">
-          <div className="flex items-center justify-between text-xs text-muted-foreground border-t border-border pt-3">
+          <div className="flex items-center justify-between text-xs text-muted-foreground border-t border-border pt-2.5">
             <span>
               {bn.squad.playersCount}{" "}
               <strong className="text-foreground font-semibold">
-                {toBengaliDigits(rows.filter((r) => r.name.trim().length > 0).length)} / {toBengaliDigits(maxPlayers)} জন
+                {toBengaliDigits(filledCount)} / {toBengaliDigits(maxPlayers)} জন
               </strong>
             </span>
             <span className="font-mono text-slate-500">
@@ -270,10 +271,10 @@ export function SquadForm({
         </CardContent>
       </Card>
 
-      {/* Locked Alert */}
+      {/* Locked Alert (Safety Rule: Critical warning kept visible on-screen) */}
       {isLocked && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 flex items-start gap-2.5">
-          <Lock className="size-4 shrink-0 text-amber-700 mt-0.5" />
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 p-4 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
+          <Lock className="size-4 shrink-0 text-amber-700 dark:text-amber-400 mt-0.5" />
           <div>
             <h4 className="font-bold">{bn.squad.squadLocked}</h4>
             <p className="mt-0.5 leading-relaxed">{bn.squad.squadLockedDesc}</p>
@@ -281,10 +282,10 @@ export function SquadForm({
         </div>
       )}
 
-      {/* Feedback Alerts */}
+      {/* Feedback Alerts (Validation & Errors kept clearly visible on-screen) */}
       {errorMsg && (
-        <div className="rounded-lg border border-rose-300 bg-rose-50 p-4 text-xs text-rose-900 flex items-start gap-2">
-          <AlertCircle className="size-4 shrink-0 text-rose-600 mt-0.5" />
+        <div className="rounded-2xl border border-rose-300 bg-rose-50 dark:bg-rose-950/30 dark:border-rose-900 p-4 text-xs text-rose-900 dark:text-rose-200 flex items-start gap-2">
+          <AlertCircle className="size-4 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
           <div>
             <h4 className="font-bold">{bn.common.error}</h4>
             <p className="mt-0.5">{errorMsg}</p>
@@ -293,58 +294,59 @@ export function SquadForm({
       )}
 
       {successMsg && (
-        <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-xs text-emerald-900 flex items-start gap-2">
-          <CheckCircle2 className="size-4 shrink-0 text-emerald-600 mt-0.5" />
+        <div className="rounded-2xl border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 dark:border-emerald-800 p-4 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
+          <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
           <div>
             <h4 className="font-bold">{successMsg}</h4>
-            <p className="mt-0.5 text-emerald-800">
+            <p className="mt-0.5 text-emerald-800 dark:text-emerald-300">
               আপনার দেওয়া খেলোয়াড় তালিকা সুরক্ষিত করা হয়েছে।
             </p>
           </div>
         </div>
       )}
 
-      {/* Squad Edit Form */}
+      {/* Squad Edit Form (Mobile-First 360px zero-overflow, >= 44px tap targets) */}
       <form onSubmit={handleSubmit} className="space-y-3">
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           {rows.map((row, idx) => (
             <Card
               key={idx}
-              className={`border transition-all ${
+              className={`border rounded-2xl transition-all shadow-xs overflow-hidden ${
                 row.isCaptain
-                  ? "border-emerald-400 bg-emerald-50/20 shadow-xs"
+                  ? "border-amber-300 dark:border-amber-700/60 bg-amber-50/15 dark:bg-amber-950/10"
                   : "border-border bg-card"
               }`}
             >
-              <CardContent className="p-3 space-y-2.5">
+              <CardContent className="p-3.5 space-y-3">
+                {/* Header: Index, Captain Toggle (>=44px), Card Preview, Delete */}
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <span className="flex size-5.5 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                  <div className="flex items-center gap-2">
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                       {toBengaliDigits(idx + 1)}
                     </span>
-                    <span className="text-xs font-semibold text-foreground">
+                    <span className="text-xs font-bold text-foreground">
                       খেলোয়াড় {toBengaliDigits(idx + 1)}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    {/* Captain Toggle */}
+                  <div className="flex items-center gap-1.5">
+                    {/* Captain Toggle (>= 44px tap target) */}
                     <button
                       type="button"
                       disabled={isLocked}
                       onClick={() => handleRowChange(idx, "isCaptain", !row.isCaptain)}
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer disabled:cursor-not-allowed ${
+                      className={`inline-flex items-center gap-1 px-3 min-h-[44px] rounded-xl text-xs font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed select-none ${
                         row.isCaptain
-                          ? "bg-amber-100 text-amber-900 border border-amber-300"
-                          : "text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                          ? "bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-900/60 dark:text-amber-200 dark:border-amber-700"
+                          : "text-muted-foreground hover:bg-slate-100 dark:hover:bg-slate-800"
                       }`}
                     >
                       <Crown
-                        className={`size-3 ${
+                        className={`size-3.5 ${
                           row.isCaptain ? "text-amber-600 fill-amber-500" : "text-slate-400"
                         }`}
                       />
-                      {bn.squad.isCaptain}
+                      <span>{bn.squad.isCaptain}</span>
                     </button>
 
                     {/* Card Preview Button (for named players) */}
@@ -368,42 +370,44 @@ export function SquadForm({
                           });
                         }}
                         title={bn.playerCard.viewSquadCardBtn}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 min-h-[44px] rounded-xl text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 transition-colors cursor-pointer"
                       >
-                        <CreditCard className="size-3" />
-                        <span className="hidden sm:inline">{bn.playerCard.viewSquadCardBtn}</span>
+                        <CreditCard className="size-3.5" />
+                        <span className="hidden xs:inline">কার্ড</span>
                       </button>
                     )}
 
-                    {/* Delete Row Button */}
+                    {/* Delete Row Button (>= 44px tap target) */}
                     {!isLocked && rows.length > 1 && (
                       <button
                         type="button"
                         onClick={() => handleRemovePlayer(idx)}
-                        className="text-slate-400 hover:text-rose-600 p-1 rounded-md transition-colors cursor-pointer"
+                        className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-slate-400 hover:text-rose-600 rounded-xl transition-colors cursor-pointer"
                         title={bn.squad.removePlayer}
+                        aria-label={bn.squad.removePlayer}
                       >
-                        <Trash2 className="size-3.5" />
+                        <Trash2 className="size-4" />
                       </button>
                     )}
                   </div>
                 </div>
 
-                {/* Primary Row: Name & Role */}
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                  <div className="sm:col-span-8">
-                    <input
-                      type="text"
-                      disabled={isLocked}
-                      placeholder={bn.squad.enterPlayerName}
-                      value={row.name}
-                      onChange={(e) => handleRowChange(idx, "name", e.target.value)}
-                      required
-                      className="w-full h-9 px-3 rounded-md border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-emerald-500 disabled:opacity-75 disabled:bg-slate-50"
-                    />
-                  </div>
+                {/* Line 1: Player Name (Full width) */}
+                <div>
+                  <input
+                    type="text"
+                    disabled={isLocked}
+                    placeholder={bn.squad.enterPlayerName}
+                    value={row.name}
+                    onChange={(e) => handleRowChange(idx, "name", e.target.value)}
+                    required
+                    className="w-full h-11 px-3 rounded-xl border border-input bg-background text-sm text-foreground font-medium placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-emerald-500 disabled:opacity-75 disabled:bg-slate-50 dark:disabled:bg-slate-800"
+                  />
+                </div>
 
-                  <div className="sm:col-span-4">
+                {/* Line 2: Playing Role & Jersey Number (2 Columns) */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
                     <select
                       disabled={isLocked}
                       value={row.playingRole}
@@ -414,7 +418,7 @@ export function SquadForm({
                           e.target.value as PlayerRowState["playingRole"]
                         )
                       }
-                      className="w-full h-9 px-2 rounded-md border border-input bg-background text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-emerald-500 disabled:opacity-75"
+                      className="w-full h-11 px-2.5 rounded-xl border border-input bg-background text-xs sm:text-sm font-medium text-foreground focus:outline-hidden focus:ring-2 focus:ring-emerald-500 disabled:opacity-75"
                     >
                       <option value="ALL_ROUNDER">{bn.squad.roleAllRounder}</option>
                       <option value="BATTER">{bn.squad.roleBatter}</option>
@@ -422,11 +426,8 @@ export function SquadForm({
                       <option value="WICKET_KEEPER">{bn.squad.roleWicketKeeper}</option>
                     </select>
                   </div>
-                </div>
 
-                {/* Secondary Row: Jersey, Area, Khelaghor ID, Minor */}
-                <div className="grid grid-cols-2 sm:grid-cols-12 gap-2 pt-1 border-t border-slate-100 dark:border-slate-800 text-xs">
-                  <div className="sm:col-span-3">
+                  <div>
                     <input
                       type="number"
                       disabled={isLocked}
@@ -435,51 +436,63 @@ export function SquadForm({
                       onChange={(e) => handleRowChange(idx, "jerseyNo", e.target.value)}
                       min={0}
                       max={999}
-                      className="w-full h-8 px-2.5 rounded-md border border-input bg-background text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-emerald-500 disabled:opacity-75"
+                      className="w-full h-11 px-2.5 rounded-xl border border-input bg-background text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-emerald-500 disabled:opacity-75"
                     />
                   </div>
+                </div>
 
-                  <div className="sm:col-span-4">
+                {/* Line 3: Area & Khelaghor ID with InfoHint (2 Columns) */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
                     <input
                       type="text"
                       disabled={isLocked}
                       placeholder={bn.squad.areaPlaceholder}
                       value={row.area}
                       onChange={(e) => handleRowChange(idx, "area", e.target.value)}
-                      className="w-full h-8 px-2.5 rounded-md border border-input bg-background text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-emerald-500 disabled:opacity-75"
+                      className="w-full h-11 px-2.5 rounded-xl border border-input bg-background text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-emerald-500 disabled:opacity-75"
                     />
                   </div>
 
-                  <div className="sm:col-span-3">
+                  <div className="relative flex items-center">
                     <input
                       type="text"
                       disabled={isLocked}
                       placeholder={bn.squad.khelaghorIdPlaceholder}
                       value={row.khelaghorId}
-                      onChange={(e) => handleRowChange(idx, "khelaghorId", e.target.value)}
-                      className="w-full h-8 px-2.5 rounded-md border border-input bg-background text-xs text-foreground font-mono placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-emerald-500 disabled:opacity-75"
+                      onChange={(e) => handleRowChange(idx, "khelaghorId", e.target.value.toUpperCase())}
+                      className="w-full h-11 pl-2.5 pr-8 rounded-xl border border-input bg-background text-xs sm:text-sm font-mono uppercase text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-emerald-500 disabled:opacity-75"
                     />
-                  </div>
-
-                  <div className="sm:col-span-2 flex items-center justify-end">
-                    <label className="flex items-center gap-1.5 cursor-pointer text-[11px] text-muted-foreground select-none">
-                      <input
-                        type="checkbox"
-                        disabled={isLocked}
-                        checked={row.isMinor}
-                        onChange={(e) => handleRowChange(idx, "isMinor", e.target.checked)}
-                        className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                    <div className="absolute right-2 flex items-center">
+                      <InfoHint
+                        content="পূর্বে তৈরি খেলাঘর আইডি (যেমন: KG-1042K) থাকলে লিখুন। না থাকলে ফাঁকা রাখুন, নতুন আইডি স্বয়ংক্রিয়ভাবে তৈরি হবে।"
+                        label="খেলাঘর আইডি সংক্রান্ত তথ্য"
+                        side="top"
                       />
-                      <span>{bn.squad.isMinor}</span>
-                    </label>
+                    </div>
                   </div>
                 </div>
+
+                {/* Line 4: Minor Privacy Toggle (Safety Rule: Critical privacy guard kept visible on-screen) */}
+                <label className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 cursor-pointer min-h-[44px] select-none">
+                  <input
+                    type="checkbox"
+                    disabled={isLocked}
+                    checked={row.isMinor}
+                    onChange={(e) => handleRowChange(idx, "isMinor", e.target.checked)}
+                    className="size-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                  />
+                  <div className="text-xs">
+                    <span className="font-semibold text-foreground">{bn.squad.isMinor}</span>
+                    <span className="text-[11px] text-muted-foreground ml-1.5">(ছবি ও তথ্য সুরক্ষিত থাকবে)</span>
+                  </div>
+                </label>
               </CardContent>
             </Card>
           ))}
         </div>
 
-        {/* Action Buttons */}
+        {/* Action Buttons: Subtle secondary outline + ONE solid emerald primary submit */}
         {!isLocked && (
           <div className="pt-2 flex flex-col sm:flex-row items-center gap-2">
             {rows.length < maxPlayers && (
@@ -487,32 +500,23 @@ export function SquadForm({
                 type="button"
                 variant="outline"
                 onClick={handleAddPlayer}
-                className="w-full sm:w-auto text-xs gap-1.5 border-dashed border-emerald-400 text-emerald-700 hover:bg-emerald-50"
+                className="w-full sm:w-auto h-12 text-xs sm:text-sm font-semibold gap-1.5 border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 hover:bg-emerald-50/50 text-slate-700 dark:text-slate-300 rounded-xl cursor-pointer"
               >
-                <Plus className="size-3.5" />
-                {bn.squad.addPlayer}
+                <Plus className="size-4" />
+                <span>{bn.squad.addPlayer}</span>
               </Button>
             )}
 
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="w-full sm:flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm h-10 gap-2 cursor-pointer"
+              className="w-full sm:flex-1 h-12 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-xs gap-2 cursor-pointer"
             >
-              <Users className="size-4" />
-              {isSubmitting ? bn.squad.updating : bn.squad.submitSquad}
+              <span>{isSubmitting ? bn.squad.updating : bn.squad.submitSquad}</span>
             </Button>
           </div>
         )}
       </form>
-
-      {/* Zero Login Notice / Help Footer */}
-      <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400 flex items-start gap-2">
-        <HelpCircle className="size-3.5 shrink-0 text-slate-500 mt-0.5" />
-        <p className="leading-relaxed">
-          এই লিঙ্কের মাধ্যমে দলের অধিনায়ক কোনো পাসওয়ার্ড বা লগইন ছাড়াই সরাসরি স্কোয়াড তালিকা হালনাগাদ করতে পারেন। দলের প্রথম ম্যাচ শুরু হওয়ার সাথে সাথে তালিকাটি স্বয়ংক্রিয়ভাবে লক হয়ে যাবে।
-        </p>
-      </div>
 
       {/* Official Player Card Share Modal */}
       {selectedPlayerCard && (

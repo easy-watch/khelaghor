@@ -102,7 +102,7 @@ export default function PlayerJoinPage({ params }: PlayerJoinPageProps) {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-12 px-4 text-center">
+        <div className="min-h-screen bg-slate-50/60 dark:bg-slate-950 py-12 px-3 sm:px-4 text-center font-sans">
           <div className="mx-auto max-w-lg space-y-4">
             <div className="h-28 rounded-2xl bg-muted animate-pulse" />
             <div className="h-64 rounded-2xl bg-muted animate-pulse" />
