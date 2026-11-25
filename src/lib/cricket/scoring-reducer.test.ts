@@ -746,5 +746,172 @@ describe("Pure Deterministic Event-Sourced Cricket Scoring Reducer", () => {
     expect(bw3?.dots).toBe(6);
     expect(bw3?.runsConceded).toBe(0);
   });
+
+  it("regression: superseded invalid BOWLED dismissal does not poison match state when undone", () => {
+    const rules = fixture1.rules as TournamentRules;
+    const events: ScoringEvent[] = [
+      {
+        clientUuid: "undo-ms",
+        eventKind: "MATCH_START",
+        sequenceNo: 1,
+        teamAId: "team-a",
+        teamBId: "team-b",
+        tossWonByTeamId: "team-a",
+        tossDecision: "BAT",
+      },
+      {
+        clientUuid: "undo-i1",
+        eventKind: "INNINGS_START",
+        sequenceNo: 2,
+        inningsNo: 1,
+        battingTeamId: "team-a",
+        bowlingTeamId: "team-b",
+        strikerId: "p1",
+        nonStrikerId: "p2",
+        bowlerId: "bw1",
+      },
+      // Ball 1: p1 is on strike, but outPlayerId is erroneously set to non-striker p2 for BOWLED
+      {
+        clientUuid: "undo-b1-bad",
+        eventKind: "BALL",
+        sequenceNo: 3,
+        inningsNo: 1,
+        runsOffBat: 0,
+        runsRan: 0,
+        isWicket: true,
+        wicketType: "BOWLED",
+        outPlayerId: "p2",
+      },
+      // Scorer immediately undid the invalid ball
+      {
+        clientUuid: "undo-u1",
+        eventKind: "UNDO",
+        sequenceNo: 4,
+        inningsNo: 1,
+        targetClientUuid: "undo-b1-bad",
+      },
+      // Ball 1 (corrected): p1 is bowled properly
+      {
+        clientUuid: "undo-b1-good",
+        eventKind: "BALL",
+        sequenceNo: 5,
+        inningsNo: 1,
+        runsOffBat: 0,
+        runsRan: 0,
+        isWicket: true,
+        wicketType: "BOWLED",
+        outPlayerId: "p1",
+      },
+    ];
+
+    const matchState = computeMatchState(events, rules, [
+      { playerId: "p1", teamId: "team-a", playerName: "Player 1" },
+      { playerId: "p2", teamId: "team-a", playerName: "Player 2" },
+      { playerId: "bw1", teamId: "team-b", playerName: "Bowler 1" },
+    ]);
+
+    expect(matchState.validationErrors).toEqual([]);
+    const inn1 = matchState.innings[1];
+    expect(inn1.wickets).toBe(1);
+    expect(inn1.battingCard.find((b) => b.playerId === "p1")?.isOut).toBe(true);
+    expect(inn1.battingCard.find((b) => b.playerId === "p2")?.isOut).toBe(false);
+  });
+
+  it("regression: active invalid BOWLED event produces INVALID_OUT_PLAYER error", () => {
+    const rules = fixture1.rules as TournamentRules;
+    const events: ScoringEvent[] = [
+      {
+        clientUuid: "bad-ms",
+        eventKind: "MATCH_START",
+        sequenceNo: 1,
+        teamAId: "team-a",
+        teamBId: "team-b",
+      },
+      {
+        clientUuid: "bad-i1",
+        eventKind: "INNINGS_START",
+        sequenceNo: 2,
+        inningsNo: 1,
+        battingTeamId: "team-a",
+        bowlingTeamId: "team-b",
+        strikerId: "p1",
+        nonStrikerId: "p2",
+        bowlerId: "bw1",
+      },
+      {
+        clientUuid: "bad-b1",
+        eventKind: "BALL",
+        sequenceNo: 3,
+        inningsNo: 1,
+        isWicket: true,
+        wicketType: "BOWLED",
+        outPlayerId: "p2", // p2 is non-striker
+      },
+    ];
+
+    const matchState = computeMatchState(events, rules, []);
+    expect(matchState.validationErrors.length).toBeGreaterThan(0);
+    expect(matchState.validationErrors[0].code).toBe("INVALID_OUT_PLAYER");
+    expect(matchState.validationErrors[0].message).toBe("Only the striker can be dismissed by BOWLED.");
+  });
+
+  it("regression: strike rotation across over boundary and legal deliveries matches cricket rules", () => {
+    const rules = fixture1.rules as TournamentRules;
+    const events: ScoringEvent[] = [
+      {
+        clientUuid: "rot-ms",
+        eventKind: "MATCH_START",
+        sequenceNo: 1,
+        teamAId: "team-a",
+        teamBId: "team-b",
+      },
+      {
+        clientUuid: "rot-i1",
+        eventKind: "INNINGS_START",
+        sequenceNo: 2,
+        inningsNo: 1,
+        battingTeamId: "team-a",
+        bowlingTeamId: "team-b",
+        strikerId: "p1",
+        nonStrikerId: "p2",
+        bowlerId: "bw1",
+      },
+      // Ball 1: 4 runs -> p1 stays on strike
+      { clientUuid: "rot-b1", eventKind: "BALL", sequenceNo: 3, inningsNo: 1, runsOffBat: 4, runsRan: 0 },
+      // Ball 2: 1 run -> strike swaps to p2
+      { clientUuid: "rot-b2", eventKind: "BALL", sequenceNo: 4, inningsNo: 1, runsOffBat: 1, runsRan: 1 },
+      // Ball 3: 6 runs -> p2 stays on strike
+      { clientUuid: "rot-b3", eventKind: "BALL", sequenceNo: 5, inningsNo: 1, runsOffBat: 6, runsRan: 0 },
+      // Ball 4: 0 runs -> p2 stays on strike
+      { clientUuid: "rot-b4", eventKind: "BALL", sequenceNo: 6, inningsNo: 1, runsOffBat: 0, runsRan: 0 },
+      // Ball 5: 2 runs -> p2 stays on strike
+      { clientUuid: "rot-b5", eventKind: "BALL", sequenceNo: 7, inningsNo: 1, runsOffBat: 2, runsRan: 2 },
+      // Ball 6: 1 run -> strike swaps to p1
+      { clientUuid: "rot-b6", eventKind: "BALL", sequenceNo: 8, inningsNo: 1, runsOffBat: 1, runsRan: 1 },
+      // End of over: strike swaps again! -> p2 is on strike for Over 2!
+      { clientUuid: "rot-chg", eventKind: "BOWLER_CHANGE", sequenceNo: 9, inningsNo: 1, incomingPlayerId: "bw2" },
+      // Ball 7 (over 2, ball 1): 4 runs -> p2 stays on strike
+      { clientUuid: "rot-b7", eventKind: "BALL", sequenceNo: 10, inningsNo: 1, runsOffBat: 4, runsRan: 0 },
+      // Ball 8 (over 2, ball 2): BOWLED dismissal -> p2 is legally dismissed as striker!
+      { clientUuid: "rot-b8", eventKind: "BALL", sequenceNo: 11, inningsNo: 1, isWicket: true, wicketType: "BOWLED", outPlayerId: "p2" },
+      { clientUuid: "rot-in3", eventKind: "BATTER_IN", sequenceNo: 12, inningsNo: 1, incomingPlayerId: "p3" },
+    ];
+
+    const matchState = computeMatchState(events, rules, [
+      { playerId: "p1", teamId: "team-a", playerName: "Player 1" },
+      { playerId: "p2", teamId: "team-a", playerName: "Player 2" },
+      { playerId: "p3", teamId: "team-a", playerName: "Player 3" },
+      { playerId: "bw1", teamId: "team-b", playerName: "Bowler 1" },
+      { playerId: "bw2", teamId: "team-b", playerName: "Bowler 2" },
+    ]);
+
+    expect(matchState.validationErrors).toEqual([]);
+    const inn1 = matchState.innings[1];
+    expect(inn1.runs).toBe(18);
+    expect(inn1.wickets).toBe(1);
+    expect(inn1.legalBalls).toBe(8);
+    expect(inn1.currentStrikerId).toBe("p3");
+    expect(inn1.currentNonStrikerId).toBe("p1");
+  });
 });
 

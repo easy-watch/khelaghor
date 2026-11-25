@@ -28,6 +28,12 @@ import { InfoHint } from "@/components/ui/info-hint";
 
 interface LiveScorecardShellProps {
   initialData: PublicMatchScorecardData;
+  initialLiveOver?: PublicLiveMatchData["liveOver"];
+  initialRecentBalls?: PublicLiveBallDto[];
+  initialChase?: PublicLiveMatchData["chase"];
+  initialCurrentBatters?: PublicLiveMatchData["currentBatters"];
+  initialCurrentBowler?: PublicLiveMatchData["currentBowler"];
+  initialLastSeq?: number;
   matchId: string;
   isStaff: boolean;
   isFinalMatch: boolean;
@@ -35,6 +41,12 @@ interface LiveScorecardShellProps {
 
 export function LiveScorecardShell({
   initialData,
+  initialLiveOver,
+  initialRecentBalls,
+  initialChase,
+  initialCurrentBatters,
+  initialCurrentBowler,
+  initialLastSeq,
   matchId,
   isStaff,
   isFinalMatch,
@@ -42,13 +54,17 @@ export function LiveScorecardShell({
   const [scorecard, setScorecard] =
     useState<PublicMatchScorecardData>(initialData);
   const [liveOver, setLiveOver] =
-    useState<PublicLiveMatchData["liveOver"]>(null);
-  const [recentBalls, setRecentBalls] = useState<PublicLiveBallDto[]>([]);
-  const [chase, setChase] = useState<PublicLiveMatchData["chase"]>(null);
+    useState<PublicLiveMatchData["liveOver"]>(initialLiveOver ?? null);
+  const [recentBalls, setRecentBalls] = useState<PublicLiveBallDto[]>(
+    initialRecentBalls ?? []
+  );
+  const [chase, setChase] = useState<PublicLiveMatchData["chase"]>(
+    initialChase ?? null
+  );
   const [currentBatters, setCurrentBatters] =
-    useState<PublicLiveMatchData["currentBatters"]>(null);
+    useState<PublicLiveMatchData["currentBatters"]>(initialCurrentBatters ?? null);
   const [currentBowler, setCurrentBowler] =
-    useState<PublicLiveMatchData["currentBowler"]>(null);
+    useState<PublicLiveMatchData["currentBowler"]>(initialCurrentBowler ?? null);
 
   const { tournament, match, innings1, innings2 } = scorecard;
   const isMatchLive = match.status === "LIVE";
@@ -58,7 +74,7 @@ export function LiveScorecardShell({
     match.status === "ABANDONED";
 
   // Polling tracker refs (do not trigger re-renders, accessed only inside async poll callback)
-  const lastSeqRef = useRef<number>(0);
+  const lastSeqRef = useRef<number>(initialLastSeq ?? 0);
   const etagRef = useRef<string | null>(null);
 
   useEffect(() => {

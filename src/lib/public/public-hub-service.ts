@@ -826,28 +826,41 @@ export async function getPublicLiveMatchState({
     return null;
   }
 
-  // Fetch match events for this match
-  const rawEvents = await db.matchEvent.findMany({
-    where: { matchId },
-    orderBy: { sequenceNo: "asc" },
-    select: {
-      sequenceNo: true,
-      eventKind: true,
-      inningsNo: true,
-      overNo: true,
-      ballInOver: true,
-      strikerId: true,
-      nonStrikerId: true,
-      bowlerId: true,
-      runsOffBat: true,
-      runsRan: true,
-      extraType: true,
-      extraRuns: true,
-      isLegalDelivery: true,
-      isWicket: true,
-      wicketType: true,
-    },
-  });
+  // Fetch match events and innings summaries for active crease tracking
+  const [rawEvents, inningsSummaries] = await Promise.all([
+    db.matchEvent.findMany({
+      where: { matchId },
+      orderBy: { sequenceNo: "asc" },
+      select: {
+        sequenceNo: true,
+        eventKind: true,
+        inningsNo: true,
+        overNo: true,
+        ballInOver: true,
+        strikerId: true,
+        nonStrikerId: true,
+        bowlerId: true,
+        runsOffBat: true,
+        runsRan: true,
+        extraType: true,
+        extraRuns: true,
+        isLegalDelivery: true,
+        isWicket: true,
+        wicketType: true,
+      },
+    }),
+    db.inningsSummary.findMany({
+      where: { matchId },
+      orderBy: { inningsNo: "asc" },
+      select: {
+        inningsNo: true,
+        currentStrikerId: true,
+        currentNonStrikerId: true,
+        currentBowlerId: true,
+        isCompleted: true,
+      },
+    }),
+  ]);
 
   const lastEventSeq =
     rawEvents.length > 0
@@ -881,9 +894,9 @@ export async function getPublicLiveMatchState({
       };
     });
 
-  // Extract BALL delivery events for live pills
+  // Extract BALL delivery events for live pills (ensure all BALL events are included even if overNo is not indexed)
   const ballEvents = rawEvents.filter(
-    (e) => String(e.eventKind) === "BALL" && e.overNo !== null
+    (e) => String(e.eventKind) === "BALL"
   );
 
   const mappedBalls: PublicLiveBallDto[] = ballEvents.map((b) => {
@@ -922,7 +935,10 @@ export async function getPublicLiveMatchState({
 
     const overBalls = mappedBalls.filter((b, idx) => {
       const raw = ballEvents[idx];
-      return raw.inningsNo === currentInningsNo && raw.overNo === currentOverNo;
+      return (
+        (raw.inningsNo ?? 1) === currentInningsNo &&
+        (raw.overNo ?? 0) === currentOverNo
+      );
     });
 
     liveOver = {
@@ -935,8 +951,13 @@ export async function getPublicLiveMatchState({
   let currentBatters: PublicLiveMatchData["currentBatters"] = null;
   let currentBowler: PublicLiveMatchData["currentBowler"] = null;
 
-  if (ballEvents.length > 0) {
-    const lastBall = ballEvents[ballEvents.length - 1];
+  const activeInningsSummary =
+    inningsSummaries.find((i) => !i.isCompleted) ??
+    inningsSummaries[inningsSummaries.length - 1] ??
+    null;
+
+  if (ballEvents.length > 0 || activeInningsSummary) {
+    const lastBall = ballEvents.length > 0 ? ballEvents[ballEvents.length - 1] : null;
     const allBatters = [
       ...(scorecard.innings1?.batters ?? []),
       ...(scorecard.innings2?.batters ?? []),
@@ -946,14 +967,21 @@ export async function getPublicLiveMatchState({
       ...(scorecard.innings2?.bowlers ?? []),
     ];
 
-    const strikerMatch = lastBall.strikerId
-      ? allBatters.find((b) => b.playerId === lastBall.strikerId)
+    const effectiveStrikerId =
+      lastBall?.strikerId ?? activeInningsSummary?.currentStrikerId ?? null;
+    const effectiveNonStrikerId =
+      lastBall?.nonStrikerId ?? activeInningsSummary?.currentNonStrikerId ?? null;
+    const effectiveBowlerId =
+      lastBall?.bowlerId ?? activeInningsSummary?.currentBowlerId ?? null;
+
+    const strikerMatch = effectiveStrikerId
+      ? allBatters.find((b) => b.playerId === effectiveStrikerId)
       : null;
-    const nonStrikerMatch = lastBall.nonStrikerId
-      ? allBatters.find((b) => b.playerId === lastBall.nonStrikerId)
+    const nonStrikerMatch = effectiveNonStrikerId
+      ? allBatters.find((b) => b.playerId === effectiveNonStrikerId)
       : null;
-    const bowlerMatch = lastBall.bowlerId
-      ? allBowlers.find((b) => b.playerId === lastBall.bowlerId)
+    const bowlerMatch = effectiveBowlerId
+      ? allBowlers.find((b) => b.playerId === effectiveBowlerId)
       : null;
 
     if (strikerMatch || nonStrikerMatch) {

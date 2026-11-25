@@ -914,4 +914,76 @@ describe("Task 4.2: Idempotent Epoch-Guarded Batch Sync API (POST /api/matches/[
     expect(dbInnings?.runs).toBe(6);
     expect(dbInnings?.legalBalls).toBe(2);
   });
+
+  it("superseded invalid striker-only dismissal in batch does not poison sync when undone", async () => {
+    const events: ScoringEvent[] = [
+      {
+        clientUuid: u("undo-sync-ms"),
+        eventKind: "MATCH_START",
+        sequenceNo: 1,
+        teamAId,
+        teamBId,
+        tossWonByTeamId: teamAId,
+        tossDecision: "BAT",
+      },
+      {
+        clientUuid: u("undo-sync-i1"),
+        eventKind: "INNINGS_START",
+        sequenceNo: 2,
+        inningsNo: 1,
+        strikerId: a1Id,
+        nonStrikerId: a2Id,
+        bowlerId: b1Id,
+      },
+      // Invalid event: a2 is non-striker, but outPlayerId is set to a2 for BOWLED
+      {
+        clientUuid: u("undo-sync-b1-bad"),
+        eventKind: "BALL",
+        sequenceNo: 3,
+        inningsNo: 1,
+        runsOffBat: 0,
+        runsRan: 0,
+        isWicket: true,
+        wicketType: "BOWLED",
+        outPlayerId: a2Id,
+      },
+      // UNDO cancels the invalid event
+      {
+        clientUuid: u("undo-sync-u1"),
+        eventKind: "UNDO",
+        sequenceNo: 4,
+        inningsNo: 1,
+        targetClientUuid: u("undo-sync-b1-bad"),
+      },
+      // Corrected event: a1 is bowled
+      {
+        clientUuid: u("undo-sync-b1-good"),
+        eventKind: "BALL",
+        sequenceNo: 5,
+        inningsNo: 1,
+        runsOffBat: 0,
+        runsRan: 0,
+        isWicket: true,
+        wicketType: "BOWLED",
+        outPlayerId: a1Id,
+      },
+    ];
+
+    const res = await syncMatchEventsBatch({
+      matchId,
+      userId: scorerUserId,
+      input: { scorerEpoch: 1, events },
+    });
+
+    expect(res.success).toBe(true);
+    expect(res.appliedCount).toBe(5);
+    expect(res.matchState.validationErrors).toEqual([]);
+    expect(res.matchState.innings[1].wickets).toBe(1);
+    expect(
+      res.matchState.innings[1].battingCard.find((b) => b.playerId === a1Id)?.isOut
+    ).toBe(true);
+    expect(
+      res.matchState.innings[1].battingCard.find((b) => b.playerId === a2Id)?.isOut
+    ).toBe(false);
+  });
 });

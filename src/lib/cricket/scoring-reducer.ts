@@ -476,6 +476,12 @@ export function resolveActiveEvents<T extends ScoringEvent>(
     if (ev.eventKind === "UNDO") {
       if (ev.targetClientUuid) {
         resolvedTargets.set(ev.clientUuid, ev.targetClientUuid);
+        const targetIdx = activeStack.findIndex(
+          (c) => c.clientUuid === ev.targetClientUuid
+        );
+        if (targetIdx !== -1) {
+          activeStack.splice(targetIdx, 1);
+        }
       } else {
         // Find most recent prior event in same innings (or any non-MATCH_START event)
         for (let j = activeStack.length - 1; j >= 0; j--) {

@@ -500,6 +500,24 @@ function getAllowedWicketTypes(extraType: ExtraType): WicketType[] {
   return ["BOWLED", "CAUGHT", "RUN_OUT", "STUMPED", "LBW", "HIT_WICKET", "OTHER"];
 }
 
+export const STRIKER_ONLY_WICKETS: readonly WicketType[] = [
+  "BOWLED",
+  "LBW",
+  "CAUGHT",
+  "STUMPED",
+  "HIT_WICKET",
+];
+
+export function isStrikerOnlyWicket(wt: WicketType): boolean {
+  return (
+    wt === "BOWLED" ||
+    wt === "LBW" ||
+    wt === "CAUGHT" ||
+    wt === "STUMPED" ||
+    wt === "HIT_WICKET"
+  );
+}
+
 export interface WicketModalProps {
   innings: InningsState;
   rules: TournamentRules;
@@ -523,27 +541,52 @@ export function WicketModal({
   onConfirm,
   onClose,
 }: WicketModalProps) {
+  const currentStrikerId = innings.currentStrikerId || "";
   const [extraType, setExtraType] = useState<ExtraType>("NONE");
   const allowedWickets = useMemo(() => getAllowedWicketTypes(extraType), [extraType]);
   const [wicketType, setWicketType] = useState<WicketType>("CAUGHT");
-  const [outPlayerId, setOutPlayerId] = useState<string>(
-    innings.currentStrikerId || ""
-  );
+  const [dismissedBatterId, setDismissedBatterId] = useState<string>(currentStrikerId);
   const [fielderId, setFielderId] = useState<string>("");
   const [runsRan, setRunsRan] = useState<number>(0);
   const [crossedOnWicket, setCrossedOnWicket] = useState<boolean>(false);
   const [nextBatterId, setNextBatterId] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
 
+  const canPickOutPlayer =
+    !isStrikerOnlyWicket(wicketType) &&
+    (wicketType === "RUN_OUT" || wicketType === "OTHER") &&
+    Boolean(innings.currentNonStrikerId);
+
+  // Automatically lock/reset to currentStrikerId for striker-only wickets or if batter changed
+  const effectiveDismissedBatterId =
+    isStrikerOnlyWicket(wicketType) || !canPickOutPlayer
+      ? currentStrikerId
+      : dismissedBatterId === currentStrikerId ||
+          dismissedBatterId === innings.currentNonStrikerId
+        ? dismissedBatterId
+        : currentStrikerId;
+
   const handleExtraChange = (nextExtra: ExtraType) => {
     setExtraType(nextExtra);
     const allowed = getAllowedWicketTypes(nextExtra);
+    let nextWt = wicketType;
     if (!allowed.includes(wicketType)) {
-      setWicketType(allowed[0]);
+      nextWt = allowed[0];
+      setWicketType(nextWt);
+    }
+    if (isStrikerOnlyWicket(nextWt)) {
+      setDismissedBatterId(currentStrikerId);
     }
     if (nextExtra !== "NONE") {
       // Only RUN_OUT allows runsRan on extras safely without violating runsOffBat
       if (allowed[0] !== "RUN_OUT") setRunsRan(0);
+    }
+  };
+
+  const handleWicketTypeChange = (nextWicket: WicketType) => {
+    setWicketType(nextWicket);
+    if (isStrikerOnlyWicket(nextWicket)) {
+      setDismissedBatterId(currentStrikerId);
     }
   };
 
@@ -588,9 +631,6 @@ export function WicketModal({
 
   const needsFielder =
     wicketType === "CAUGHT" || wicketType === "RUN_OUT" || wicketType === "STUMPED";
-  const canPickOutPlayer =
-    (wicketType === "RUN_OUT" || wicketType === "OTHER") &&
-    Boolean(innings.currentNonStrikerId);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -599,7 +639,7 @@ export function WicketModal({
       await onConfirm({
         extraType,
         wicketType,
-        outPlayerId: canPickOutPlayer ? outPlayerId : innings.currentStrikerId || "",
+        outPlayerId: effectiveDismissedBatterId,
         fielderId: needsFielder && fielderId ? fielderId : null,
         runsRan,
         crossedOnWicket: wicketType === "RUN_OUT" ? crossedOnWicket : false,
@@ -669,7 +709,7 @@ export function WicketModal({
                 <button
                   key={wt}
                   type="button"
-                  onClick={() => setWicketType(wt)}
+                  onClick={() => handleWicketTypeChange(wt)}
                   className={`min-h-[48px] rounded-xl border px-2 text-xs font-extrabold transition-colors ${
                     wicketType === wt
                       ? "border-rose-600 bg-rose-600 text-white shadow-xs"
@@ -695,9 +735,9 @@ export function WicketModal({
                     <button
                       key={b!.playerId}
                       type="button"
-                      onClick={() => setOutPlayerId(b!.playerId)}
+                      onClick={() => setDismissedBatterId(b!.playerId)}
                       className={`min-h-[48px] rounded-xl border px-3 text-xs font-extrabold transition-colors ${
-                        outPlayerId === b!.playerId
+                        effectiveDismissedBatterId === b!.playerId
                           ? "border-rose-600 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200"
                           : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                       }`}

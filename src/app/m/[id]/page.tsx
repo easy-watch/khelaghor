@@ -3,7 +3,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { checkStaffAuthority } from "@/lib/auth/staff";
-import { getPublicMatchScorecard } from "@/lib/public/public-hub-service";
+import {
+  getPublicMatchScorecard,
+  getPublicLiveMatchState,
+} from "@/lib/public/public-hub-service";
 import { LiveScorecardShell } from "@/components/public/live-scorecard-shell";
 
 interface MatchPageProps {
@@ -69,7 +72,8 @@ async function MatchScorecardContent({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const data = await getPublicMatchScorecard(id);
+  const liveData = await getPublicLiveMatchState({ matchId: id, sinceSeq: 0 });
+  const data = liveData?.scorecard ?? (await getPublicMatchScorecard(id));
 
   if (!data) {
     notFound();
@@ -96,6 +100,12 @@ async function MatchScorecardContent({
   return (
     <LiveScorecardShell
       initialData={data}
+      initialLiveOver={liveData?.liveOver}
+      initialRecentBalls={liveData?.recentBalls}
+      initialChase={liveData?.chase}
+      initialCurrentBatters={liveData?.currentBatters}
+      initialCurrentBowler={liveData?.currentBowler}
+      initialLastSeq={liveData?.lastEventSeq}
       matchId={id}
       isStaff={isStaff}
       isFinalMatch={isFinalMatch}

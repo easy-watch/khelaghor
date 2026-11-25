@@ -46,6 +46,7 @@ import {
   RetiredModal,
   TakeoverConfirmModal,
   WicketModal,
+  isStrikerOnlyWicket,
 } from "@/components/scorer/scorer-modals";
 
 interface ScorerOfflineShellProps {
@@ -225,6 +226,9 @@ export function ScorerOfflineShell({
     await enqueueEvent({
       eventKind: "BALL",
       inningsNo: currentInnings.inningsNo,
+      strikerId: currentInnings.currentStrikerId ?? undefined,
+      nonStrikerId: currentInnings.currentNonStrikerId ?? undefined,
+      bowlerId: currentInnings.currentBowlerId ?? undefined,
       runsOffBat: runs,
       runsRan: isBoundary ? 0 : runs,
       extraType: "NONE",
@@ -1078,6 +1082,10 @@ export function ScorerOfflineShell({
           lineup={lineup}
           onConfirm={async (payload) => {
             const isRunOut = payload.wicketType === "RUN_OUT";
+            const isStrikerOnly = isStrikerOnlyWicket(payload.wicketType);
+            const outPlayerId = isStrikerOnly
+              ? currentInnings.currentStrikerId || payload.outPlayerId
+              : payload.outPlayerId;
             const runsOffBat =
               payload.extraType === "NONE" && isRunOut
                 ? payload.runsRan
@@ -1102,6 +1110,9 @@ export function ScorerOfflineShell({
             await enqueueEvent({
               eventKind: "BALL",
               inningsNo: currentInnings.inningsNo,
+              strikerId: currentInnings.currentStrikerId ?? undefined,
+              nonStrikerId: currentInnings.currentNonStrikerId ?? undefined,
+              bowlerId: currentInnings.currentBowlerId ?? undefined,
               runsOffBat,
               runsRan: payload.runsRan,
               extraType: payload.extraType,
@@ -1109,7 +1120,7 @@ export function ScorerOfflineShell({
               isLegalDelivery,
               isWicket: true,
               wicketType: payload.wicketType,
-              outPlayerId: payload.outPlayerId,
+              outPlayerId,
               fielderId: payload.fielderId,
               crossedOnWicket: payload.crossedOnWicket,
               isBoundary: false,
@@ -1202,6 +1213,9 @@ export function ScorerOfflineShell({
               await enqueueEvent({
                 eventKind: "BALL",
                 inningsNo: currentInnings.inningsNo,
+                strikerId: currentInnings.currentStrikerId ?? undefined,
+                nonStrikerId: currentInnings.currentNonStrikerId ?? undefined,
+                bowlerId: currentInnings.currentBowlerId ?? undefined,
                 runsOffBat: payload.runsOffBat,
                 runsRan: payload.runsRan,
                 extraType: payload.extraType,
