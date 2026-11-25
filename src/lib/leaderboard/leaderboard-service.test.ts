@@ -28,6 +28,9 @@ describe("Task 2.6: Tournament Leaderboards (Soft-Delete Safe)", () => {
   let match3ScheduledId: string;
   let matchT2Id: string;
 
+  // Monotonic sequence counter to guarantee unique Khelaghor IDs across all test cases
+  let testSeqCounter = 50000000 + Math.floor(Math.random() * 10000000);
+
   beforeEach(async () => {
     // 1. Create organizer user
     const organizer = await db.user.create({
@@ -120,12 +123,10 @@ describe("Task 2.6: Tournament Leaderboards (Soft-Delete Safe)", () => {
     teamT2Id = teamT2.id;
 
     // 5. Create Players with Unique Khelaghor IDs
-    let testSeq = Date.now() % 100000000 + Math.floor(Math.random() * 50000);
-
     const pA1 = await db.player.create({
       data: {
         name: "সাকিব আল হাসান",
-        khelaghorId: generateKhelaghorId(testSeq++),
+        khelaghorId: generateKhelaghorId(testSeqCounter++),
         playingRole: "ALL_ROUNDER",
       },
     });
@@ -137,7 +138,7 @@ describe("Task 2.6: Tournament Leaderboards (Soft-Delete Safe)", () => {
     const pA2 = await db.player.create({
       data: {
         name: "মোস্তাফিজুর রহমান",
-        khelaghorId: generateKhelaghorId(testSeq++),
+        khelaghorId: generateKhelaghorId(testSeqCounter++),
         playingRole: "BOWLER",
       },
     });
@@ -149,7 +150,7 @@ describe("Task 2.6: Tournament Leaderboards (Soft-Delete Safe)", () => {
     const pB1 = await db.player.create({
       data: {
         name: "তামিম ইকবাল",
-        khelaghorId: generateKhelaghorId(testSeq++),
+        khelaghorId: generateKhelaghorId(testSeqCounter++),
         playingRole: "BATTER",
       },
     });
@@ -161,7 +162,7 @@ describe("Task 2.6: Tournament Leaderboards (Soft-Delete Safe)", () => {
     const pB2 = await db.player.create({
       data: {
         name: "মুশফিকুর রহিম",
-        khelaghorId: generateKhelaghorId(testSeq++),
+        khelaghorId: generateKhelaghorId(testSeqCounter++),
         playingRole: "WICKET_KEEPER",
       },
     });
@@ -174,7 +175,7 @@ describe("Task 2.6: Tournament Leaderboards (Soft-Delete Safe)", () => {
     const pT2 = await db.player.create({
       data: {
         name: "রুবেল হোসেন (ভিন্ন টুর্নামেন্টের খেলোয়াড়)",
-        khelaghorId: generateKhelaghorId(testSeq++),
+        khelaghorId: generateKhelaghorId(testSeqCounter++),
         playingRole: "BOWLER",
       },
     });
@@ -723,11 +724,10 @@ describe("Task 2.6: Tournament Leaderboards (Soft-Delete Safe)", () => {
 
     it("safely guards against division-by-zero for strike rate and economy", async () => {
       // Create a player who faced 0 balls and bowled 0 balls
-      const testSeq = Date.now() % 100000000 + Math.floor(Math.random() * 50000);
       const zeroPlayer = await db.player.create({
         data: {
           name: "শূন্য খেলোয়াড়",
-          khelaghorId: generateKhelaghorId(testSeq),
+          khelaghorId: generateKhelaghorId(testSeqCounter++),
         },
       });
 

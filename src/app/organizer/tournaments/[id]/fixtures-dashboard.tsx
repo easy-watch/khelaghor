@@ -1068,7 +1068,7 @@ export function FixturesDashboard({
                               {b.name}
                             </span>
                             <Badge className="bg-amber-100 text-amber-800 text-[10px] border-amber-300 hover:bg-amber-100">
-                              বাই (Bye)
+                              {bn.rounds.byeBadge}
                             </Badge>
                           </div>
                         ))}

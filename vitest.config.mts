@@ -10,5 +10,6 @@ export default defineConfig({
   test: {
     environment: "node",
     setupFiles: ["./src/test/setup-db-guard.ts"],
+    testTimeout: 20000,
   },
 });

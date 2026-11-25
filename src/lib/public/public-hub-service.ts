@@ -385,7 +385,7 @@ export async function getPublicTournamentHub(
   const allMatches: PublicMatchItem[] = rawMatches.map((m) => {
     let resultText: string | null = null;
     if (m.resultType === "BYE") {
-      resultText = m.winnerTeam ? `${m.winnerTeam.name} বাই (Bye) পেয়ে জয়ী` : "বাই (Bye)";
+      resultText = m.winnerTeam ? `${m.winnerTeam.name} বাই পেয়ে জয়ী` : "বাই";
     } else if (m.status === MatchStatus.COMPLETED && m.resultType) {
       const winResult: WinResult = {
         type: m.resultType as WinType,
@@ -592,8 +592,8 @@ export async function getPublicMatchScorecard(
   let resultText: string | null = null;
   if (match.resultType === "BYE") {
     resultText = match.winnerTeam
-      ? `${match.winnerTeam.name} বাই (Bye) পেয়ে জয়ী`
-      : "বাই (Bye)";
+      ? `${match.winnerTeam.name} বাই পেয়ে জয়ী`
+      : "বাই";
   } else if (match.status === MatchStatus.COMPLETED && match.resultType) {
     const winResult: WinResult = {
       type: match.resultType as WinType,

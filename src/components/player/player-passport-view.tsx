@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import {
@@ -197,9 +198,12 @@ export function PlayerPassportView({
           {/* Avatar / U-18 Shield */}
           <div className="relative mx-auto flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-emerald-400/40 bg-emerald-900/50 shadow-inner sm:mx-0 sm:h-28 sm:w-28">
             {displayPhotoUrl ? (
-              <img
+              <Image
                 src={displayPhotoUrl}
                 alt={passport.name}
+                width={112}
+                height={112}
+                unoptimized
                 className="h-full w-full object-cover"
               />
             ) : (

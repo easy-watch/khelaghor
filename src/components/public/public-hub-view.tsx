@@ -377,14 +377,14 @@ export function PublicHubView({ data }: PublicHubViewProps) {
           href="/privacy"
           className="hover:text-foreground hover:underline transition-colors"
         >
-          গোপনীয়তা নীতি (Privacy)
+          {bn.common.privacy}
         </Link>
         <span className="text-muted-foreground/60">•</span>
         <Link
           href="/terms"
           className="hover:text-foreground hover:underline transition-colors"
         >
-          শর্তাবলী (Terms)
+          {bn.common.terms}
         </Link>
       </div>
       {/* Squad Modal / Bottom Sheet */}

@@ -29,7 +29,7 @@ export default function TermsOfServicePage() {
           <span>{bn.common.back}</span>
         </Link>
         <Badge variant="outline" className="border-emerald-300 text-emerald-800 bg-emerald-50 text-[11px]">
-          শর্তাবলী (Terms)
+          {bn.common.terms}
         </Badge>
       </div>
 

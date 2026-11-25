@@ -42,7 +42,7 @@ export default function OfflineFallbackPage() {
             href="/"
             className={cn(
               buttonVariants({ variant: "outline" }),
-              "w-full sm:w-auto"
+              "min-h-[48px] w-full sm:w-auto font-medium"
             )}
           >
             {bn.offline.backToHome}

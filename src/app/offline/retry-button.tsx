@@ -10,7 +10,7 @@ export function RetryConnectionButton() {
     <Button
       type="button"
       onClick={() => window.location.reload()}
-      className="w-full sm:w-auto gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+      className="min-h-[48px] w-full sm:w-auto gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
     >
       <RefreshCw className="w-4 h-4" />
       {bn.offline.retryConnection}
