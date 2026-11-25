@@ -29,7 +29,9 @@ import {
   Eye,
   EyeOff,
   RefreshCw,
+  Copy,
 } from "lucide-react";
+import { InfoHint } from "@/components/ui/info-hint";
 import { FixtureMode } from "@/lib/fixture/fixture-schema";
 import { createPrng, shuffleArray, generateDrawSeed } from "@/lib/fixture/draw-prng";
 import { ScorerPinManager } from "@/components/scorer/scorer-pin-manager";
@@ -131,6 +133,7 @@ export function FixturesDashboard({
 
   // Batch 2: Lottery seed & preview, safe recreate modal
   const [drawSeed, setDrawSeed] = useState<string>("");
+  const [copiedSeed, setCopiedSeed] = useState<boolean>(false);
   const [showLotteryPreview, setShowLotteryPreview] = useState<boolean>(true);
   const [showRecreateConfirmModal, setShowRecreateConfirmModal] = useState<boolean>(false);
 
@@ -407,12 +410,18 @@ export function FixturesDashboard({
   return (
     <div className="space-y-6">
       {/* Top Header & Action Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card border border-border p-4 rounded-xl shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 rounded-2xl shadow-xs">
         <div>
-          <h2 className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
+          <div className="flex items-center gap-2">
             <Trophy className="size-5 text-emerald-600" />
-            <span>{tournamentName ? `${tournamentName} — ${bn.fixtures.title}` : bn.fixtures.title}</span>
-          </h2>
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+              {tournamentName ? `${tournamentName} — ${bn.fixtures.title}` : bn.fixtures.title}
+            </h2>
+            <InfoHint
+              content="নকআউট টুর্নামেন্টের প্রতি রাউন্ডের ফিক্সচার, ডিজিটাল লটারি ড্র এবং বাই নির্ধারণ এখান থেকে পরিচালিত হয়।"
+              label="ফিক্সচার সংক্রান্ত তথ্য"
+            />
+          </div>
           <p className="text-xs text-muted-foreground mt-0.5">
             {rounds.length === 0
               ? "টুর্নামেন্টের প্রথম রাউন্ডের ফিক্সচার তৈরি করতে নিচের বাটনে চাপ দিন"
@@ -430,7 +439,7 @@ export function FixturesDashboard({
                 setPinDefaultMatchId(null);
                 setShowPinManager(true);
               }}
-              className="text-xs border-emerald-300 text-emerald-800 hover:bg-emerald-50 gap-1.5"
+              className="min-h-[44px] text-xs border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl gap-1.5"
             >
               <KeyRound className="size-3.5 text-emerald-600" />
               <span>{bn.scorerPin.openManagerBtn}</span>
@@ -440,7 +449,7 @@ export function FixturesDashboard({
           {rounds.length === 0 ? (
             <Button
               onClick={() => openGenerateModal(1)}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5"
+              className="min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5 rounded-xl font-medium px-4 shadow-xs"
             >
               <PlusCircle className="size-4" />
               <span>{bn.fixtures.generateFixturesBtn}</span>
@@ -450,7 +459,7 @@ export function FixturesDashboard({
               {canSetupNextRound && (
                 <Button
                   onClick={() => openGenerateModal(nextTargetRoundNumber)}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5 shadow-xs"
+                  className="min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5 rounded-xl font-medium px-4 shadow-xs"
                 >
                   <Sparkles className="size-4" />
                   <span>{bn.fixtures.nextRoundBtn}</span>
@@ -463,9 +472,9 @@ export function FixturesDashboard({
                   variant="outline"
                   size="sm"
                   onClick={() => setShowDayFixturesCard(true)}
-                  className="text-xs border-amber-300 text-amber-800 hover:bg-amber-50 gap-1.5"
+                  className="min-h-[44px] text-xs border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl gap-1.5"
                 >
-                  <ImageIcon className="size-3.5 text-amber-600" />
+                  <ImageIcon className="size-3.5 text-slate-600 dark:text-slate-400" />
                   <span>{bn.cards.dayFixtureListBtn}</span>
                 </Button>
               )}
@@ -483,7 +492,7 @@ export function FixturesDashboard({
                     onClick={() => setShowRecreateConfirmModal(true)}
                     variant="outline"
                     size="sm"
-                    className="text-xs text-slate-700 border-slate-300 gap-1.5"
+                    className="min-h-[44px] text-xs border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl gap-1.5"
                   >
                     <RotateCcw className="size-3.5" />
                     <span>{bn.fixtures.recreateRoundBtn}</span>
@@ -498,11 +507,11 @@ export function FixturesDashboard({
       {isHighestRound && activeRound?.isCompleted && (
         <>
           {advancingTeams.length === 3 && (
-            <div className="bg-amber-50 border border-amber-300 text-amber-900 rounded-lg p-3 text-xs flex items-start gap-2">
+            <div className="bg-amber-50/80 dark:bg-amber-950/20 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 rounded-2xl p-3.5 text-xs flex items-start gap-2.5">
               <AlertCircle className="size-4 text-amber-600 shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold">{bn.fixtures.threeTeamNotice}</p>
-                <p className="text-[11px] text-amber-800 mt-0.5">
+                <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">
                   &apos;পরের রাউন্ড সাজান&apos; বাটনে চাপ দিয়ে ১টি দলকে বাই নির্বাচন করুন।
                 </p>
               </div>
@@ -510,11 +519,11 @@ export function FixturesDashboard({
           )}
 
           {advancingTeams.length === 6 && (
-            <div className="bg-emerald-50 border border-emerald-300 text-emerald-900 rounded-lg p-3 text-xs flex items-start gap-2">
+            <div className="bg-emerald-50/80 dark:bg-emerald-950/20 border border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 rounded-2xl p-3.5 text-xs flex items-start gap-2.5">
               <AlertCircle className="size-4 text-emerald-600 shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold">{bn.fixtures.sixTeamNotice}</p>
-                <p className="text-[11px] text-emerald-800 mt-0.5">
+                <p className="text-[11px] text-emerald-800 dark:text-emerald-300 mt-0.5">
                   বাই বা লাকি লুজার দিয়ে খুব সহজেই সেমিফাইনাল ব্র্যাকেট মেলানো যাবে।
                 </p>
               </div>
@@ -525,31 +534,30 @@ export function FixturesDashboard({
 
       {/* Round-Wise Tabs */}
       {rounds.length > 0 && (
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-border">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-slate-200 dark:border-slate-800 scrollbar-none">
           {rounds.map((round) => (
             <button
               key={round.roundNumber}
               onClick={() => setActiveRoundNumber(round.roundNumber)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors flex items-center gap-1.5 ${
+              className={`px-3.5 py-2 min-h-[44px] rounded-xl text-xs font-semibold whitespace-nowrap transition-colors flex items-center gap-2 cursor-pointer ${
                 activeRoundNumber === round.roundNumber
                   ? "bg-emerald-600 text-white shadow-xs"
-                  : "bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/80"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-foreground hover:bg-slate-200 dark:hover:bg-slate-700"
               }`}
             >
               <span>{round.roundName}</span>
               {round.isCompleted ? (
-                <CheckCircle2 className="size-3 text-emerald-200" />
+                <CheckCircle2 className="size-3.5 text-emerald-200" />
               ) : (
-                <Badge
-                  variant="outline"
-                  className={`text-[9px] px-1 py-0 border-current ${
+                <span
+                  className={`text-[11px] px-1.5 py-0.5 rounded-md font-mono ${
                     activeRoundNumber === round.roundNumber
-                      ? "text-emerald-100"
-                      : "text-muted-foreground"
+                      ? "bg-emerald-700/60 text-emerald-100"
+                      : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
                   }`}
                 >
-                  {toBengaliDigits(round.matches.length)} ম্যাচ
-                </Badge>
+                  {toBengaliDigits(round.matches.length)}
+                </span>
               )}
             </button>
           ))}
@@ -596,27 +604,31 @@ export function FixturesDashboard({
             {activeRound.matches.map((match) => (
               <Card
                 key={match.id}
-                className="overflow-hidden border border-border shadow-xs hover:border-emerald-300 transition-colors"
+                className="overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs hover:border-emerald-300 dark:hover:border-emerald-700 transition-colors"
               >
-                <div className="bg-muted/40 border-b border-border px-4 py-2 flex items-center justify-between text-xs">
-                  <span className="font-bold text-foreground">
+                <div className="bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 px-4 py-2.5 flex items-center justify-between text-xs">
+                  <span className="font-bold text-slate-900 dark:text-white">
                     ম্যাচ {toBengaliDigits(match.matchNo)}
                   </span>
                   <div className="flex items-center gap-2">
                     {match.isBye ? (
-                      <Badge className="bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px]">
+                      <Badge variant="outline" className="border-emerald-300 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 text-[10px] font-medium">
                         {bn.rounds.byeBadge}
                       </Badge>
                     ) : match.status === "WALKOVER" ? (
-                      <Badge className="bg-rose-100 text-rose-800 border border-rose-300 text-[10px]">
+                      <Badge variant="outline" className="border-rose-300 text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 text-[10px] font-medium">
                         {bn.results.walkover}
                       </Badge>
                     ) : match.status === "COMPLETED" ? (
-                      <Badge className="bg-slate-100 text-slate-800 border border-slate-300 text-[10px]">
+                      <Badge variant="outline" className="border-slate-300 text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 text-[10px] font-medium">
                         {bn.match.statusCompleted}
                       </Badge>
+                    ) : match.status === "LIVE" ? (
+                      <Badge variant="outline" className="border-emerald-500 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 text-[10px] font-medium animate-pulse">
+                        লাইভ
+                      </Badge>
                     ) : (
-                      <Badge className="bg-blue-100 text-blue-800 border border-blue-300 text-[10px]">
+                      <Badge variant="outline" className="border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 text-[10px] font-medium">
                         {bn.match.statusScheduled}
                       </Badge>
                     )}
@@ -626,7 +638,7 @@ export function FixturesDashboard({
                 <CardContent className="p-4 space-y-3">
                   {match.isBye ? (
                     /* Bye Card Display */
-                    <div className="py-2 flex items-center justify-between bg-emerald-50/50 p-3 rounded-lg border border-emerald-200">
+                    <div className="py-2 flex items-center justify-between bg-emerald-50/50 dark:bg-emerald-950/20 p-3 rounded-xl border border-emerald-200 dark:border-emerald-800">
                       <div className="flex items-center gap-2.5">
                         <div
                           className="size-3 rounded-full shrink-0"
@@ -644,7 +656,7 @@ export function FixturesDashboard({
                           </p>
                         </div>
                       </div>
-                      <Badge className="bg-emerald-600 text-white text-[10px]">
+                      <Badge className="bg-emerald-600 text-white text-[10px] font-medium">
                         সরাসরি উত্তীর্ণ
                       </Badge>
                     </div>
@@ -653,12 +665,12 @@ export function FixturesDashboard({
                     <div className="space-y-2">
                       {/* Team A */}
                       <div
-                        className={`flex items-center justify-between p-2 rounded-lg transition-colors ${
+                        className={`flex items-center justify-between p-2.5 rounded-xl transition-colors ${
                           match.winnerTeamId === match.teamA?.id
-                            ? "bg-emerald-50 border border-emerald-300 font-bold"
+                            ? "bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 font-semibold text-slate-900 dark:text-white"
                             : match.winnerTeamId && match.winnerTeamId !== match.teamA?.id
-                            ? "opacity-60 line-through"
-                            : "bg-muted/30"
+                            ? "opacity-60 line-through text-slate-500"
+                            : "bg-slate-50/70 dark:bg-slate-800/40 text-foreground"
                         }`}
                       >
                         <div className="flex items-center gap-2">
@@ -669,29 +681,29 @@ export function FixturesDashboard({
                                 match.teamA?.themeColor || "#16a34a",
                             }}
                           />
-                          <span className="text-xs sm:text-sm text-foreground">
+                          <span className="text-xs sm:text-sm font-medium">
                             {match.teamA?.name}
                           </span>
                         </div>
                         {match.winnerTeamId === match.teamA?.id && (
-                          <Badge className="bg-emerald-600 text-white text-[9px] px-1.5 py-0">
+                          <Badge className="bg-emerald-600 text-white text-[9px] px-1.5 py-0 font-medium">
                             জয়ী
                           </Badge>
                         )}
                       </div>
 
-                      <div className="text-center text-[10px] text-muted-foreground font-semibold">
+                      <div className="text-center text-[10px] text-muted-foreground font-semibold py-0.5">
                         {bn.match.vs}
                       </div>
 
                       {/* Team B */}
                       <div
-                        className={`flex items-center justify-between p-2 rounded-lg transition-colors ${
+                        className={`flex items-center justify-between p-2.5 rounded-xl transition-colors ${
                           match.winnerTeamId === match.teamB?.id
-                            ? "bg-emerald-50 border border-emerald-300 font-bold"
+                            ? "bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 font-semibold text-slate-900 dark:text-white"
                             : match.winnerTeamId && match.winnerTeamId !== match.teamB?.id
-                            ? "opacity-60 line-through"
-                            : "bg-muted/30"
+                            ? "opacity-60 line-through text-slate-500"
+                            : "bg-slate-50/70 dark:bg-slate-800/40 text-foreground"
                         }`}
                       >
                         <div className="flex items-center gap-2">
@@ -702,12 +714,12 @@ export function FixturesDashboard({
                                 match.teamB?.themeColor || "#2563eb",
                             }}
                           />
-                          <span className="text-xs sm:text-sm text-foreground">
+                          <span className="text-xs sm:text-sm font-medium">
                             {match.teamB?.name}
                           </span>
                         </div>
                         {match.winnerTeamId === match.teamB?.id && (
-                          <Badge className="bg-emerald-600 text-white text-[9px] px-1.5 py-0">
+                          <Badge className="bg-emerald-600 text-white text-[9px] px-1.5 py-0 font-medium">
                             জয়ী
                           </Badge>
                         )}
@@ -717,7 +729,7 @@ export function FixturesDashboard({
 
                   {/* Schedule & Ground Info */}
                   {!match.isBye && (
-                    <div className="flex flex-wrap items-center justify-between pt-2 border-t border-border/60 text-[11px] text-muted-foreground gap-2">
+                    <div className="flex flex-wrap items-center justify-between pt-2.5 border-t border-slate-100 dark:border-slate-800 text-[11px] text-muted-foreground gap-2">
                       <div className="flex items-center gap-3">
                         {match.groundName && (
                           <span className="flex items-center gap-1">
@@ -742,13 +754,24 @@ export function FixturesDashboard({
                       {(match.status === "SCHEDULED" || match.status === "LIVE") && (
                         <div className="flex flex-wrap items-center gap-1.5 ml-auto">
                           <Link
-                            href={`/scorer/${match.id}`}
+                            href={`/organizer/tournaments/${tournamentId}/matches/${match.id}/result`}
                             className={cn(
                               buttonVariants({ size: "sm" }),
-                              "h-7 text-[11px] px-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold gap-1"
+                              "min-h-[44px] text-xs px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-xl gap-1.5 shadow-xs"
                             )}
                           >
-                            <Radio className="size-3 text-emerald-400" />
+                            <Trophy className="size-3.5" />
+                            <span>{bn.quickResult.actionEnterResult}</span>
+                          </Link>
+
+                          <Link
+                            href={`/scorer/${match.id}`}
+                            className={cn(
+                              buttonVariants({ variant: "outline", size: "sm" }),
+                              "min-h-[44px] text-xs px-2.5 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium rounded-xl gap-1.5"
+                            )}
+                          >
+                            <Radio className="size-3.5 text-emerald-600" />
                             <span>{bn.scorer.liveScoreBtn}</span>
                           </Link>
 
@@ -762,10 +785,10 @@ export function FixturesDashboard({
                                 setShowPinManager(true);
                               }}
                               title={bn.scorerPin.openManagerBtn}
-                              className="h-7 text-[11px] px-2 border-amber-300 text-amber-800 hover:bg-amber-50 font-semibold gap-1"
+                              className="min-h-[44px] text-xs px-2.5 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium rounded-xl gap-1"
                             >
-                              <KeyRound className="size-3" />
-                              <span className="hidden sm:inline">PIN</span>
+                              <KeyRound className="size-3.5" />
+                              <span>পিন</span>
                             </Button>
                           )}
 
@@ -774,22 +797,11 @@ export function FixturesDashboard({
                             title="স্কোরশিট প্রিন্ট করুন"
                             className={cn(
                               buttonVariants({ variant: "outline", size: "sm" }),
-                              "h-7 text-[11px] px-2 text-slate-700 hover:bg-slate-100 font-semibold gap-1"
+                              "min-h-[44px] text-xs px-2.5 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium rounded-xl gap-1"
                             )}
                           >
-                            <Printer className="size-3" />
-                            <span className="hidden sm:inline">স্কোরশিট</span>
-                          </Link>
-
-                          <Link
-                            href={`/organizer/tournaments/${tournamentId}/matches/${match.id}/result`}
-                            className={cn(
-                              buttonVariants({ size: "sm" }),
-                              "h-7 text-[11px] px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold gap-1"
-                            )}
-                          >
-                            <Trophy className="size-3" />
-                            <span>{bn.quickResult.actionEnterResult}</span>
+                            <Printer className="size-3.5" />
+                            <span>স্কোরশিট</span>
                           </Link>
 
                           <Button
@@ -806,9 +818,9 @@ export function FixturesDashboard({
                             }}
                             variant="ghost"
                             size="sm"
-                            className="h-7 text-[11px] px-2 text-slate-700 hover:bg-slate-100"
+                            className="min-h-[44px] text-xs px-2.5 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl gap-1"
                           >
-                            <Edit2 className="size-3 mr-1" />
+                            <Edit2 className="size-3.5" />
                             <span>সময় ও মাঠ</span>
                           </Button>
 
@@ -819,7 +831,7 @@ export function FixturesDashboard({
                             }}
                             variant="ghost"
                             size="sm"
-                            className="h-7 text-[11px] px-2 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                            className="min-h-[44px] text-xs px-2.5 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl"
                           >
                             <span>ওয়াকওভার</span>
                           </Button>
@@ -834,11 +846,11 @@ export function FixturesDashboard({
                             title="ম্যাচ কার্ড ও শেয়ার"
                             className={cn(
                               buttonVariants({ variant: "outline", size: "sm" }),
-                              "h-7 text-[11px] px-2 text-emerald-700 hover:bg-emerald-50 border-emerald-300 font-semibold gap-1"
+                              "min-h-[44px] text-xs px-2.5 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium rounded-xl gap-1.5"
                             )}
                           >
-                            <Sparkles className="size-3" />
-                            <span>কার্ড ও শেয়ার</span>
+                            <Sparkles className="size-3.5 text-emerald-600" />
+                            <span>শেয়ার কার্ড</span>
                           </Link>
 
                           <Link
@@ -846,21 +858,21 @@ export function FixturesDashboard({
                             title="স্কোরশিট প্রিন্ট করুন"
                             className={cn(
                               buttonVariants({ variant: "outline", size: "sm" }),
-                              "h-7 text-[11px] px-2 text-slate-700 hover:bg-slate-100 font-semibold gap-1"
+                              "min-h-[44px] text-xs px-2.5 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium rounded-xl gap-1"
                             )}
                           >
-                            <Printer className="size-3" />
-                            <span className="hidden sm:inline">স্কোরশিট</span>
+                            <Printer className="size-3.5" />
+                            <span>স্কোরশিট</span>
                           </Link>
 
                           <Link
                             href={`/organizer/tournaments/${tournamentId}/matches/${match.id}/result`}
                             className={cn(
                               buttonVariants({ variant: "outline", size: "sm" }),
-                              "h-7 text-[11px] px-2.5 text-slate-700 hover:bg-slate-100 font-semibold gap-1"
+                              "min-h-[44px] text-xs px-2.5 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium rounded-xl gap-1"
                             )}
                           >
-                            <Edit2 className="size-3" />
+                            <Edit2 className="size-3.5" />
                             <span>{bn.quickResult.actionEditResult}</span>
                           </Link>
                         </div>
@@ -876,53 +888,55 @@ export function FixturesDashboard({
 
       {/* Modal: Generate Fixtures */}
       {showGenModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 overflow-y-auto">
-          <div className="bg-card border border-border w-full max-w-lg rounded-xl shadow-xl p-5 space-y-4 my-8">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-lg rounded-2xl shadow-2xl p-4 sm:p-6 space-y-4 my-6">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div>
                 <h3 className="text-base font-bold text-foreground">
                   {nextTargetRoundNumber === 1
-                    ? "১ম রাউন্ডের ফিক্সচার তৈরি করুন"
-                    : `${toBengaliDigits(nextTargetRoundNumber)}ম রাউন্ডের ফিক্সচার সাজান`}
+                    ? "১ম রাউন্ডের ফিক্সচার"
+                    : `${toBengaliDigits(nextTargetRoundNumber)}ম রাউন্ডের ফিক্সচার`}
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  যোগ্য দল সংখ্যা: {toBengaliDigits(eligiblePoolForNewRound.length)}টি
+                  যোগ্য দল: {toBengaliDigits(eligiblePoolForNewRound.length)}টি
                 </p>
               </div>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => setShowGenModal(false)}
-                className="h-8 w-8 p-0"
+                className="min-w-[44px] min-h-[44px] p-0 rounded-xl"
               >
                 ✕
               </Button>
             </div>
 
             {errorMsg && (
-              <div className="p-3 text-xs bg-rose-50 border border-rose-300 text-rose-800 rounded-lg flex items-start gap-2">
-                <AlertCircle className="size-4 text-rose-600 shrink-0 mt-0.5" />
+              <div className="p-3 text-xs bg-rose-50 dark:bg-rose-950/30 border border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-200 rounded-xl flex items-start gap-2">
+                <AlertCircle className="size-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                 <span>{errorMsg}</span>
               </div>
             )}
 
             {/* Mode selection */}
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-foreground">
-                {bn.fixtures.modeTitle}
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-foreground">
+                  {bn.fixtures.modeTitle}
+                </label>
+              </div>
               <div className="grid grid-cols-1 gap-2">
                 <button
                   type="button"
                   onClick={() => setGenMode("REGISTRATION_ORDER")}
-                  className={`p-3 rounded-lg border text-left flex items-start gap-3 transition-colors ${
+                  className={`min-h-[44px] p-3 rounded-xl border text-left flex items-start gap-3 transition-colors ${
                     genMode === "REGISTRATION_ORDER"
-                      ? "border-emerald-600 bg-emerald-50/50"
-                      : "border-border bg-card hover:bg-muted/40"
+                      ? "border-emerald-600 bg-emerald-50/60 dark:bg-emerald-950/20 text-emerald-950 dark:text-emerald-100"
+                      : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/60"
                   }`}
                 >
                   <ListOrdered className="size-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <div>
+                  <div className="flex-1">
                     <p className="text-xs font-bold text-foreground">
                       {bn.fixtures.modeRegOrder}
                     </p>
@@ -938,17 +952,23 @@ export function FixturesDashboard({
                     setGenMode("DIGITAL_LOTTERY");
                     if (!drawSeed) setDrawSeed(generateDrawSeed(nextTargetRoundNumber));
                   }}
-                  className={`p-3 rounded-lg border text-left flex items-start gap-3 transition-colors ${
+                  className={`min-h-[44px] p-3 rounded-xl border text-left flex items-start gap-3 transition-colors ${
                     genMode === "DIGITAL_LOTTERY"
-                      ? "border-emerald-600 bg-emerald-50/50"
-                      : "border-border bg-card hover:bg-muted/40"
+                      ? "border-emerald-600 bg-emerald-50/60 dark:bg-emerald-950/20 text-emerald-950 dark:text-emerald-100"
+                      : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/60"
                   }`}
                 >
                   <Dices className="size-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-xs font-bold text-foreground">
-                      {bn.fixtures.modeLottery}
-                    </p>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-xs font-bold text-foreground">
+                        {bn.fixtures.modeLottery}
+                      </p>
+                      <InfoHint
+                        label="ডিজিটাল লটারি"
+                        content="ক্রিপ্টোগ্রাফিক পিআরএনজি লটারি। প্রতিটি দলের জন্য নিরপেক্ষ ড্র নিশ্চিত করে।"
+                      />
+                    </div>
                     <p className="text-[11px] text-muted-foreground">
                       {bn.fixtures.modeLotteryDesc}
                     </p>
@@ -958,14 +978,14 @@ export function FixturesDashboard({
                 <button
                   type="button"
                   onClick={() => setGenMode("MANUAL")}
-                  className={`p-3 rounded-lg border text-left flex items-start gap-3 transition-colors ${
+                  className={`min-h-[44px] p-3 rounded-xl border text-left flex items-start gap-3 transition-colors ${
                     genMode === "MANUAL"
-                      ? "border-emerald-600 bg-emerald-50/50"
-                      : "border-border bg-card hover:bg-muted/40"
+                      ? "border-emerald-600 bg-emerald-50/60 dark:bg-emerald-950/20 text-emerald-950 dark:text-emerald-100"
+                      : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/60"
                   }`}
                 >
                   <Edit2 className="size-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <div>
+                  <div className="flex-1">
                     <p className="text-xs font-bold text-foreground">
                       {bn.fixtures.modeManual}
                     </p>
@@ -978,26 +998,52 @@ export function FixturesDashboard({
 
               {/* Digital Lottery Transparency & Seed Controls */}
               {genMode === "DIGITAL_LOTTERY" && (
-                <div className="space-y-3 pt-2 mt-2 bg-emerald-50/60 p-3 rounded-lg border border-emerald-200">
+                <div className="space-y-3 pt-2 mt-2 bg-emerald-50/60 dark:bg-emerald-950/20 p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-900/50">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                      <label className="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
-                        <Dices className="size-3.5 text-emerald-700" />
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-xs font-bold text-emerald-950 dark:text-emerald-200 flex items-center gap-1.5">
+                        <Dices className="size-3.5 text-emerald-700 dark:text-emerald-400" />
                         <span>{bn.fixtures.drawSeedLabel}</span>
                       </label>
-                      <p className="text-[10px] text-emerald-800">
-                        লটারি সম্পূর্ণ নিরপেক্ষ ও স্বচ্ছ রাখতে এই কোডটি ব্যবহৃত হবে
-                      </p>
+                      <InfoHint
+                        label="ড্র সিড অডিট"
+                        content="লটারি সম্পূর্ণ নিরপেক্ষ ও স্বচ্ছ রাখতে ক্রিপ্টোগ্রাফিক সিড ব্যবহৃত হয়। এই সিড দিয়ে যেকোনো সময় লটারির ক্রম পুনরায় যাচাই করা সম্ভব।"
+                      />
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          if (drawSeed) {
+                            navigator.clipboard?.writeText(drawSeed);
+                            setCopiedSeed(true);
+                            setTimeout(() => setCopiedSeed(false), 2000);
+                          }
+                        }}
+                        className="min-h-[44px] text-xs px-3 rounded-xl bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 gap-1"
+                      >
+                        {copiedSeed ? (
+                          <>
+                            <Check className="size-3.5 text-emerald-600" />
+                            <span>{bn.fixtures.seedCopied}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="size-3.5 text-emerald-600" />
+                            <span>{bn.fixtures.copySeedBtn}</span>
+                          </>
+                        )}
+                      </Button>
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
                         onClick={() => setDrawSeed(generateDrawSeed(nextTargetRoundNumber))}
-                        className="h-7 text-[11px] px-2 bg-white text-emerald-800 border-emerald-300 hover:bg-emerald-100 gap-1"
+                        className="min-h-[44px] text-xs px-3 rounded-xl bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 gap-1"
                       >
-                        <RefreshCw className="size-3 text-emerald-600" />
+                        <RefreshCw className="size-3.5 text-emerald-600" />
                         <span>{bn.fixtures.rerollSeedBtn}</span>
                       </Button>
                       <Button
@@ -1005,16 +1051,16 @@ export function FixturesDashboard({
                         variant="ghost"
                         size="sm"
                         onClick={() => setShowLotteryPreview(!showLotteryPreview)}
-                        className="h-7 text-[11px] px-2 text-emerald-800 hover:bg-emerald-100 gap-1"
+                        className="min-h-[44px] text-xs px-3 rounded-xl text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-950/40 gap-1"
                       >
                         {showLotteryPreview ? (
                           <>
-                            <EyeOff className="size-3 text-emerald-600" />
+                            <EyeOff className="size-3.5 text-emerald-600" />
                             <span>{bn.fixtures.hidePreviewBtn}</span>
                           </>
                         ) : (
                           <>
-                            <Eye className="size-3 text-emerald-600" />
+                            <Eye className="size-3.5 text-emerald-600" />
                             <span>{bn.fixtures.previewDrawBtn}</span>
                           </>
                         )}
@@ -1028,33 +1074,33 @@ export function FixturesDashboard({
                       value={drawSeed}
                       onChange={(e) => setDrawSeed(e.target.value)}
                       placeholder={bn.fixtures.drawSeedPlaceholder}
-                      className="w-full text-xs font-mono p-1.5 rounded border border-emerald-300 bg-white text-foreground"
+                      className="w-full text-xs font-mono min-h-[44px] p-2.5 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900 text-foreground"
                     />
                   </div>
 
                   {/* Live Lottery Preview */}
                   {showLotteryPreview && lotteryPreview && (
-                    <div className="space-y-2 pt-2 border-t border-emerald-200">
-                      <div className="flex items-center justify-between text-[11px] font-bold text-emerald-900">
+                    <div className="space-y-2 pt-2 border-t border-emerald-200 dark:border-emerald-900/50">
+                      <div className="flex items-center justify-between text-[11px] font-bold text-emerald-900 dark:text-emerald-200">
                         <span>{bn.fixtures.drawSummaryTitle}</span>
-                        <span className="font-mono text-[10px] bg-emerald-200/80 px-1.5 py-0.5 rounded text-emerald-900">
+                        <span className="font-mono text-[10px] bg-emerald-200/80 dark:bg-emerald-900/60 px-2 py-0.5 rounded-md text-emerald-900 dark:text-emerald-200">
                           {lotteryPreview.seed}
                         </span>
                       </div>
 
-                      <div className="space-y-1 max-h-36 overflow-y-auto">
+                      <div className="space-y-1.5 max-h-36 overflow-y-auto">
                         {lotteryPreview.pairs.map((p, idx) => (
                           <div
                             key={idx}
-                            className="flex items-center justify-between text-xs bg-white/80 border border-emerald-200/70 p-1.5 rounded"
+                            className="flex items-center justify-between text-xs bg-white/90 dark:bg-slate-900/90 border border-emerald-200/70 dark:border-emerald-900/40 p-2 rounded-xl"
                           >
-                            <span className="font-semibold text-slate-800 truncate">
+                            <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
                               {p.teamA.name}
                             </span>
-                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 mx-1">
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 mx-1">
                               বনাম
                             </span>
-                            <span className="font-semibold text-slate-800 truncate text-right">
+                            <span className="font-semibold text-slate-800 dark:text-slate-200 truncate text-right">
                               {p.teamB.name}
                             </span>
                           </div>
@@ -1062,12 +1108,12 @@ export function FixturesDashboard({
                         {lotteryPreview.byes.map((b, idx) => (
                           <div
                             key={`bye-${idx}`}
-                            className="flex items-center justify-between text-xs bg-amber-50/80 border border-amber-200 p-1.5 rounded"
+                            className="flex items-center justify-between text-xs bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/40 p-2 rounded-xl"
                           >
-                            <span className="font-semibold text-amber-900 truncate">
+                            <span className="font-semibold text-amber-900 dark:text-amber-200 truncate">
                               {b.name}
                             </span>
-                            <Badge className="bg-amber-100 text-amber-800 text-[10px] border-amber-300 hover:bg-amber-100">
+                            <Badge className="bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] border-amber-300 dark:border-amber-800 hover:bg-amber-100">
                               {bn.rounds.byeBadge}
                             </Badge>
                           </div>
@@ -1082,9 +1128,15 @@ export function FixturesDashboard({
             {/* Target Size Selector (Next-Round Bracket Alignment: 4 / 8 / 16 / 2) */}
             <div className="space-y-2 pt-2 border-t border-border">
               <div className="flex items-center justify-between gap-2">
-                <label className="text-xs font-semibold text-foreground">
-                  {bn.fixtures.targetSizeTitle}
-                </label>
+                <div className="flex items-center gap-1.5">
+                  <label className="text-xs font-semibold text-foreground">
+                    {bn.fixtures.targetSizeTitle}
+                  </label>
+                  <InfoHint
+                    label="লক্ষ্য দল সংখ্যা"
+                    content="নকআউট টুর্নামেন্টে পরবর্তী ধাপগুলো (যেমন: ২, ৪, ৮ বা ১৬ দল) সঠিকভাবে সাজাতে ব্র্যাকেট সাইজ নির্ধারণ করুন।"
+                  />
+                </div>
                 <span className="text-[10px] text-muted-foreground">
                   মোট দল: {toBengaliDigits(eligiblePoolForNewRound.length)}
                 </span>
@@ -1098,9 +1150,9 @@ export function FixturesDashboard({
                       type="button"
                       onClick={() => setTargetSize(size)}
                       className={cn(
-                        "px-2.5 py-1 rounded-full text-xs font-medium border transition-colors",
+                        "min-h-[44px] px-3 py-2 rounded-xl text-xs font-medium border transition-colors inline-flex items-center justify-center",
                         isActive
-                          ? "bg-emerald-600 text-white border-emerald-600"
+                          ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
                           : "bg-background text-foreground border-border hover:bg-muted/50"
                       )}
                     >
@@ -1125,7 +1177,7 @@ export function FixturesDashboard({
                   baseCount < targetSize ? targetSize - baseCount : 0;
 
                 return (
-                  <div className="rounded-lg bg-emerald-50/80 border border-emerald-200 p-2 text-[11px] text-emerald-900 space-y-1.5">
+                  <div className="rounded-xl bg-emerald-50/80 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/50 p-3 text-xs text-emerald-900 dark:text-emerald-200 space-y-2">
                     {byesForNextRound > 0 && (
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span>
@@ -1140,7 +1192,7 @@ export function FixturesDashboard({
                               .map((t) => t.id);
                             setSelectedByes(autoIds);
                           }}
-                          className="px-2 py-0.5 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-700"
+                          className="min-h-[44px] px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700 shadow-xs inline-flex items-center justify-center"
                         >
                           {bn.fixtures.targetSizeApplyByes}
                         </button>
@@ -1162,7 +1214,7 @@ export function FixturesDashboard({
                               );
                             }
                           }}
-                          className="px-2 py-0.5 rounded bg-amber-600 text-white font-semibold hover:bg-amber-700"
+                          className="min-h-[44px] px-3 py-1.5 rounded-xl bg-amber-600 text-white font-semibold hover:bg-amber-700 shadow-xs inline-flex items-center justify-center"
                         >
                           {bn.fixtures.targetSizeApplyLuckyLosers}
                         </button>
@@ -1180,19 +1232,29 @@ export function FixturesDashboard({
 
             {/* Byes Section */}
             <div className="space-y-1.5 pt-2 border-t border-border">
-              <label className="text-xs font-semibold text-foreground flex items-center justify-between">
-                <span>{bn.fixtures.byeTitle}</span>
-                <span className="text-[10px] text-muted-foreground font-normal">
-                  (ঐচ্ছিক — না খেলিয়ে সরাসরি পরের রাউন্ডে পাঠাতে)
-                </span>
-              </label>
-              <div className="max-h-28 overflow-y-auto border border-border rounded-lg p-2 space-y-1">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5">
+                  <label className="text-xs font-semibold text-foreground">
+                    {bn.fixtures.byeTitle}
+                  </label>
+                  <InfoHint
+                    label="বাই নির্বাচন"
+                    content="না খেলিয়ে সরাসরি পরবর্তী রাউন্ডে দল উত্তীর্ণ করতে বাই ব্যবহার করুন।"
+                  />
+                </div>
+                {selectedByes.length > 0 && (
+                  <span className="text-[11px] text-emerald-600 font-medium">
+                    নির্বাচিত: {toBengaliDigits(selectedByes.length)}টি
+                  </span>
+                )}
+              </div>
+              <div className="max-h-36 overflow-y-auto border border-border rounded-xl p-2 space-y-1">
                 {eligiblePoolForNewRound.map((team) => {
                   const isChecked = selectedByes.includes(team.id);
                   return (
                     <label
                       key={team.id}
-                      className="flex items-center gap-2 text-xs p-1 rounded hover:bg-muted/40 cursor-pointer"
+                      className="min-h-[44px] flex items-center gap-3 text-xs p-2 rounded-lg hover:bg-muted/40 cursor-pointer transition-colors"
                     >
                       <input
                         type="checkbox"
@@ -1206,9 +1268,9 @@ export function FixturesDashboard({
                             );
                           }
                         }}
-                        className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                        className="size-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                       />
-                      <span>{team.name}</span>
+                      <span className="font-medium text-foreground">{team.name}</span>
                     </label>
                   );
                 })}
@@ -1218,19 +1280,29 @@ export function FixturesDashboard({
             {/* Lucky Losers Section (if prior round has eliminated teams) */}
             {eliminatedTeams.length > 0 && nextTargetRoundNumber > 1 && (
               <div className="space-y-1.5 pt-2 border-t border-border">
-                <label className="text-xs font-semibold text-foreground flex items-center justify-between">
-                  <span>{bn.fixtures.luckyLoserTitle}</span>
-                  <span className="text-[10px] text-emerald-700 font-normal">
-                    (বিদায় নেওয়া দল থেকে অতিরিক্ত দল নেওয়া)
-                  </span>
-                </label>
-                <div className="max-h-24 overflow-y-auto border border-border rounded-lg p-2 space-y-1">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <label className="text-xs font-semibold text-foreground">
+                      {bn.fixtures.luckyLoserTitle}
+                    </label>
+                    <InfoHint
+                      label="লাকি লুজার"
+                      content="পূর্ববর্তী রাউন্ডে বাদ পড়া দলগুলো থেকে অতিরিক্ত দল নিয়ে ব্র্যাকেট পূরণ করতে লাকি লুজার ব্যবহার করুন।"
+                    />
+                  </div>
+                  {selectedLuckyLosers.length > 0 && (
+                    <span className="text-[11px] text-amber-600 font-medium">
+                      নির্বাচিত: {toBengaliDigits(selectedLuckyLosers.length)}টি
+                    </span>
+                  )}
+                </div>
+                <div className="max-h-32 overflow-y-auto border border-border rounded-xl p-2 space-y-1">
                   {eliminatedTeams.map((team) => {
                     const isChecked = selectedLuckyLosers.includes(team.id);
                     return (
                       <label
                         key={team.id}
-                        className="flex items-center gap-2 text-xs p-1 rounded hover:bg-muted/40 cursor-pointer"
+                        className="min-h-[44px] flex items-center gap-3 text-xs p-2 rounded-lg hover:bg-muted/40 cursor-pointer transition-colors"
                       >
                         <input
                           type="checkbox"
@@ -1247,9 +1319,9 @@ export function FixturesDashboard({
                               );
                             }
                           }}
-                          className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                          className="size-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                         />
-                        <span>{team.name}</span>
+                        <span className="font-medium text-foreground">{team.name}</span>
                       </label>
                     );
                   })}
@@ -1261,35 +1333,41 @@ export function FixturesDashboard({
             {genMode === "MANUAL" && (
               <div className="space-y-2.5 pt-2 border-t border-border">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-foreground">
-                    ম্যাচ জোড়া নির্বাচন করুন
-                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <label className="text-xs font-semibold text-foreground">
+                      ম্যাচ জোড়া নির্বাচন করুন
+                    </label>
+                    <InfoHint
+                      label="ম্যানুয়াল জোড়া"
+                      content="আপনার পছন্দমতো দুটি দল নির্ধারণ করে সরাসরি ম্যাচ তৈরি করুন।"
+                    />
+                  </div>
                   <span className="text-[10px] text-muted-foreground">
                     মোট যোগ্য দল: {toBengaliDigits(eligiblePoolForNewRound.length)}টি
                   </span>
                 </div>
 
-                {/* Team Coverage Status & Uncovered Teams */}
+                {/* Team Coverage Status & Uncovered Teams - SAFETY RULE: NEVER HIDE IN INFOHINT */}
                 {uncoveredTeams.length > 0 ? (
-                  <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 space-y-2">
-                    <div className="flex items-start gap-1.5">
-                      <AlertCircle className="size-4 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 space-y-2">
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="size-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                       <div>
                         <p className="text-xs font-bold">
                           {bn.fixtures.unassignedTeamsTitle} ({toBengaliDigits(uncoveredTeams.length)}টি দল বাদ রয়েছে)
                         </p>
-                        <p className="text-[11px] text-amber-800 mt-0.5">
+                        <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">
                           {uncoveredTeams.map((t) => t.name).join(" • ")}
                         </p>
                       </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
                       <Button
                         type="button"
                         size="sm"
                         variant="outline"
                         onClick={autoPairRemainingTeams}
-                        className="h-6 text-[10px] bg-white border-amber-400 text-amber-900 hover:bg-amber-100"
+                        className="min-h-[44px] text-xs px-3 rounded-xl bg-white dark:bg-slate-900 border-amber-400 dark:border-amber-700 text-amber-900 dark:text-amber-200 hover:bg-amber-100"
                       >
                         {bn.fixtures.autoPairRemainingBtn}
                       </Button>
@@ -1298,24 +1376,24 @@ export function FixturesDashboard({
                         size="sm"
                         variant="outline"
                         onClick={autoAssignRemainingByes}
-                        className="h-6 text-[10px] bg-white border-amber-400 text-amber-900 hover:bg-amber-100"
+                        className="min-h-[44px] text-xs px-3 rounded-xl bg-white dark:bg-slate-900 border-amber-400 dark:border-amber-700 text-amber-900 dark:text-amber-200 hover:bg-amber-100"
                       >
                         {bn.fixtures.autoAssignRemainingByesBtn}
                       </Button>
                     </div>
                   </div>
                 ) : (
-                  <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs flex items-center gap-1.5">
-                    <CheckCircle2 className="size-3.5 text-emerald-600 shrink-0" />
+                  <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs flex items-center gap-2">
+                    <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span>সকল দল সফলভাবে ম্যাচ অথবা বাইয়ে নির্ধারিত হয়েছে।</span>
                   </div>
                 )}
 
                 {manualPairs.map((pair, index) => (
-                  <div key={index} className="flex items-center gap-1.5">
+                  <div key={index} className="flex items-center gap-2">
                     <div className="grid grid-cols-2 gap-2 text-xs flex-1">
                       <div>
-                        <span className="text-[10px] text-muted-foreground">
+                        <span className="text-[10px] text-muted-foreground block mb-1">
                           {bn.fixtures.pairTeamA}
                         </span>
                         <select
@@ -1325,7 +1403,7 @@ export function FixturesDashboard({
                             updated[index].teamAId = e.target.value;
                             setManualPairs(updated);
                           }}
-                          className="w-full text-xs p-1.5 rounded border border-border bg-background"
+                          className="w-full text-xs min-h-[44px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-foreground"
                         >
                           {eligiblePoolForNewRound
                             .filter((t) => !selectedByes.includes(t.id))
@@ -1337,7 +1415,7 @@ export function FixturesDashboard({
                         </select>
                       </div>
                       <div>
-                        <span className="text-[10px] text-muted-foreground">
+                        <span className="text-[10px] text-muted-foreground block mb-1">
                           {bn.fixtures.pairTeamB}
                         </span>
                         <select
@@ -1347,7 +1425,7 @@ export function FixturesDashboard({
                             updated[index].teamBId = e.target.value;
                             setManualPairs(updated);
                           }}
-                          className="w-full text-xs p-1.5 rounded border border-border bg-background"
+                          className="w-full text-xs min-h-[44px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-foreground"
                         >
                           {eligiblePoolForNewRound
                             .filter((t) => !selectedByes.includes(t.id))
@@ -1365,9 +1443,9 @@ export function FixturesDashboard({
                         variant="ghost"
                         size="sm"
                         onClick={() => removeManualPair(index)}
-                        className="h-8 w-8 p-0 text-rose-600 hover:bg-rose-50 hover:text-rose-700 shrink-0 mt-3"
+                        className="min-h-[44px] min-w-[44px] p-0 rounded-xl text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-700 shrink-0 mt-4"
                       >
-                        <Trash2 className="size-3.5" />
+                        <Trash2 className="size-4" />
                       </Button>
                     )}
                   </div>
@@ -1393,7 +1471,7 @@ export function FixturesDashboard({
                       ]);
                     }
                   }}
-                  className="w-full text-xs"
+                  className="w-full min-h-[44px] text-xs rounded-xl"
                 >
                   + {bn.fixtures.addManualMatch}
                 </Button>
@@ -1411,7 +1489,7 @@ export function FixturesDashboard({
                   value={defaultGround}
                   onChange={(e) => setDefaultGround(e.target.value)}
                   placeholder={bn.fixtures.groundNamePlaceholder}
-                  className="w-full text-xs p-2 rounded-lg border border-border bg-background mt-1"
+                  className="w-full text-xs min-h-[44px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 mt-1"
                 />
               </div>
               <div>
@@ -1422,7 +1500,7 @@ export function FixturesDashboard({
                   type="datetime-local"
                   value={defaultTime}
                   onChange={(e) => setDefaultTime(e.target.value)}
-                  className="w-full text-xs p-2 rounded-lg border border-border bg-background mt-1"
+                  className="w-full text-xs min-h-[44px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 mt-1"
                 />
               </div>
             </div>
@@ -1430,31 +1508,31 @@ export function FixturesDashboard({
             {/* Modal actions */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-3 border-t border-border">
               {genMode === "MANUAL" && uncoveredTeams.length > 0 ? (
-                <span className="text-[11px] text-amber-700 font-medium">
+                <span className="text-[11px] text-amber-700 dark:text-amber-400 font-medium">
                   {bn.fixtures.uncoveredTeamsWarning}
                 </span>
               ) : <div />}
-              <div className="flex items-center gap-2 ml-auto">
+              <div className="flex items-center gap-2 ml-auto w-full sm:w-auto justify-end">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setShowGenModal(false)}
                   disabled={isSubmitting}
-                  className="text-xs"
+                  className="min-h-[44px] text-xs px-4 rounded-xl flex-1 sm:flex-none"
                 >
                   {bn.common.cancel}
                 </Button>
                 <Button
                   onClick={() => handleGenerateSubmit(false)}
                   disabled={isSubmitting || (genMode === "MANUAL" && uncoveredTeams.length > 0)}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1"
+                  className="min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5 px-5 rounded-xl shadow-xs font-medium flex-1 sm:flex-none"
                 >
                   {isSubmitting ? (
                     <span>{bn.common.loading}</span>
                   ) : (
                     <>
                       <Check className="size-4" />
-                      <span>ফিক্সচার তৈরি নিশ্চিত করুন</span>
+                      <span>ফিক্সচার তৈরি করুন</span>
                     </>
                   )}
                 </Button>
@@ -1466,10 +1544,10 @@ export function FixturesDashboard({
 
       {/* Modal: Recreate / Re-roll Confirmation Guard */}
       {showRecreateConfirmModal && activeRound && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="bg-card border border-border w-full max-w-md rounded-xl shadow-xl p-5 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-md rounded-2xl shadow-2xl p-5 sm:p-6 space-y-4">
             <div className="flex items-start gap-3">
-              <div className="size-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+              <div className="size-10 rounded-full bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
                 <AlertCircle className="size-6" />
               </div>
               <div className="space-y-1">
@@ -1479,7 +1557,7 @@ export function FixturesDashboard({
                 <p className="text-xs text-muted-foreground">
                   {bn.fixtures.recreateConfirmDesc}
                 </p>
-                <p className="text-[11px] text-amber-700 font-medium mt-1">
+                <p className="text-[11px] text-amber-700 dark:text-amber-400 font-medium mt-1">
                   বর্তমান {toBengaliDigits(activeRound.matches.length)}টি ম্যাচ/বাই বাতিল হবে।
                 </p>
               </div>
@@ -1491,7 +1569,7 @@ export function FixturesDashboard({
                 size="sm"
                 onClick={() => setShowRecreateConfirmModal(false)}
                 disabled={isSubmitting}
-                className="text-xs"
+                className="min-h-[44px] text-xs px-4 rounded-xl"
               >
                 {bn.common.cancel}
               </Button>
@@ -1501,7 +1579,7 @@ export function FixturesDashboard({
                   await handleGenerateSubmit(true);
                 }}
                 disabled={isSubmitting}
-                className="bg-rose-600 hover:bg-rose-700 text-white text-xs gap-1.5"
+                className="bg-rose-600 hover:bg-rose-700 text-white min-h-[44px] text-xs gap-1.5 px-4 rounded-xl font-medium"
               >
                 <RotateCcw className="size-3.5" />
                 <span>{bn.fixtures.recreateConfirmBtn}</span>
@@ -1513,14 +1591,14 @@ export function FixturesDashboard({
 
       {/* Modal: Schedule & Ground Editor */}
       {scheduleMatch && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="bg-card border border-border w-full max-w-sm rounded-xl shadow-xl p-5 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-sm rounded-2xl shadow-2xl p-5 sm:p-6 space-y-4">
             <h3 className="text-base font-bold text-foreground">
               ম্যাচ {toBengaliDigits(scheduleMatch.matchNo)} — {bn.fixtures.scheduleTitle}
             </h3>
 
             {errorMsg && (
-              <p className="text-xs text-rose-600 bg-rose-50 p-2 rounded">
+              <p className="text-xs text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30 p-2.5 rounded-xl border border-rose-200 dark:border-rose-900">
                 {errorMsg}
               </p>
             )}
@@ -1535,7 +1613,7 @@ export function FixturesDashboard({
                   value={editGround}
                   onChange={(e) => setEditGround(e.target.value)}
                   placeholder={bn.fixtures.groundNamePlaceholder}
-                  className="w-full text-xs p-2 rounded-lg border border-border bg-background mt-1"
+                  className="w-full text-xs min-h-[44px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 mt-1"
                 />
               </div>
 
@@ -1547,7 +1625,7 @@ export function FixturesDashboard({
                   type="datetime-local"
                   value={editTime}
                   onChange={(e) => setEditTime(e.target.value)}
-                  className="w-full text-xs p-2 rounded-lg border border-border bg-background mt-1"
+                  className="w-full text-xs min-h-[44px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 mt-1"
                 />
               </div>
             </div>
@@ -1558,14 +1636,14 @@ export function FixturesDashboard({
                 size="sm"
                 onClick={() => setScheduleMatch(null)}
                 disabled={isSubmitting}
-                className="text-xs"
+                className="min-h-[44px] text-xs px-4 rounded-xl"
               >
                 {bn.common.cancel}
               </Button>
               <Button
                 onClick={handleUpdateSchedule}
                 disabled={isSubmitting}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white min-h-[44px] text-xs px-5 rounded-xl font-medium shadow-xs"
               >
                 {isSubmitting ? bn.common.loading : bn.fixtures.saveSchedule}
               </Button>
@@ -1576,9 +1654,9 @@ export function FixturesDashboard({
 
       {/* Modal: 1-Tap Walkover Confirmation */}
       {walkoverMatch && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="bg-card border border-border w-full max-w-sm rounded-xl shadow-xl p-5 space-y-4">
-            <h3 className="text-base font-bold text-foreground text-rose-600 flex items-center gap-2">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-sm rounded-2xl shadow-2xl p-5 sm:p-6 space-y-4">
+            <h3 className="text-base font-bold text-rose-600 dark:text-rose-400 flex items-center gap-2">
               <AlertCircle className="size-5" />
               <span>{bn.fixtures.walkoverTitle}</span>
             </h3>
@@ -1596,15 +1674,15 @@ export function FixturesDashboard({
                 <button
                   type="button"
                   onClick={() => setWalkoverWinnerId(walkoverMatch.teamA?.id || "")}
-                  className={`w-full p-2.5 rounded-lg border text-left text-xs font-semibold transition-colors flex items-center justify-between ${
+                  className={`w-full min-h-[44px] p-3 rounded-xl border text-left text-xs font-semibold transition-colors flex items-center justify-between ${
                     walkoverWinnerId === walkoverMatch.teamA?.id
-                      ? "border-emerald-600 bg-emerald-50 text-emerald-900"
-                      : "border-border text-foreground hover:bg-muted"
+                      ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200"
+                      : "border-slate-200 dark:border-slate-800 text-foreground hover:bg-slate-50 dark:hover:bg-slate-800/60"
                   }`}
                 >
                   <span>{walkoverMatch.teamA?.name}</span>
                   {walkoverWinnerId === walkoverMatch.teamA?.id && (
-                    <Badge className="bg-emerald-600 text-white text-[9px]">
+                    <Badge className="bg-emerald-600 text-white text-[10px]">
                       জয়ী
                     </Badge>
                   )}
@@ -1613,15 +1691,15 @@ export function FixturesDashboard({
                 <button
                   type="button"
                   onClick={() => setWalkoverWinnerId(walkoverMatch.teamB?.id || "")}
-                  className={`w-full p-2.5 rounded-lg border text-left text-xs font-semibold transition-colors flex items-center justify-between ${
+                  className={`w-full min-h-[44px] p-3 rounded-xl border text-left text-xs font-semibold transition-colors flex items-center justify-between ${
                     walkoverWinnerId === walkoverMatch.teamB?.id
-                      ? "border-emerald-600 bg-emerald-50 text-emerald-900"
-                      : "border-border text-foreground hover:bg-muted"
+                      ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200"
+                      : "border-slate-200 dark:border-slate-800 text-foreground hover:bg-slate-50 dark:hover:bg-slate-800/60"
                   }`}
                 >
                   <span>{walkoverMatch.teamB?.name}</span>
                   {walkoverWinnerId === walkoverMatch.teamB?.id && (
-                    <Badge className="bg-emerald-600 text-white text-[9px]">
+                    <Badge className="bg-emerald-600 text-white text-[10px]">
                       জয়ী
                     </Badge>
                   )}
@@ -1635,16 +1713,16 @@ export function FixturesDashboard({
                 size="sm"
                 onClick={() => setWalkoverMatch(null)}
                 disabled={isSubmitting}
-                className="text-xs"
+                className="min-h-[44px] text-xs px-4 rounded-xl"
               >
                 {bn.common.cancel}
               </Button>
               <Button
                 onClick={handleWalkoverSubmit}
                 disabled={isSubmitting || !walkoverWinnerId}
-                className="bg-rose-600 hover:bg-rose-700 text-white text-xs"
+                className="bg-rose-600 hover:bg-rose-700 text-white min-h-[44px] text-xs px-4 rounded-xl font-medium"
               >
-                {isSubmitting ? bn.common.loading : "ওয়াকওভার নিশ্চিত করুন"}
+                {isSubmitting ? bn.common.loading : "ওয়াকওভার দিন"}
               </Button>
             </div>
           </div>

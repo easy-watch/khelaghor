@@ -169,8 +169,8 @@ export async function getScoresheetData(
       scheduledAt: m.scheduledAt ? m.scheduledAt.toISOString() : null,
       formattedDate: scheduledDate ? formatBanglaDate(scheduledDate) : null,
       formattedTime: scheduledDate ? formatBanglaTime(scheduledDate) : null,
-      teamAName: m.teamA?.name || "দল ১ (Team A)",
-      teamBName: m.teamB?.name || "দল ২ (Team B)",
+      teamAName: m.teamA?.name || "দল ১",
+      teamBName: m.teamB?.name || "দল ২",
       status: m.status,
     };
   });
