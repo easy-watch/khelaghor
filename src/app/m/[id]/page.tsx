@@ -5,7 +5,6 @@ import { auth } from "@/auth";
 import { checkStaffAuthority } from "@/lib/auth/staff";
 import { getPublicMatchScorecard } from "@/lib/public/public-hub-service";
 import { LiveScorecardShell } from "@/components/public/live-scorecard-shell";
-import { bn } from "@/lib/i18n/bn";
 
 interface MatchPageProps {
   params: Promise<{ id: string }>;
