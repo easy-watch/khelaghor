@@ -36,6 +36,31 @@ export async function GET(
           themeColor: true,
           isEliminated: true,
           registrationOrder: true,
+          squad: {
+            where: {
+              isActive: true,
+              player: { deletedAt: null },
+            },
+            select: {
+              id: true,
+              isCaptain: true,
+              jerseyNo: true,
+              player: {
+                select: {
+                  id: true,
+                  name: true,
+                  khelaghorId: true,
+                  playingRole: true,
+                  isMinor: true,
+                  hidePhotoPublicly: true,
+                  isPublic: true,
+                  photoUrl: true,
+                  deletedAt: true,
+                },
+              },
+            },
+            orderBy: [{ isCaptain: "desc" }, { jerseyNo: "asc" }, { createdAt: "asc" }],
+          },
         },
       },
       matches: {

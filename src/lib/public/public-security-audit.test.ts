@@ -11,6 +11,8 @@ import {
   toPublicTeamSummary,
   toPublicTournamentApi,
   toPublicMatchApi,
+  toPublicSquadMember,
+  sortSquadMembers,
 } from "./public-mappers";
 import {
   getTournamentLeaderboards,
@@ -287,6 +289,127 @@ describe("High-Leverage Security & Privacy Audit (H1, H2, H3)", () => {
         hidePhotoPublicly: true,
       });
       expect(hiddenMeta.photoUrl).toBeNull();
+    });
+
+    it("toPublicSquadMember strictly enforces privacy and masks photo for minors and private profiles", () => {
+      // Adult public player
+      const adult = toPublicSquadMember({
+        isCaptain: true,
+        jerseyNo: 10,
+        player: {
+          id: "p-adult",
+          name: "সাকিব আল হাসান",
+          khelaghorId: "KG-SAKIB-1",
+          playingRole: "ALL_ROUNDER",
+          photoUrl: "https://r2.dev/sakib.webp",
+          isMinor: false,
+          isPublic: true,
+          hidePhotoPublicly: false,
+        },
+      });
+      expect(adult.id).toBe("p-adult");
+      expect(adult.isCaptain).toBe(true);
+      expect(adult.jerseyNo).toBe(10);
+      expect(adult.role).toBe("ALL_ROUNDER");
+      expect(adult.photoUrl).toBe("https://r2.dev/sakib.webp");
+      expect(adult).not.toHaveProperty("phoneHmac");
+      expect(adult).not.toHaveProperty("userId");
+
+      // Minor player (photoUrl masked)
+      const minor = toPublicSquadMember({
+        isCaptain: false,
+        jerseyNo: 7,
+        player: {
+          id: "p-minor",
+          name: "ছোট তামিম",
+          khelaghorId: "KG-MINOR-2",
+          playingRole: "BATTER",
+          photoUrl: "https://r2.dev/minor.webp",
+          isMinor: true,
+          isPublic: true,
+          hidePhotoPublicly: false,
+        },
+      });
+      expect(minor.photoUrl).toBeNull();
+      expect(minor.isMinor).toBe(true);
+
+      // Private player (isPublic === false -> photoUrl masked)
+      const privatePlayer = toPublicSquadMember({
+        isCaptain: false,
+        jerseyNo: null,
+        player: {
+          id: "p-private",
+          name: "প্রাইভেট প্লেয়ার",
+          khelaghorId: "KG-PRIV-3",
+          playingRole: "BOWLER",
+          photoUrl: "https://r2.dev/priv.webp",
+          isMinor: false,
+          isPublic: false,
+          hidePhotoPublicly: false,
+        },
+      });
+      expect(privatePlayer.photoUrl).toBeNull();
+      expect(privatePlayer.isPublic).toBe(false);
+    });
+
+    it("sortSquadMembers orders captain first, then jersey number, then name", () => {
+      const unsorted = [
+        { isCaptain: false, jerseyNo: 18, name: "বিরাট" },
+        { isCaptain: true, jerseyNo: 99, name: "রোহিত" },
+        { isCaptain: false, jerseyNo: 7, name: "ধোনি" },
+        { isCaptain: false, jerseyNo: null, name: "অনামিকা" },
+      ];
+
+      const sorted = sortSquadMembers(unsorted);
+      expect(sorted[0].name).toBe("রোহিত"); // Captain first
+      expect(sorted[1].name).toBe("ধোনি");  // Jersey 7
+      expect(sorted[2].name).toBe("বিরাট"); // Jersey 18
+      expect(sorted[3].name).toBe("অনামিকা"); // Null jersey at end
+    });
+
+    it("toPublicTournamentApi serializes squad members for approved teams and excludes soft-deleted members", async () => {
+      const rawTournament = await db.tournament.findUnique({
+        where: { id: tournamentId },
+        include: {
+          teams: {
+            where: { approvalStatus: "APPROVED", deletedAt: null },
+            include: {
+              squad: {
+                where: { isActive: true },
+                include: { player: true },
+              },
+            },
+          },
+          matches: true,
+        },
+      });
+      expect(rawTournament).not.toBeNull();
+
+      const publicDto = toPublicTournamentApi(rawTournament!);
+      const teamA = publicDto.teams.find((t) => t.id === teamAId);
+      expect(teamA).toBeDefined();
+      expect(teamA!.squad).toBeDefined();
+      expect(teamA!.squad.length).toBeGreaterThanOrEqual(1);
+
+      // Adult player has photoUrl
+      const adult = teamA!.squad.find((s) => s.id === adultPlayerId);
+      expect(adult).toBeDefined();
+      expect(adult!.photoUrl).toBe("https://pub-93d81a45e72a4995aaa546d1a459a40a.r2.dev/players/adult-1.webp");
+
+      // Team B minor player has photoUrl masked
+      const teamB = publicDto.teams.find((t) => t.id === teamBId);
+      expect(teamB).toBeDefined();
+      const minor = teamB!.squad.find((s) => s.id === minorPlayerId);
+      expect(minor).toBeDefined();
+      expect(minor!.photoUrl).toBeNull();
+      expect(minor!.isMinor).toBe(true);
+
+      // Zero sensitive fields anywhere
+      const serialized = JSON.stringify(publicDto);
+      expect(serialized).not.toContain("secret-join-code");
+      expect(serialized).not.toContain("secret-player-phone-hmac");
+      expect(serialized).not.toContain("hmac-secret-captain-phone");
+      expect(serialized).not.toContain("deletedAt");
     });
   });
 

@@ -328,6 +328,119 @@ describe("Task 3.1: Zero-Login Public Hub & Match Scorecard", () => {
       // Photo MUST be masked to null!
       expect(m1!.momPlayer!.photoUrl).toBeNull();
     });
+
+    it("returns privacy-safe squad members for approved teams with captain-first ordering and soft-delete exclusion", async () => {
+      let seq = Date.now() % 100000000 + Math.floor(Math.random() * 80000);
+
+      // Create a captain for Team A
+      const captainPlayer = await db.player.create({
+        data: {
+          name: "মাশরাফি বিন মর্তুজা",
+          khelaghorId: generateKhelaghorId(seq++),
+          phoneHmac: "hmac-captain-phone-private-999",
+          photoUrl: "https://r2.khelaghor.test/photos/captain.webp",
+          isMinor: false,
+          isPublic: true,
+          hidePhotoPublicly: false,
+        },
+      });
+
+      // Create a private player (isPublic = false)
+      const privatePlayer = await db.player.create({
+        data: {
+          name: "গোপন খেলোয়াড়",
+          khelaghorId: generateKhelaghorId(seq++),
+          phoneHmac: "hmac-private-phone-888",
+          photoUrl: "https://r2.khelaghor.test/photos/private.webp",
+          isMinor: false,
+          isPublic: false,
+          hidePhotoPublicly: false,
+        },
+      });
+
+      // Create a soft-deleted player
+      const deletedPlayer = await db.player.create({
+        data: {
+          name: "মুছে ফেলা খেলোয়াড়",
+          khelaghorId: generateKhelaghorId(seq++),
+          phoneHmac: "hmac-deleted-phone-777",
+          photoUrl: "https://r2.khelaghor.test/photos/deleted.webp",
+          deletedAt: new Date(),
+        },
+      });
+
+      // Enroll into Team A
+      await db.squadMember.create({
+        data: {
+          tournamentId: ongoingTournamentId,
+          teamId: teamAId,
+          playerId: captainPlayer.id,
+          isCaptain: true,
+          jerseyNo: 2,
+          isActive: true,
+        },
+      });
+      await db.squadMember.create({
+        data: {
+          tournamentId: ongoingTournamentId,
+          teamId: teamAId,
+          playerId: privatePlayer.id,
+          isCaptain: false,
+          jerseyNo: 7,
+          isActive: true,
+        },
+      });
+      await db.squadMember.create({
+        data: {
+          tournamentId: ongoingTournamentId,
+          teamId: teamAId,
+          playerId: deletedPlayer.id,
+          isCaptain: false,
+          jerseyNo: 99,
+          isActive: true,
+        },
+      });
+
+      const data = await getPublicTournamentHub(ongoingTournamentSlug);
+      expect(data).not.toBeNull();
+
+      const teamA = data!.teams.find((t) => t.id === teamAId);
+      expect(teamA).toBeDefined();
+      expect(teamA!.squad).toBeDefined();
+
+      // 1. Soft-deleted player MUST be excluded
+      const names = teamA!.squad.map((s) => s.name);
+      expect(names).not.toContain("মুছে ফেলা খেলোয়াড়");
+
+      // 2. Captain MUST be ordered first
+      expect(teamA!.squad[0].name).toBe("মাশরাফি বিন মর্তুজা");
+      expect(teamA!.squad[0].isCaptain).toBe(true);
+      expect(teamA!.squad[0].jerseyNo).toBe(2);
+      expect(teamA!.squad[0].photoUrl).toBe("https://r2.khelaghor.test/photos/captain.webp");
+
+      // 3. Private player photo must be masked to null
+      const priv = teamA!.squad.find((s) => s.name === "গোপন খেলোয়াড়");
+      expect(priv).toBeDefined();
+      expect(priv!.isPublic).toBe(false);
+      expect(priv!.photoUrl).toBeNull();
+
+      // 4. Team B minor player photo must be masked to null
+      const teamB = data!.teams.find((t) => t.id === teamBId);
+      expect(teamB).toBeDefined();
+      const minor = teamB!.squad.find((s) => s.name === "কিশোর সাকিব (অনূর্ধ্ব-১৮)");
+      expect(minor).toBeDefined();
+      expect(minor!.isMinor).toBe(true);
+      expect(minor!.photoUrl).toBeNull();
+
+      // 5. Zero leakage check
+      const serialized = JSON.stringify(data!.teams);
+      expect(serialized).not.toContain("hmac-captain-phone");
+      expect(serialized).not.toContain("hmac-private-phone");
+      expect(serialized).not.toContain("hmac-deleted-phone");
+      expect(serialized).not.toContain("deletedAt");
+      expect(serialized).not.toContain("userId");
+      expect(serialized).not.toContain("joinCode");
+    });
   });
 
   describe("3. Match Scorecard Accuracy", () => {

@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { bn } from "@/lib/i18n/bn";
 import { toBengaliDigits } from "@/lib/format/bangla";
 import {
   PublicTournamentHubData,
   PublicMatchItem,
+  PublicTeamWithSquad,
 } from "@/lib/public/public-hub-service";
 import { LeaderboardView } from "@/components/leaderboard/leaderboard-view";
 import { ShareButton } from "./share-button";
@@ -22,8 +24,23 @@ import {
   BarChart3,
   Flame,
   Table2,
+  X,
 } from "lucide-react";
 import { PointsTableView } from "@/components/points-table/points-table-view";
+
+function getLocalizedRole(role: string): string {
+  switch (role) {
+    case "BATTER":
+      return bn.squad.roleBatter;
+    case "BOWLER":
+      return bn.squad.roleBowler;
+    case "WICKET_KEEPER":
+      return bn.squad.roleWicketKeeper;
+    case "ALL_ROUNDER":
+    default:
+      return bn.squad.roleAllRounder;
+  }
+}
 
 interface PublicHubViewProps {
   data: PublicTournamentHubData;
@@ -52,6 +69,19 @@ export function PublicHubView({ data }: PublicHubViewProps) {
   const [activeRoundNumber, setActiveRoundNumber] = useState<number>(
     rounds.length > 0 ? rounds[0].roundNumber : 1
   );
+
+  const [selectedTeam, setSelectedTeam] = useState<PublicTeamWithSquad | null>(null);
+
+  useEffect(() => {
+    if (!selectedTeam) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSelectedTeam(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedTeam]);
 
   const activeRound =
     rounds.find((r) => r.roundNumber === activeRoundNumber) ?? rounds[0];
@@ -288,25 +318,36 @@ export function PublicHubView({ data }: PublicHubViewProps) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
             {teams.map((t, idx) => (
-              <div
+              <button
                 key={t.id}
-                className="bg-card border border-border rounded-xl p-3.5 flex items-center gap-3"
+                type="button"
+                onClick={() => setSelectedTeam(t)}
+                className="group bg-card border border-border hover:border-emerald-500/50 hover:bg-muted/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-xl p-3.5 flex items-center gap-3 text-left w-full transition-all cursor-pointer min-h-[52px]"
               >
                 <div
-                  className="size-8 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0"
+                  className="size-9 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0 shadow-xs"
                   style={{ backgroundColor: t.themeColor || "#16a34a" }}
                 >
                   {toBengaliDigits(idx + 1)}
                 </div>
-                <div className="min-w-0">
-                  <h4 className="font-bold text-sm text-foreground truncate">
+                <div className="min-w-0 flex-1">
+                  <h4 className="font-bold text-sm text-foreground truncate group-hover:text-emerald-600 transition-colors">
                     {t.name}
                   </h4>
-                  <p className="text-xs text-muted-foreground font-mono">
-                    {t.shortName}
-                  </p>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-xs text-muted-foreground font-mono">
+                      {t.shortName}
+                    </span>
+                    <span className="text-muted-foreground/40">•</span>
+                    <span className="text-[11px] text-muted-foreground">
+                      {t.squad && t.squad.length > 0
+                        ? bn.publicHub.squadCountBadge(toBengaliDigits(t.squad.length))
+                        : bn.publicHub.noSquadBadge}
+                    </span>
+                  </div>
                 </div>
-              </div>
+                <ChevronRight className="size-4 text-muted-foreground/50 group-hover:text-emerald-500 group-hover:translate-x-0.5 transition-all shrink-0 ml-1" />
+              </button>
             ))}
           </div>
         </div>
@@ -346,6 +387,152 @@ export function PublicHubView({ data }: PublicHubViewProps) {
           শর্তাবলী (Terms)
         </Link>
       </div>
+      {/* Squad Modal / Bottom Sheet */}
+      {selectedTeam && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+          onClick={() => setSelectedTeam(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="squad-modal-title"
+            className="bg-card border border-border w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl flex flex-col max-h-[85vh] overflow-hidden animate-in slide-in-from-bottom-4 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Mobile drag handle */}
+            <div className="w-12 h-1.5 bg-muted-foreground/20 rounded-full mx-auto sm:hidden mt-2.5 mb-1" />
+
+            {/* Modal Header */}
+            <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className="size-9 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0 shadow-xs"
+                  style={{ backgroundColor: selectedTeam.themeColor || "#16a34a" }}
+                >
+                  {selectedTeam.shortName.slice(0, 3)}
+                </div>
+                <div className="min-w-0">
+                  <h3
+                    id="squad-modal-title"
+                    className="font-bold text-base text-foreground truncate"
+                  >
+                    {selectedTeam.name}
+                  </h3>
+                  <p className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
+                    <span>{bn.publicHub.squadModalTitle}</span>
+                    <span>•</span>
+                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                      {selectedTeam.squad && selectedTeam.squad.length > 0
+                        ? bn.publicHub.squadCountBadge(toBengaliDigits(selectedTeam.squad.length))
+                        : bn.publicHub.noSquadBadge}
+                    </span>
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedTeam(null)}
+                aria-label={bn.publicHub.closeModal}
+                className="size-10 min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
+              >
+                <X className="size-5" />
+              </button>
+            </div>
+
+            {/* Modal Body / Players List */}
+            <div className="p-3 sm:p-4 overflow-y-auto space-y-2 flex-1">
+              {!selectedTeam.squad || selectedTeam.squad.length === 0 ? (
+                <div className="py-12 px-4 text-center space-y-3">
+                  <div className="size-12 rounded-full bg-muted flex items-center justify-center mx-auto text-muted-foreground">
+                    <Users className="size-6 opacity-60" />
+                  </div>
+                  <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto">
+                    {bn.publicHub.noSquadMembers}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  {selectedTeam.squad.map((player) => {
+                    const isClickable = Boolean(player.isPublic && player.khelaghorId);
+                    const Content = (
+                      <>
+                        {/* Avatar / Initials */}
+                        {player.photoUrl ? (
+                          <Image
+                            src={player.photoUrl}
+                            alt={player.name}
+                            width={40}
+                            height={40}
+                            unoptimized
+                            className="size-10 rounded-full object-cover shrink-0 border border-border"
+                          />
+                        ) : (
+                          <div className="size-10 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold text-sm flex items-center justify-center shrink-0 border border-emerald-200 dark:border-emerald-800">
+                            {player.name.trim().charAt(0) || "খ"}
+                          </div>
+                        )}
+
+                        {/* Player Name & Role */}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-bold text-sm text-foreground group-hover:text-emerald-600 transition-colors truncate">
+                              {player.name}
+                            </span>
+                            {player.isCaptain && (
+                              <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 border border-amber-300/40 shrink-0">
+                                {bn.publicHub.captainBadge}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                            <span>{getLocalizedRole(player.role)}</span>
+                            {player.jerseyNo !== null && (
+                              <>
+                                <span className="text-muted-foreground/40">•</span>
+                                <span className="font-mono">
+                                  {bn.publicHub.jerseyPrefix}
+                                  {toBengaliDigits(player.jerseyNo)}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Passport Link Indicator */}
+                        {isClickable && (
+                          <div className="flex items-center text-xs text-muted-foreground/60 group-hover:text-emerald-600 transition-colors shrink-0 pl-1">
+                            <ChevronRight className="size-4 group-hover:translate-x-0.5 transition-transform" />
+                          </div>
+                        )}
+                      </>
+                    );
+
+                    return isClickable ? (
+                      <Link
+                        key={player.id}
+                        href={`/p/${player.khelaghorId}`}
+                        title={`${player.name} - ${bn.publicHub.viewPlayerPassport}`}
+                        className="group flex items-center gap-3 p-2.5 rounded-xl border border-transparent hover:border-emerald-500/30 hover:bg-muted/50 transition-all min-h-[48px]"
+                      >
+                        {Content}
+                      </Link>
+                    ) : (
+                      <div
+                        key={player.id}
+                        className="flex items-center gap-3 p-2.5 rounded-xl border border-transparent min-h-[48px]"
+                      >
+                        {Content}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

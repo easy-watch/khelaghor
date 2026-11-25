@@ -28,6 +28,18 @@ export interface PublicStaffDto {
   label: string | null;
 }
 
+export interface PublicSquadMemberDto {
+  id: string;
+  name: string;
+  khelaghorId: string;
+  role: string;
+  jerseyNo: number | null;
+  isCaptain: boolean;
+  photoUrl: string | null;
+  isPublic: boolean;
+  isMinor: boolean;
+}
+
 export interface PublicApiTournamentDto {
   id: string;
   slug: string;
@@ -50,6 +62,7 @@ export interface PublicApiTournamentDto {
     themeColor: string | null;
     isEliminated: boolean;
     registrationOrder: number | null;
+    squad: PublicSquadMemberDto[];
   }>;
   matches: Array<{
     id: string;
@@ -136,6 +149,86 @@ export function toPublicPlayerMeta(player: {
 /**
  * Maps team details to public summary, strictly omitting joinCode, captainPhoneHmac, and scorerPinHash.
  */
+/**
+ * Sorts squad members: captain first, then jersey number ascending, then name ascending in Bengali.
+ */
+export function sortSquadMembers<
+  T extends {
+    isCaptain?: boolean | null;
+    jerseyNo?: number | null;
+    player?: { name?: string | null; deletedAt?: Date | string | null } | null;
+    name?: string | null;
+  }
+>(members: T[]): T[] {
+  return [...members].sort((a, b) => {
+    const capA = Boolean(a.isCaptain);
+    const capB = Boolean(b.isCaptain);
+    if (capA !== capB) return capA ? -1 : 1;
+
+    const jA = a.jerseyNo ?? null;
+    const jB = b.jerseyNo ?? null;
+    if (jA !== null && jB !== null && jA !== jB) return jA - jB;
+    if (jA !== null && jB === null) return -1;
+    if (jA === null && jB !== null) return 1;
+
+    const nameA = a.player?.name ?? a.name ?? "";
+    const nameB = b.player?.name ?? b.name ?? "";
+    return nameA.localeCompare(nameB, "bn");
+  });
+}
+
+/**
+ * Maps squad member to public DTO, strictly enforcing privacy:
+ * - Omits phoneHmac, joinCode, userId, deletedAt
+ * - photoUrl is masked to null if isMinor === true, hidePhotoPublicly === true, or isPublic === false
+ */
+export function toPublicSquadMember(member: {
+  id?: string;
+  isCaptain?: boolean | null;
+  jerseyNo?: number | null;
+  player?: {
+    id: string;
+    name: string;
+    khelaghorId: string;
+    playingRole?: string | null;
+    role?: string | null;
+    photoUrl?: string | null;
+    isMinor?: boolean | null;
+    hidePhotoPublicly?: boolean | null;
+    isPublic?: boolean | null;
+    deletedAt?: Date | string | null;
+  } | null;
+  name?: string | null;
+  khelaghorId?: string | null;
+  role?: string | null;
+  playingRole?: string | null;
+  photoUrl?: string | null;
+  isMinor?: boolean | null;
+  hidePhotoPublicly?: boolean | null;
+  isPublic?: boolean | null;
+}): PublicSquadMemberDto {
+  const p = member.player ?? member;
+  const isMinor = Boolean(p.isMinor);
+  const hidePhotoPublicly = Boolean(p.hidePhotoPublicly);
+  const isPublic = p.isPublic !== false;
+  const maskPhoto = isMinor || hidePhotoPublicly || !isPublic;
+
+  return {
+    id: p.id!,
+    name: p.name ?? "",
+    khelaghorId: p.khelaghorId ?? "",
+    role: p.playingRole ?? p.role ?? "ALL_ROUNDER",
+    jerseyNo: member.jerseyNo ?? null,
+    isCaptain: Boolean(member.isCaptain),
+    photoUrl: maskPhoto ? null : p.photoUrl ?? null,
+    isPublic,
+    isMinor,
+  };
+}
+
+/**
+ * Maps team details to public summary, strictly omitting joinCode, captainPhoneHmac, and scorerPinHash.
+ */
 export function toPublicTeamSummary(team: {
   id: string;
   name: string;
@@ -181,6 +274,31 @@ export function toPublicTournamentApi(raw: {
     isEliminated: boolean;
     registrationOrder?: number | null;
     approvalStatus?: string | null;
+    squad?: Array<{
+      id?: string;
+      isCaptain?: boolean | null;
+      jerseyNo?: number | null;
+      player?: {
+        id: string;
+        name: string;
+        khelaghorId: string;
+        playingRole?: string | null;
+        role?: string | null;
+        photoUrl?: string | null;
+        isMinor?: boolean | null;
+        hidePhotoPublicly?: boolean | null;
+        isPublic?: boolean | null;
+        deletedAt?: Date | string | null;
+      } | null;
+      name?: string | null;
+      khelaghorId?: string | null;
+      role?: string | null;
+      playingRole?: string | null;
+      photoUrl?: string | null;
+      isMinor?: boolean | null;
+      hidePhotoPublicly?: boolean | null;
+      isPublic?: boolean | null;
+    }>;
   }>;
   matches?: Array<{
     id: string;
@@ -221,14 +339,20 @@ export function toPublicTournamentApi(raw: {
       : undefined,
     teams: (raw.teams ?? [])
       .filter((t) => !t.approvalStatus || t.approvalStatus === "APPROVED")
-      .map((t) => ({
-        id: t.id,
-        name: t.name,
-        shortName: t.shortName,
-        themeColor: t.themeColor ?? null,
-        isEliminated: Boolean(t.isEliminated),
-        registrationOrder: t.registrationOrder ?? null,
-      })),
+      .map((t) => {
+        const activeSquad = (t.squad ?? []).filter((s) =>
+          s.player ? !s.player.deletedAt : true
+        );
+        return {
+          id: t.id,
+          name: t.name,
+          shortName: t.shortName,
+          themeColor: t.themeColor ?? null,
+          isEliminated: Boolean(t.isEliminated),
+          registrationOrder: t.registrationOrder ?? null,
+          squad: sortSquadMembers(activeSquad).map(toPublicSquadMember),
+        };
+      }),
     matches: (raw.matches ?? []).map((m) => ({
       id: m.id,
       matchNo: m.matchNo,

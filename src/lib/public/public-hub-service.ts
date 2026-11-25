@@ -16,12 +16,22 @@ import {
 import { GroupPointsTable } from "@/lib/cricket/points-table";
 import { getTournamentGroupsAndPointsTable } from "@/lib/group/group-service";
 import { formatBallLabel, ExtraType, WicketType } from "@/lib/cricket/scoring-reducer";
+import {
+  PublicSquadMemberDto,
+  toPublicSquadMember,
+  sortSquadMembers,
+} from "./public-mappers";
 
 export interface PublicTeamSummary {
   id: string;
   name: string;
   shortName: string;
   themeColor: string | null;
+  squad?: PublicSquadMemberDto[];
+}
+
+export interface PublicTeamWithSquad extends PublicTeamSummary {
+  squad: PublicSquadMemberDto[];
 }
 
 export interface PublicInningsSummary {
@@ -92,7 +102,7 @@ export interface PublicTournamentHubData {
     ogImageUrl: string | null;
     ogVersion: number;
   };
-  teams: PublicTeamSummary[];
+  teams: PublicTeamWithSquad[];
   rounds: PublicRoundGroup[];
   todayMatches: PublicMatchItem[];
   leaderboards: TournamentLeaderboards;
@@ -253,7 +263,7 @@ export async function getPublicTournamentHub(
   const oversPerInnings = rules?.oversPerInnings ?? 8;
 
   // Fetch approved teams (Strict privacy: NO joinCode, NO captainPhoneHmac, NO PENDING/REJECTED)
-  const teams = await db.tournamentTeam.findMany({
+  const rawTeams = await db.tournamentTeam.findMany({
     where: {
       tournamentId: tournament.id,
       approvalStatus: "APPROVED",
@@ -264,10 +274,48 @@ export async function getPublicTournamentHub(
       name: true,
       shortName: true,
       themeColor: true,
+      squad: {
+        where: {
+          isActive: true,
+          player: { deletedAt: null },
+        },
+        select: {
+          id: true,
+          isCaptain: true,
+          jerseyNo: true,
+          player: {
+            select: {
+              id: true,
+              name: true,
+              khelaghorId: true,
+              playingRole: true,
+              isMinor: true,
+              hidePhotoPublicly: true,
+              isPublic: true,
+              photoUrl: true,
+              deletedAt: true,
+            },
+          },
+        },
+        orderBy: [{ isCaptain: "desc" }, { jerseyNo: "asc" }, { createdAt: "asc" }],
+      },
     },
     orderBy: {
       name: "asc",
     },
+  });
+
+  const teams: PublicTeamWithSquad[] = rawTeams.map((t) => {
+    const activeSquad = (t.squad ?? []).filter(
+      (s) => s.player && !s.player.deletedAt
+    );
+    return {
+      id: t.id,
+      name: t.name,
+      shortName: t.shortName,
+      themeColor: t.themeColor,
+      squad: sortSquadMembers(activeSquad).map(toPublicSquadMember),
+    };
   });
 
   const teamMap = new Map<string, PublicTeamSummary>();
