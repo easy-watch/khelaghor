@@ -95,27 +95,30 @@ export function MatchCardButton({
     <>
       {variant === "compact" ? (
         <button
+          type="button"
           onClick={() => setIsOpen(true)}
-          className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors ${className}`}
+          className={`inline-flex items-center justify-center gap-1.5 text-xs font-bold px-3 py-2 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 shadow-2xs transition-colors ${className}`}
           title={bn.cards.openCard}
         >
-          <ImageIcon className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+          <ImageIcon className="size-4 text-emerald-600 dark:text-emerald-400" />
           <span>{bn.cards.openCard}</span>
         </button>
       ) : variant === "outline" ? (
         <button
+          type="button"
           onClick={() => setIsOpen(true)}
-          className={`inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl border border-emerald-600/40 hover:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold text-xs transition-colors ${className}`}
+          className={`inline-flex items-center justify-center gap-2 px-3.5 py-2.5 min-h-[44px] rounded-xl border border-emerald-600/30 hover:border-emerald-600/50 bg-white dark:bg-slate-900 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 font-bold text-xs sm:text-sm shadow-2xs transition-colors ${className}`}
         >
           <Sparkles className="size-4 text-emerald-600 dark:text-emerald-400" />
           <span>{isCompleted ? bn.cards.resultCardBtn : bn.cards.fixtureCardBtn}</span>
         </button>
       ) : (
         <button
+          type="button"
           onClick={() => setIsOpen(true)}
-          className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-xs sm:text-sm shadow-xs transition-colors ${className}`}
+          className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-xs transition-colors active:scale-[0.99] ${className}`}
         >
-          <Sparkles className="size-4 text-amber-300" />
+          <Sparkles className="size-4" />
           <span>{isCompleted ? bn.cards.resultCardBtn : bn.cards.fixtureCardBtn}</span>
         </button>
       )}

@@ -19,6 +19,7 @@ import {
   downloadWebpBlob,
 } from "@/lib/cards/canvas-card";
 import { bn } from "@/lib/i18n/bn";
+import { InfoHint } from "@/components/ui/info-hint";
 import {
   Download,
   Share2,
@@ -354,12 +355,12 @@ export function ShareCardModal({
         style={{ display: "none" }}
       />
 
-      <div className="relative w-full max-w-2xl bg-card border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[92vh]">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-muted/40">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
           <div className="flex items-center gap-2">
-            <Sparkles className="size-5 text-amber-500" />
-            <h3 className="font-extrabold text-base sm:text-lg text-foreground">
+            <Sparkles className="size-5 text-emerald-600" />
+            <h3 className="font-extrabold text-base sm:text-lg text-slate-900 dark:text-slate-100">
               {activeType === "FIXTURE" && bn.cards.fixtureCardTitle}
               {activeType === "DAY_FIXTURES" && bn.cards.dayFixtureListTitle}
               {activeType === "RESULT" && bn.cards.resultCardTitle}
@@ -369,8 +370,9 @@ export function ShareCardModal({
             </h3>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            className="p-2 min-h-[44px] min-w-[44px] rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center justify-center"
             aria-label={bn.common.close}
           >
             <X className="size-5" />
@@ -379,14 +381,15 @@ export function ShareCardModal({
 
         {/* Type Switcher Tabs (if multiple card types available) */}
         {availableTypes.length > 1 && (
-          <div className="flex border-b border-border bg-muted/20 px-4 pt-2 gap-2 overflow-x-auto">
+          <div className="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 px-4 pt-2 gap-2 overflow-x-auto">
             {fixtureData && (
               <button
+                type="button"
                 onClick={() => setSelectedType("FIXTURE")}
-                className={`px-3 py-2 text-xs font-bold rounded-t-lg transition-colors border-b-2 whitespace-nowrap ${
+                className={`min-h-[44px] px-3 py-2 text-xs font-bold rounded-t-lg transition-colors border-b-2 whitespace-nowrap ${
                   activeType === "FIXTURE"
-                    ? "border-emerald-600 text-emerald-700 dark:text-emerald-400 bg-card"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
+                    ? "border-emerald-600 text-emerald-700 dark:text-emerald-400 bg-white dark:bg-slate-900"
+                    : "border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
                 }`}
               >
                 {bn.cards.fixtureCardBtn}
@@ -394,11 +397,12 @@ export function ShareCardModal({
             )}
             {resultData && (
               <button
+                type="button"
                 onClick={() => setSelectedType("RESULT")}
-                className={`px-3 py-2 text-xs font-bold rounded-t-lg transition-colors border-b-2 whitespace-nowrap ${
+                className={`min-h-[44px] px-3 py-2 text-xs font-bold rounded-t-lg transition-colors border-b-2 whitespace-nowrap ${
                   activeType === "RESULT"
-                    ? "border-emerald-600 text-emerald-700 dark:text-emerald-400 bg-card"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
+                    ? "border-emerald-600 text-emerald-700 dark:text-emerald-400 bg-white dark:bg-slate-900"
+                    : "border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
                 }`}
               >
                 {bn.cards.resultCardBtn}
@@ -406,11 +410,12 @@ export function ShareCardModal({
             )}
             {championData && (
               <button
+                type="button"
                 onClick={() => setSelectedType("CHAMPION")}
-                className={`px-3 py-2 text-xs font-bold rounded-t-lg transition-colors border-b-2 whitespace-nowrap ${
+                className={`min-h-[44px] px-3 py-2 text-xs font-bold rounded-t-lg transition-colors border-b-2 whitespace-nowrap ${
                   activeType === "CHAMPION"
-                    ? "border-amber-500 text-amber-600 dark:text-amber-400 bg-card"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
+                    ? "border-emerald-600 text-emerald-700 dark:text-emerald-400 bg-white dark:bg-slate-900"
+                    : "border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
                 }`}
               >
                 {bn.cards.championCardBtn}
@@ -418,11 +423,12 @@ export function ShareCardModal({
             )}
             {pointsTableData && (
               <button
+                type="button"
                 onClick={() => setSelectedType("POINTS_TABLE")}
-                className={`px-3 py-2 text-xs font-bold rounded-t-lg transition-colors border-b-2 whitespace-nowrap ${
+                className={`min-h-[44px] px-3 py-2 text-xs font-bold rounded-t-lg transition-colors border-b-2 whitespace-nowrap ${
                   activeType === "POINTS_TABLE"
-                    ? "border-emerald-600 text-emerald-700 dark:text-emerald-400 bg-card"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
+                    ? "border-emerald-600 text-emerald-700 dark:text-emerald-400 bg-white dark:bg-slate-900"
+                    : "border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
                 }`}
               >
                 {bn.pointsTable.pointsCardBtn || "পয়েন্টস টেবিল কার্ড"}
@@ -430,11 +436,12 @@ export function ShareCardModal({
             )}
             {playerData && (
               <button
+                type="button"
                 onClick={() => setSelectedType("PLAYER")}
-                className={`px-3 py-2 text-xs font-bold rounded-t-lg transition-colors border-b-2 whitespace-nowrap ${
+                className={`min-h-[44px] px-3 py-2 text-xs font-bold rounded-t-lg transition-colors border-b-2 whitespace-nowrap ${
                   activeType === "PLAYER"
-                    ? "border-emerald-600 text-emerald-700 dark:text-emerald-400 bg-card"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
+                    ? "border-emerald-600 text-emerald-700 dark:text-emerald-400 bg-white dark:bg-slate-900"
+                    : "border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
                 }`}
               >
                 {bn.playerCard.tabTitle}
@@ -444,8 +451,8 @@ export function ShareCardModal({
         )}
 
         {/* Card Canvas Visual Preview Container */}
-        <div className="p-4 sm:p-5 flex-1 overflow-y-auto flex flex-col items-center justify-center bg-black/40">
-          <div className="w-full aspect-[1200/630] rounded-xl overflow-hidden border border-border shadow-lg relative bg-neutral-900 flex items-center justify-center">
+        <div className="p-4 sm:p-5 flex-1 overflow-y-auto flex flex-col items-center justify-center bg-slate-950/60">
+          <div className="w-full aspect-[1200/630] rounded-xl overflow-hidden border border-slate-800 shadow-lg relative bg-neutral-900 flex items-center justify-center">
             {isRendering || !dataUrl ? (
               <div className="flex flex-col items-center gap-2 text-muted-foreground">
                 <Loader2 className="size-8 animate-spin text-emerald-500" />
@@ -463,10 +470,10 @@ export function ShareCardModal({
 
           {statusMessage && (
             <div
-              className={`mt-3 text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 ${
+              className={`mt-3 text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 border ${
                 ogSuccess
-                  ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
-                  : "bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
+                  ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                  : "bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-800"
               }`}
             >
               {ogSuccess && <CheckCircle2 className="size-3.5" />}
@@ -476,60 +483,65 @@ export function ShareCardModal({
         </div>
 
         {/* Action Buttons Toolbar */}
-        <div className="p-4 border-t border-border bg-card space-y-3">
+        <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {/* 1-Tap Download WebP */}
+            {/* ONE Solid Emerald Primary Submit Button: 1-Tap Download */}
             <button
+              type="button"
               onClick={handleDownload}
               disabled={isRendering || isDownloading}
-              className="flex min-h-[44px] items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-xs transition-colors disabled:opacity-50"
+              className="flex min-h-[44px] items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-xs transition-colors disabled:opacity-50 active:scale-[0.99]"
             >
               {isDownloading ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (
                 <Download className="size-4" />
               )}
-              <span>{bn.cards.downloadWebp}</span>
+              <span>{bn.cards.downloadCard}</span>
             </button>
 
-            {/* Direct WhatsApp Share */}
+            {/* Direct WhatsApp Share (Calm Outline) */}
             <button
+              type="button"
               onClick={() => handleShare(true)}
               disabled={isRendering}
-              className="flex min-h-[44px] items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm shadow-xs transition-colors disabled:opacity-50"
+              className="flex min-h-[44px] items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm shadow-2xs transition-colors disabled:opacity-50"
             >
-              <Send className="size-4" />
+              <Send className="size-4 text-emerald-600" />
               <span>{bn.cards.shareWhatsApp}</span>
             </button>
 
-            {/* Native Web Share */}
+            {/* Native Web Share (Calm Outline) */}
             <button
+              type="button"
               onClick={() => handleShare(false)}
               disabled={isRendering}
-              className="col-span-2 sm:col-span-1 flex min-h-[44px] items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-foreground font-bold text-xs sm:text-sm transition-colors disabled:opacity-50"
+              className="col-span-2 sm:col-span-1 flex min-h-[44px] items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm shadow-2xs transition-colors disabled:opacity-50"
             >
-              <Share2 className="size-4" />
+              <Share2 className="size-4 text-slate-600 dark:text-slate-400" />
               <span>{bn.cards.shareNative}</span>
             </button>
           </div>
 
-          {/* Staff-Only R2 OG Upload Button */}
+          {/* Staff-Only R2 OG Upload Button with InfoHint */}
           {isStaff && tournamentId && (
-            <div className="pt-2 border-t border-border/60">
+            <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2">
               <button
+                type="button"
                 onClick={handleSetAsOgImage}
                 disabled={isRendering || isSettingOg}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-800 dark:text-amber-300 font-bold text-xs transition-colors disabled:opacity-50"
+                className="flex-1 flex min-h-[44px] items-center justify-center gap-2 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs sm:text-sm shadow-2xs transition-colors disabled:opacity-50"
               >
                 {isSettingOg ? (
-                  <Loader2 className="size-4 animate-spin" />
+                  <Loader2 className="size-4 animate-spin text-emerald-600" />
                 ) : hasOgError ? (
                   <RotateCcw className="size-4 text-amber-600" />
                 ) : (
-                  <UploadCloud className="size-4" />
+                  <UploadCloud className="size-4 text-emerald-600" />
                 )}
-                <span>{hasOgError ? "পুনরায় আপলোড চেষ্টা করুন" : bn.cards.setAsOg}</span>
+                <span>{hasOgError ? "পুনরায় চেষ্টা" : bn.cards.setAsOg}</span>
               </button>
+              <InfoHint content={bn.cards.socialPreviewHint} label="সোশ্যাল প্রিভিউ তথ্য" />
             </div>
           )}
         </div>

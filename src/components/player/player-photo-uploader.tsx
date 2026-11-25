@@ -256,14 +256,14 @@ export function PlayerPhotoUploader({
           )}
         </div>
 
-        {/* Edit Button Overlay for touch & click (>= 48px touch target) */}
+        {/* Edit Button Overlay for touch & click (>= 44px touch target) */}
         {canEdit && (
           <button
             type="button"
             onClick={handleTriggerPicker}
             disabled={isUploading}
             aria-label={photoUrl ? bn.photoUpload.changePhotoBtn : bn.photoUpload.addPhotoBtn}
-            className="absolute -bottom-1 -right-1 size-10 min-h-[40px] min-w-[40px] rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-md flex items-center justify-center border-2 border-white dark:border-slate-900 transition-transform active:scale-95"
+            className="absolute -bottom-1 -right-1 size-11 min-h-[44px] min-w-[44px] rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-md flex items-center justify-center border-2 border-white dark:border-slate-900 transition-transform active:scale-95 cursor-pointer"
           >
             {isUploading ? (
               <Loader2 className="size-4 animate-spin" />
@@ -276,18 +276,18 @@ export function PlayerPhotoUploader({
         )}
       </div>
 
-      {/* Action / Feedback Buttons (>= 48px Touch Targets) */}
+      {/* Action / Feedback Buttons (>= 44px Touch Targets) */}
       {canEdit && (
-        <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+        <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={handleTriggerPicker}
             disabled={isUploading}
-            className="h-10 text-xs font-bold gap-1 rounded-xl"
+            className="min-h-[44px] text-xs font-bold gap-1.5 rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-2xs"
           >
-            <Camera className="size-3.5" />
+            <Camera className="size-3.5 text-emerald-600" />
             <span>
               {photoUrl
                 ? bn.photoUpload.changePhotoBtn
@@ -302,7 +302,7 @@ export function PlayerPhotoUploader({
               size="sm"
               onClick={handleRemovePhoto}
               disabled={isUploading}
-              className="h-10 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-xl"
+              className="min-h-[44px] text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-xl"
             >
               <Trash2 className="size-3.5" />
               <span>{bn.photoUpload.removePhotoBtn}</span>

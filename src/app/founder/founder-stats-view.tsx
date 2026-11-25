@@ -40,7 +40,7 @@ export function FounderStatsView({ stats }: FounderStatsViewProps) {
         <div className="flex items-center gap-2">
           <Link
             href="/organizer"
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
           >
             <ArrowLeft className="size-4" />
             <span>{bn.founder.backToOrganizer}</span>
@@ -48,7 +48,7 @@ export function FounderStatsView({ stats }: FounderStatsViewProps) {
           <span className="text-muted-foreground">•</span>
           <Link
             href="/"
-            className="text-xs sm:text-sm text-muted-foreground hover:text-foreground"
+            className="inline-flex min-h-[44px] items-center text-xs sm:text-sm text-muted-foreground hover:text-foreground"
           >
             {bn.founder.backToHome}
           </Link>
@@ -79,7 +79,7 @@ export function FounderStatsView({ stats }: FounderStatsViewProps) {
         className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
       >
         {/* Card 1: Total Tournaments */}
-        <div className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-xs space-y-2">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs space-y-2">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-bold">{bn.founder.totalTournaments}</span>
             <div className="size-8 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
@@ -100,7 +100,7 @@ export function FounderStatsView({ stats }: FounderStatsViewProps) {
         </div>
 
         {/* Card 2: Completed Matches */}
-        <div className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-xs space-y-2">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs space-y-2">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-bold">{bn.founder.completedMatches}</span>
             <div className="size-8 rounded-xl bg-blue-500/15 text-blue-700 dark:text-blue-400 flex items-center justify-center">
@@ -116,7 +116,7 @@ export function FounderStatsView({ stats }: FounderStatsViewProps) {
         </div>
 
         {/* Card 3: Repeat Organizers (North Star Pilot Metric) */}
-        <div className="bg-card border border-amber-500/30 bg-gradient-to-br from-amber-500/5 to-transparent rounded-2xl p-4 sm:p-5 shadow-xs space-y-2">
+        <div className="bg-white dark:bg-slate-900 border border-amber-500/30 dark:border-amber-500/20 rounded-2xl p-4 sm:p-5 shadow-xs space-y-2">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-bold text-amber-800 dark:text-amber-300">
               {bn.founder.repeatOrganizers}
@@ -135,9 +135,9 @@ export function FounderStatsView({ stats }: FounderStatsViewProps) {
         </div>
 
         {/* Card 4: Viral Card Downloads & Shares */}
-        <div className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-xs space-y-2">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs space-y-2">
           <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-bold">{bn.founder.cardDownloads} & {bn.founder.shareTaps}</span>
+            <span className="text-xs font-bold">{bn.founder.cardDownloads} ও {bn.founder.shareTaps}</span>
             <div className="size-8 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-400 flex items-center justify-center">
               <Download className="size-4" />
             </div>
@@ -150,7 +150,7 @@ export function FounderStatsView({ stats }: FounderStatsViewProps) {
           </div>
           <div className="flex items-center gap-1.5 text-[11px] text-teal-700 dark:text-teal-400 font-bold pt-1">
             <Share2 className="size-3" />
-            <span>{toBengaliDigits(summary.shareTaps)} টি শেয়ার / কপি ট্যাপ</span>
+            <span>{toBengaliDigits(summary.shareTaps)} টি শেয়ার ও লিঙ্ক কপি</span>
           </div>
         </div>
       </section>
@@ -160,7 +160,7 @@ export function FounderStatsView({ stats }: FounderStatsViewProps) {
         {/* Left Column (5 cols): Tournaments per Organizer */}
         <section
           aria-labelledby="organizer-breakdown-heading"
-          className="lg:col-span-5 bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-xs space-y-4"
+          className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4"
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -172,7 +172,7 @@ export function FounderStatsView({ stats }: FounderStatsViewProps) {
                 {bn.founder.tournamentsPerOrganizer}
               </h2>
             </div>
-            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
               {toBengaliDigits(organizers.length)} আয়োজক
             </span>
           </div>
@@ -220,7 +220,7 @@ export function FounderStatsView({ stats }: FounderStatsViewProps) {
         {/* Right Column (7 cols): Recent Activity Feed */}
         <section
           aria-labelledby="recent-activity-heading"
-          className="lg:col-span-7 bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-xs space-y-4"
+          className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4"
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -318,29 +318,31 @@ export function FounderStatsView({ stats }: FounderStatsViewProps) {
 
 export function FounderForbiddenView() {
   return (
-    <div className="w-full max-w-lg mx-auto py-16 px-4 text-center space-y-4">
-      <div className="size-16 rounded-3xl bg-red-500/10 text-red-600 dark:text-red-400 mx-auto flex items-center justify-center">
-        <ShieldCheck className="size-8" />
-      </div>
-      <h1 className="text-xl sm:text-2xl font-black text-foreground">
-        {bn.founder.forbiddenTitle}
-      </h1>
-      <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-        {bn.founder.forbiddenDesc}
-      </p>
-      <div className="pt-4 flex flex-wrap items-center justify-center gap-3">
-        <Link
-          href="/organizer"
-          className="inline-flex items-center justify-center px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
-        >
-          {bn.founder.backToOrganizer}
-        </Link>
-        <Link
-          href="/"
-          className="inline-flex items-center justify-center px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border border-border hover:bg-muted text-foreground transition-colors"
-        >
-          {bn.founder.backToHome}
-        </Link>
+    <div className="w-full max-w-lg mx-auto py-12 px-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs text-center space-y-4">
+        <div className="size-16 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 mx-auto flex items-center justify-center">
+          <ShieldCheck className="size-8" />
+        </div>
+        <h1 className="text-xl sm:text-2xl font-black text-foreground">
+          {bn.founder.forbiddenTitle}
+        </h1>
+        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+          {bn.founder.forbiddenDesc}
+        </p>
+        <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+          <Link
+            href="/organizer"
+            className="inline-flex min-h-[44px] items-center justify-center px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors active:scale-[0.99]"
+          >
+            {bn.founder.backToOrganizer}
+          </Link>
+          <Link
+            href="/"
+            className="inline-flex min-h-[44px] items-center justify-center px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 shadow-2xs transition-colors"
+          >
+            {bn.founder.backToHome}
+          </Link>
+        </div>
       </div>
     </div>
   );

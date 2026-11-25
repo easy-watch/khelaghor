@@ -85,9 +85,9 @@ export function WebViewBanner({ initialUserAgent, forceVisible = false }: WebVie
           {/* Direct Android Chrome Intent Link */}
           <a
             href={intentUrl || currentUrl || "#"}
-            className="inline-flex items-center gap-1.5 rounded-md bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-700 active:scale-95 dark:bg-amber-500 dark:text-black dark:hover:bg-amber-400"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-amber-700 active:scale-95 dark:bg-amber-500 dark:text-black dark:hover:bg-amber-400"
           >
-            <ExternalLink className="h-3.5 w-3.5" />
+            <ExternalLink className="size-3.5" />
             <span>{bn.webview.openInChrome}</span>
           </a>
 
@@ -95,16 +95,16 @@ export function WebViewBanner({ initialUserAgent, forceVisible = false }: WebVie
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 rounded-md border border-amber-400/60 bg-white/80 px-2.5 py-1.5 text-xs font-medium text-amber-900 transition hover:bg-white active:scale-95 dark:border-amber-700 dark:bg-amber-900/60 dark:text-amber-200"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-amber-300/80 dark:border-amber-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-amber-950 dark:text-amber-100 shadow-2xs transition hover:bg-amber-50/50 dark:hover:bg-slate-800 active:scale-95"
           >
             {copied ? (
               <>
-                <Check className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
-                <span className="text-green-700 dark:text-green-300">{bn.webview.copied}</span>
+                <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span className="text-emerald-700 dark:text-emerald-300">{bn.webview.copied}</span>
               </>
             ) : (
               <>
-                <Copy className="h-3.5 w-3.5" />
+                <Copy className="size-3.5" />
                 <span>{bn.webview.copyLink}</span>
               </>
             )}
@@ -115,9 +115,9 @@ export function WebViewBanner({ initialUserAgent, forceVisible = false }: WebVie
             type="button"
             onClick={() => setDismissed(true)}
             aria-label={bn.common.close}
-            className="ml-auto rounded p-1 text-amber-800/70 hover:bg-amber-200/50 hover:text-amber-950 dark:text-amber-300/70 dark:hover:bg-amber-900"
+            className="ml-auto min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-amber-800/70 hover:bg-amber-200/50 hover:text-amber-950 dark:text-amber-300/70 dark:hover:bg-amber-900 transition-colors"
           >
-            <X className="h-4 w-4" />
+            <X className="size-4" />
           </button>
         </div>
       </div>

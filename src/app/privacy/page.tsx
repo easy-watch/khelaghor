@@ -28,8 +28,8 @@ export default function PrivacyPolicyPage() {
           <ChevronLeft className="size-4" />
           <span>{bn.common.back}</span>
         </Link>
-        <Badge variant="outline" className="border-emerald-300 text-emerald-800 bg-emerald-50 text-[11px]">
-          নীতিমালা (Policy)
+        <Badge variant="outline" className="border-emerald-300 text-emerald-800 bg-emerald-50 text-[11px] rounded-full px-2.5 py-0.5">
+          নীতিমালা
         </Badge>
       </div>
 
@@ -47,7 +47,7 @@ export default function PrivacyPolicyPage() {
       </div>
 
       {/* Introduction */}
-      <Card className="border-border">
+      <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs">
         <CardContent className="pt-6 space-y-3 text-sm text-foreground/90 leading-relaxed">
           <p>
             খেলাঘর (<strong>Khelaghor</strong>, &quot;আমরা&quot; বা &quot;আমাদের&quot;) বাংলাদেশের তৃণমূল ক্রিকেট টুর্নামেন্ট ও খেলোয়াড়দের ডিজিটাল স্বীকৃতির মঞ্চ। আমরা ব্যবহারকারী, আয়োজক ও খেলোয়াড়দের ব্যক্তিগত গোপনীয়তা ও তথ্যের নিরাপত্তাকে সর্বোচ্চ অগ্রাধিকার দিই। এই গোপনীয়তা নীতিমালায় আমরা স্পষ্ট করেছি কীভাবে আমরা আপনার তথ্য সংগ্রহ, ব্যবহার ও সুরক্ষিত রাখি।
@@ -59,7 +59,7 @@ export default function PrivacyPolicyPage() {
       </Card>
 
       {/* Section 1: Google OAuth */}
-      <Card className="border-border">
+      <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs">
         <CardHeader className="pb-3">
           <div className="flex items-center gap-2">
             <Lock className="size-4 text-emerald-600" />
@@ -90,7 +90,7 @@ export default function PrivacyPolicyPage() {
       </Card>
 
       {/* Section 2: Phone Privacy & Cryptographic Hashing */}
-      <Card className="border-border">
+      <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs">
         <CardHeader className="pb-3">
           <div className="flex items-center gap-2">
             <EyeOff className="size-4 text-emerald-600" />
@@ -121,7 +121,7 @@ export default function PrivacyPolicyPage() {
       </Card>
 
       {/* Section 3: Under-18 Minor Protection */}
-      <Card className="border-border">
+      <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs">
         <CardHeader className="pb-3">
           <div className="flex items-center gap-2">
             <UserCheck className="size-4 text-emerald-600" />
@@ -152,7 +152,7 @@ export default function PrivacyPolicyPage() {
       </Card>
 
       {/* Section 4: Cookies & Session */}
-      <Card className="border-border">
+      <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs">
         <CardHeader className="pb-3">
           <div className="flex items-center gap-2">
             <Cookie className="size-4 text-emerald-600" />
@@ -169,7 +169,7 @@ export default function PrivacyPolicyPage() {
       </Card>
 
       {/* Section 5: Contact & Inquiries */}
-      <Card className="border-emerald-200 bg-emerald-50/30 dark:border-emerald-900 dark:bg-emerald-950/20">
+      <Card className="border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/30 dark:bg-emerald-950/20 rounded-2xl shadow-xs">
         <CardHeader className="pb-2">
           <div className="flex items-center gap-2">
             <Mail className="size-4 text-emerald-600" />
@@ -185,7 +185,7 @@ export default function PrivacyPolicyPage() {
           <div className="pt-1">
             <a
               href="mailto:gamingalon123@gmail.com"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
+              className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
             >
               <Mail className="size-3.5" />
               <span>gamingalon123@gmail.com</span>
@@ -198,9 +198,9 @@ export default function PrivacyPolicyPage() {
       <div className="pt-4 text-center">
         <Link
           href="/"
-          className="text-xs font-medium text-emerald-600 hover:underline"
+          className="inline-flex min-h-[44px] items-center text-xs font-medium text-emerald-600 hover:underline"
         >
-          ← {bn.common.back} ({bn.app.name})
+          ← {bn.common.back}
         </Link>
       </div>
     </div>

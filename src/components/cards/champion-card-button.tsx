@@ -59,8 +59,16 @@ export function ChampionCardButton({
     <>
       {variant === "banner" ? (
         <div
+          role="button"
+          tabIndex={0}
           onClick={() => setIsOpen(true)}
-          className={`cursor-pointer group relative overflow-hidden rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 p-4 sm:p-5 text-white shadow-md hover:shadow-lg transition-all ${className}`}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setIsOpen(true);
+            }
+          }}
+          className={`cursor-pointer group relative overflow-hidden rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 p-4 sm:p-5 text-white shadow-md hover:shadow-lg transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${className}`}
         >
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 sm:gap-4">
@@ -84,7 +92,7 @@ export function ChampionCardButton({
               </div>
             </div>
 
-            <div className="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-xs font-bold text-xs transition-colors">
+            <div className="shrink-0 flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-xs font-bold text-xs transition-colors">
               <Sparkles className="size-4" />
               <span className="hidden sm:inline">{bn.cards.championCardBtn}</span>
             </div>
@@ -92,8 +100,9 @@ export function ChampionCardButton({
         </div>
       ) : (
         <button
+          type="button"
           onClick={() => setIsOpen(true)}
-          className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-white font-extrabold text-xs sm:text-sm shadow-xs transition-colors ${className}`}
+          className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm shadow-xs transition-colors active:scale-[0.99] ${className}`}
         >
           <Trophy className="size-4" />
           <span>{bn.cards.championCardBtn}</span>

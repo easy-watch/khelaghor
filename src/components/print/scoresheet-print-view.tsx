@@ -47,35 +47,35 @@ export function ScoresheetPrintView({ data }: ScoresheetPrintViewProps) {
       {/* ------------------------------------------------------------- */}
       {/* Screen-Only Control Toolbar (Hidden during print)              */}
       {/* ------------------------------------------------------------- */}
-      <div className="no-print sticky top-0 z-20 border-b border-slate-300 bg-white shadow-xs px-4 py-3">
+      <div className="no-print sticky top-0 z-20 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs px-4 py-3">
         <div className="mx-auto flex max-w-[210mm] flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Link
               href={`/organizer/tournaments/${tournament.id}`}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900"
+              className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >
               <ChevronLeft className="size-4" />
-              <span>{bn.tournament.myTournaments}</span>
+              <span>{bn.common.back}</span>
             </Link>
-            <span className="text-slate-300">|</span>
-            <span className="text-xs font-bold text-emerald-800">
-              A4 স্কোরশিট জেনারেটর
+            <span className="text-slate-300 dark:text-slate-700">|</span>
+            <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
+              {bn.scoresheet.title}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Match Selector */}
             <div className="flex items-center gap-1.5 text-xs">
-              <label htmlFor="match-select" className="font-medium text-slate-700">
-                ম্যাচ:
+              <label htmlFor="match-select" className="font-medium text-slate-700 dark:text-slate-300">
+                {bn.scoresheet.matchLabel}
               </label>
               <select
                 id="match-select"
                 value={selectedMatch?.id || ""}
                 onChange={handleMatchChange}
-                className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 shadow-2xs focus:border-emerald-600 focus:outline-hidden"
+                className="min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-800 dark:text-slate-200 shadow-2xs focus:border-emerald-600 focus:outline-hidden"
               >
-                <option value="">-- খালি টেমপ্লেট (Blank Sheet) --</option>
+                <option value="">-- {bn.scoresheet.blankSheetOption} --</option>
                 {availableMatches.map((m) => (
                   <option key={m.id} value={m.id}>
                     ম্যাচ {m.formattedMatchNo}: {m.teamAName} বনাম {m.teamBName} ({m.roundName})
@@ -84,22 +84,23 @@ export function ScoresheetPrintView({ data }: ScoresheetPrintViewProps) {
               </select>
             </div>
 
-            {/* Print Trigger */}
+            {/* Print Trigger: ONE Solid Emerald Primary Button */}
             <Button
+              type="button"
               onClick={handlePrint}
               size="sm"
-              className="bg-emerald-700 hover:bg-emerald-800 text-white gap-1.5 text-xs font-semibold"
+              className="min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white gap-2 text-xs font-bold shadow-xs active:scale-[0.99]"
             >
-              <Printer className="size-3.5" />
-              <span>স্কোরশিট প্রিন্ট করুন</span>
+              <Printer className="size-4" />
+              <span>{bn.scoresheet.printBtn}</span>
             </Button>
           </div>
         </div>
 
         {/* Print Tip */}
         <div className="mx-auto max-w-[210mm] pt-2">
-          <p className="text-[11px] text-slate-500">
-            💡 <strong>প্রিন্ট টিপস:</strong> ১টি A4 পেজে সম্পূর্ণ শিট প্রিন্ট করতে ব্রাউজার প্রিন্ট ডায়ালগে <em>Margins: &apos;Default&apos;</em> অথবা <em>&apos;Minimum&apos;</em> রাখুন।
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            💡 {bn.scoresheet.printTips}
           </p>
         </div>
       </div>

@@ -21,6 +21,7 @@ import {
   calculateSizeReductionPercent,
 } from "@/lib/media/image-compress";
 import { Button } from "@/components/ui/button";
+import { InfoHint } from "@/components/ui/info-hint";
 
 interface PhotoCropperModalProps {
   imageSrc: string;
@@ -441,11 +442,14 @@ export function PhotoCropperModal({
             </span>
           </div>
 
-          {reductionPercent !== null && reductionPercent > 0 && (
-            <div className="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 font-extrabold text-[11px] border border-emerald-200 dark:border-emerald-800">
-              {toBengaliDigits(reductionPercent)}% ছাড়
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            {reductionPercent !== null && reductionPercent > 0 && (
+              <div className="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 font-extrabold text-[11px] border border-emerald-200 dark:border-emerald-800">
+                {toBengaliDigits(reductionPercent)}% ছাড়
+              </div>
+            )}
+            <InfoHint content={bn.photoUpload.compressionHint} label="কম্প্রেশন তথ্য" />
+          </div>
         </div>
 
         {errorMessage && (
@@ -461,7 +465,7 @@ export function PhotoCropperModal({
             variant="outline"
             onClick={onClose}
             disabled={isProcessing}
-            className="flex-1 h-12 min-h-[48px] text-sm font-semibold rounded-xl"
+            className="flex-1 h-12 min-h-[48px] text-sm font-semibold rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             {bn.photoUpload.cancelBtn}
           </Button>
