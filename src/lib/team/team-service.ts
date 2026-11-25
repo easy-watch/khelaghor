@@ -401,7 +401,7 @@ export async function submitCaptainSquad(
   clientIp: string
 ) {
   // 1a. IP burst rate-limit check (prevents bot spray across many joinCodes from 1 IP)
-  const ipBurst = rateLimiter.check(
+  const ipBurst = await rateLimiter.checkAsync(
     `squad-submit-ip:${clientIp}`,
     RATE_LIMIT_PRESETS.SQUAD_SUBMIT_IP_BURST
   );
@@ -414,7 +414,7 @@ export async function submitCaptainSquad(
   }
 
   // 1b. Per-joinCode+IP rate-limit check (10 submits per 15 mins for the captain)
-  const rl = rateLimiter.check(
+  const rl = await rateLimiter.checkAsync(
     `squad-submit:${joinCode}:${clientIp}`,
     RATE_LIMIT_PRESETS.CAPTAIN_SQUAD_SUBMIT
   );
@@ -760,7 +760,7 @@ export async function registerPublicTeam(
 
   // 2. CGNAT-safe rate-limit checks:
   // (a) Per-IP+tournament burst cap (allows multiple teams on shared ground Wi-Fi)
-  const ipBurstRl = rateLimiter.check(
+  const ipBurstRl = await rateLimiter.checkAsync(
     `public-reg-ip:${tournamentSlug}:${clientIp}`,
     RATE_LIMIT_PRESETS.PUBLIC_REGISTRATION_IP_BURST
   );
@@ -787,7 +787,7 @@ export async function registerPublicTeam(
   }
   const captainPhoneHmac = hashPhoneHmac(normalizedPhone, phoneSecret);
 
-  const rl = rateLimiter.check(
+  const rl = await rateLimiter.checkAsync(
     `public-reg:${tournamentSlug}:${clientIp}:${captainPhoneHmac}`,
     RATE_LIMIT_PRESETS.PUBLIC_REGISTRATION
   );
@@ -1299,7 +1299,7 @@ export async function joinTeamAsPlayer({
   clientIp: string;
 }) {
   // 1. Sliding-window rate limit check (scoped by joinCode + IP so a full squad on shared Wi-Fi can join)
-  const rl = rateLimiter.check(
+  const rl = await rateLimiter.checkAsync(
     `player-join:${joinCode}:${clientIp}`,
     RATE_LIMIT_PRESETS.PLAYER_JOIN
   );

@@ -5,6 +5,7 @@ import {
   verifyScorerPinOrToken,
 } from "@/lib/auth/scorer-pin-service";
 import { rateLimiter, RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/http/client-ip";
 import { bn } from "@/lib/i18n/bn";
 import { z } from "zod";
 
@@ -14,12 +15,6 @@ const ScorerAuthBodySchema = z.object({
   token: z.string().optional().nullable(),
   staffId: z.string().optional().nullable(),
 });
-
-function getClientIp(req: NextRequest): string {
-  const fwd = req.headers.get("x-forwarded-for");
-  if (fwd) return fwd.split(",")[0]?.trim() || "unknown";
-  return req.headers.get("x-real-ip") || "unknown";
-}
 
 export async function POST(req: NextRequest) {
   let body: unknown;
@@ -42,19 +37,8 @@ export async function POST(req: NextRequest) {
 
   const ip = getClientIp(req);
 
-  // Match-level burst cap against distributed brute-force PIN attacks
-  const matchBurst = rateLimiter.check(
-    `scorer-pin-match:${parsed.data.matchId}`,
-    RATE_LIMIT_PRESETS.SCORER_PIN_MATCH_BURST
-  );
-  if (!matchBurst.success) {
-    return NextResponse.json(
-      { error: bn.scorerPin.rateLimitedError, code: "RATE_LIMITED" },
-      { status: 429, headers: matchBurst.headers }
-    );
-  }
-
-  const rateCheck = rateLimiter.check(
+  // Per-IP + match attempt rate limit (protects against single-IP brute force without DoS-locking other scorers)
+  const rateCheck = await rateLimiter.checkAsync(
     `scorer-pin:${ip}:${parsed.data.matchId}`,
     RATE_LIMIT_PRESETS.SCORER_PIN_AUTH
   );
@@ -74,6 +58,19 @@ export async function POST(req: NextRequest) {
   });
 
   if (!verification.authorized || !verification.staff) {
+    // Only record failed attempts against the match-level bad-attempt bucket so
+    // an attacker sending 25 bad PINs cannot DoS-lock a legitimate scorer's valid PIN.
+    const matchBadBurst = await rateLimiter.checkAsync(
+      `scorer-pin-match:${parsed.data.matchId}`,
+      RATE_LIMIT_PRESETS.SCORER_PIN_MATCH_BURST
+    );
+    if (!matchBadBurst.success) {
+      return NextResponse.json(
+        { error: bn.scorerPin.rateLimitedError, code: "RATE_LIMITED" },
+        { status: 429, headers: matchBadBurst.headers }
+      );
+    }
+
     return NextResponse.json(
       {
         error: verification.message || bn.scorerPin.invalidPinError,

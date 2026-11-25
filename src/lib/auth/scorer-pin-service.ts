@@ -40,15 +40,21 @@ function getScorerPinSecret(overrideSecret?: string): string {
   );
 }
 
-export function normalizeScorerPin(rawPin: string): string {
+export function normalizeScorerPin(
+  rawPin: string,
+  minLength: 4 | 6 = 4
+): string {
   const converted = rawPin
     .trim()
     .replace(/[০-৯]/g, (d) => BANGLA_TO_ASCII_DIGITS[d] || d)
     .replace(/\s+/g, "");
 
-  if (!/^\d{4,8}$/.test(converted)) {
+  const pattern = minLength === 6 ? /^\d{6,8}$/ : /^\d{4,8}$/;
+  if (!pattern.test(converted)) {
     throw new ScorerPinError(
-      "পিন অবশ্যই ৪ থেকে ৮ সংখ্যার হতে হবে।",
+      minLength === 6
+        ? "পিন অবশ্যই ৬ থেকে ৮ সংখ্যার হতে হবে।"
+        : "পিন অবশ্যই ৪ থেকে ৮ সংখ্যার হতে হবে।",
       400,
       "INVALID_PIN_FORMAT"
     );
@@ -174,7 +180,7 @@ export async function createScorerPinLink(
 
   const rawPin =
     input.customPin && input.customPin.trim().length > 0
-      ? normalizeScorerPin(input.customPin)
+      ? normalizeScorerPin(input.customPin, 6)
       : String(crypto.randomInt(100000, 1000000));
 
   const linkToken = crypto.randomBytes(24).toString("base64url");

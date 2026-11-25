@@ -1,7 +1,9 @@
 import { db } from "@/lib/db";
 import { bn } from "@/lib/i18n/bn";
-import { verifyPhoneHmac } from "@/lib/security/phone-hmac";
+import { verifyPhoneHmac, hashPhoneHmac } from "@/lib/security/phone-hmac";
 import { SlidingWindowRateLimiter } from "@/lib/rate-limit";
+import { StaffRole } from "@prisma/client";
+import crypto from "crypto";
 
 export const passportLookupRateLimiter = new SlidingWindowRateLimiter();
 export const claimPlayerRateLimiter = new SlidingWindowRateLimiter();
@@ -464,11 +466,100 @@ export interface ClaimShadowPlayerResult {
   };
 }
 
+export function hashClaimCode(code: string): string {
+  const secret = process.env.PHONE_HMAC_SECRET || "default-claim-secret";
+  return crypto
+    .createHmac("sha256", secret)
+    .update(code.trim().toUpperCase())
+    .digest("hex");
+}
+
+/**
+ * Allows authorized tournament staff (OWNER / SCORER) to issue a secure claim code
+ * for an unclaimed shadow player in their tournament.
+ */
+export async function generateOrganizerClaimCode({
+  playerId,
+  organizerUserId,
+}: {
+  playerId: string;
+  organizerUserId: string;
+}) {
+  const player = await db.player.findFirst({
+    where: { id: playerId, deletedAt: null },
+    select: { id: true, isMinor: true, isClaimed: true, userId: true },
+  });
+
+  if (!player) {
+    throw new PlayerPassportError(
+      "খেলোয়াড় খুঁজে পাওয়া যায়নি",
+      404,
+      "PLAYER_NOT_FOUND"
+    );
+  }
+
+  if (player.isClaimed || player.userId) {
+    throw new PlayerPassportError(
+      "এই খেলোয়াড় ইতিমধ্যে ক্লেইম করা হয়েছে",
+      400,
+      "ALREADY_CLAIMED"
+    );
+  }
+
+  const staffRole = await db.squadMember.findFirst({
+    where: {
+      playerId,
+      isActive: true,
+      tournament: {
+        deletedAt: null,
+        OR: [
+          { organizerId: organizerUserId },
+          {
+            staff: {
+              some: {
+                userId: organizerUserId,
+                isActive: true,
+                role: { in: [StaffRole.OWNER, StaffRole.SCORER] },
+              },
+            },
+          },
+        ],
+      },
+    },
+    select: { id: true },
+  });
+
+  if (!staffRole) {
+    throw new PlayerPassportError(
+      bn.auth.unauthorizedStaff,
+      403,
+      "UNAUTHORIZED"
+    );
+  }
+
+  const randomPart = crypto.randomBytes(3).toString("hex").toUpperCase();
+  const claimCode = `CLAIM-${randomPart}`;
+  const claimCodeHash = hashClaimCode(claimCode);
+  const claimCodeExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+
+  await db.player.update({
+    where: { id: playerId },
+    data: {
+      claimCodeHash,
+      claimCodeExpiresAt,
+    },
+  });
+
+  return { claimCode, expiresAt: claimCodeExpiresAt };
+}
+
 /**
  * Atomically claims an unclaimed Shadow Player profile for an authenticated User.
+ * - Blocks self-claiming isMinor: true profiles via shared teamJoinCode (403 MINOR_SELF_CLAIM_BLOCKED)
  * - Verifies legitimate ownership:
- *   - If player has phoneHmac: requires matching User.phoneHmac or verified raw phone
- *   - If player has no phoneHmac: requires valid teamJoinCode of a team the player belongs to
+ *   - If player has phoneHmac: requires matching User.phoneHmac, verified raw phone, or valid organizer claimCode
+ *   - If player has no phoneHmac: requires valid organizer claimCode OR (teamJoinCode AND explicit verified phone)
+ *     so unclaimed profiles cannot be arbitrarily hijacked with just a shared WhatsApp joinCode
  * - Rejects already-claimed profiles (409 ALREADY_CLAIMED)
  * - Rejects users who already own another Player profile (400 USER_ALREADY_HAS_PLAYER)
  */
@@ -477,11 +568,13 @@ export async function claimShadowPlayer({
   userId,
   phone,
   teamJoinCode,
+  claimCode,
 }: {
   khelaghorId: string;
   userId: string | null | undefined;
   phone?: string;
   teamJoinCode?: string;
+  claimCode?: string;
 }): Promise<ClaimShadowPlayerResult> {
   if (!userId) {
     throw new PlayerPassportError(
@@ -509,8 +602,11 @@ export async function claimShadowPlayer({
           khelaghorId: true,
           name: true,
           userId: true,
+          isMinor: true,
           isClaimed: true,
           phoneHmac: true,
+          claimCodeHash: true,
+          claimCodeExpiresAt: true,
           mergedIntoPlayerId: true,
         },
       }),
@@ -548,6 +644,15 @@ export async function claimShadowPlayer({
       );
     }
 
+    // Child Protection Invariant: Minors cannot self-claim
+    if (player.isMinor) {
+      throw new PlayerPassportError(
+        bn.playerPassport.minorClaimBlockedError,
+        403,
+        "MINOR_SELF_CLAIM_BLOCKED"
+      );
+    }
+
     if (player.isClaimed || player.userId !== null) {
       throw new PlayerPassportError(
         bn.playerPassport.alreadyClaimedError,
@@ -564,6 +669,23 @@ export async function claimShadowPlayer({
       );
     }
 
+    // Verify organizer claim code if provided
+    const hasValidClaimCode = Boolean(
+      claimCode &&
+        player.claimCodeHash &&
+        hashClaimCode(claimCode) === player.claimCodeHash &&
+        player.claimCodeExpiresAt &&
+        player.claimCodeExpiresAt > new Date()
+    );
+
+    if (claimCode && player.claimCodeHash && !hasValidClaimCode) {
+      throw new PlayerPassportError(
+        bn.playerPassport.invalidClaimCodeError,
+        403,
+        "INVALID_CLAIM_CODE"
+      );
+    }
+
     // Legitimate ownership verification
     if (player.phoneHmac) {
       const userHmacMatches =
@@ -571,8 +693,8 @@ export async function claimShadowPlayer({
       const providedPhoneMatches =
         Boolean(phone) && verifyPhoneHmac(phone!, player.phoneHmac);
 
-      if (!userHmacMatches && !providedPhoneMatches) {
-        if (!phone) {
+      if (!userHmacMatches && !providedPhoneMatches && !hasValidClaimCode) {
+        if (!phone && !claimCode) {
           throw new PlayerPassportError(
             bn.playerPassport.verificationRequiredError,
             403,
@@ -586,37 +708,47 @@ export async function claimShadowPlayer({
         );
       }
     } else {
-      if (!teamJoinCode) {
-        throw new PlayerPassportError(
-          bn.playerPassport.verificationRequiredError,
-          403,
-          "VERIFICATION_REQUIRED"
-        );
-      }
+      // Player has NO phoneHmac (shadow profile)
+      // Harden: Do NOT allow arbitrary hijacking with shared teamJoinCode alone!
+      if (!hasValidClaimCode) {
+        // Must provide BOTH teamJoinCode AND explicit phone number, or an organizer claimCode
+        if (!teamJoinCode || !phone) {
+          throw new PlayerPassportError(
+            bn.playerPassport.verificationRequiredError,
+            403,
+            "VERIFICATION_REQUIRED"
+          );
+        }
 
-      const matchingSquadMember = await tx.squadMember.findFirst({
-        where: {
-          playerId: player.id,
-          isActive: true,
-          team: {
-            joinCode: teamJoinCode,
-            deletedAt: null,
+        const matchingSquadMember = await tx.squadMember.findFirst({
+          where: {
+            playerId: player.id,
+            isActive: true,
+            team: {
+              joinCode: teamJoinCode,
+              deletedAt: null,
+            },
+            tournament: {
+              deletedAt: null,
+            },
           },
-          tournament: {
-            deletedAt: null,
-          },
-        },
-        select: { id: true },
-      });
+          select: { id: true },
+        });
 
-      if (!matchingSquadMember) {
-        throw new PlayerPassportError(
-          bn.playerPassport.joinCodeMismatchError,
-          403,
-          "JOIN_CODE_VERIFICATION_FAILED"
-        );
+        if (!matchingSquadMember) {
+          throw new PlayerPassportError(
+            bn.playerPassport.joinCodeMismatchError,
+            403,
+            "JOIN_CODE_VERIFICATION_FAILED"
+          );
+        }
       }
     }
+
+    // Determine new phoneHmac to bind to player profile
+    const newPhoneHmac =
+      player.phoneHmac ||
+      (phone ? hashPhoneHmac(phone) : user.phoneHmac || null);
 
     // Atomic conditional update to prevent concurrent double-claim race
     const updated = await tx.player.updateMany({
@@ -629,6 +761,9 @@ export async function claimShadowPlayer({
       data: {
         userId,
         isClaimed: true,
+        phoneHmac: newPhoneHmac,
+        claimCodeHash: null,
+        claimCodeExpiresAt: null,
       },
     });
 

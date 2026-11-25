@@ -267,10 +267,11 @@ export async function handlePlayerPhotoPresign(
   const ext = contentType === "image/jpeg" ? "jpg" : contentType === "image/png" ? "png" : "webp";
   const key = `players/${playerId}/avatar-${Date.now()}.${ext}`;
 
-  // 5. Create presigned PUT upload URL
+  // 5. Create presigned PUT upload URL with signed ContentLength
   const presigned = await createPresignedUploadUrl({
     key,
     contentType,
+    contentLength: fileSize,
     expiresInSeconds: 300,
   });
 

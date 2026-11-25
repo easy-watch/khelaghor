@@ -92,9 +92,12 @@ export function getFallbackOgImageUrl(): string {
   return "/og-fallback.webp";
 }
 
+export const MAX_UPLOAD_SIZE_BYTES = 500 * 1024; // 500 KB limit for direct R2 uploads
+
 export interface PresignedUploadOptions {
   key: string;
   contentType?: string;
+  contentLength?: number;
   expiresInSeconds?: number;
 }
 
@@ -108,6 +111,7 @@ export interface PresignedUploadResult {
 /**
  * Generates an authenticated presigned PUT URL for client-side direct uploads.
  * Presigned URL expires after 5 minutes by default.
+ * Enforces ContentLength server-side on R2 when specified.
  */
 export async function createPresignedUploadUrl(
   options: PresignedUploadOptions,
@@ -116,8 +120,17 @@ export async function createPresignedUploadUrl(
   const {
     key,
     contentType = "image/webp",
+    contentLength,
     expiresInSeconds = 300,
   } = options;
+
+  if (contentLength !== undefined) {
+    if (contentLength <= 0 || contentLength > MAX_UPLOAD_SIZE_BYTES) {
+      throw new Error(
+        `Invalid contentLength: must be between 1 and ${MAX_UPLOAD_SIZE_BYTES} bytes`
+      );
+    }
+  }
 
   const bucketName = process.env.R2_BUCKET_NAME || R2_BUCKET_NAME;
 
@@ -125,6 +138,7 @@ export async function createPresignedUploadUrl(
     Bucket: bucketName,
     Key: key,
     ContentType: contentType,
+    ...(contentLength !== undefined ? { ContentLength: contentLength } : {}),
   });
 
   const uploadUrl = await getSignedUrl(client, command, {

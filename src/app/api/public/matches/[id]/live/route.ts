@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPublicLiveMatchState } from "@/lib/public/public-hub-service";
 import { createCachedResponse } from "@/lib/http/etag";
-import { rateLimiter, getClientIp, RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
+import { rateLimiter, RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/http/client-ip";
 import { bn } from "@/lib/i18n/bn";
 
 export async function GET(
@@ -12,7 +13,7 @@ export async function GET(
 
   // Rate limiting: 120 polls per minute per client IP
   const clientIp = getClientIp(req);
-  const rl = rateLimiter.check(
+  const rl = await rateLimiter.checkAsync(
     `live-poll:${clientIp}`,
     RATE_LIMIT_PRESETS.PUBLIC_LIVE_POLL
   );

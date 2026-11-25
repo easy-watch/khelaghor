@@ -486,6 +486,7 @@ describe("High-Leverage Security, Privacy & Integrity Batch (H5, H6, H7)", () =>
           khelaghorId: targetKhelaghorId,
           userId: newUser.id,
           teamJoinCode: "completely-wrong-join-code",
+          phone: "01799999999",
         })
       ).rejects.toMatchObject({
         status: 403,

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { rateLimiter, getClientIp, RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
+import { rateLimiter, RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/http/client-ip";
 import { PlayerPhotoPresignSchema } from "@/lib/player/player-photo-schema";
 import { handlePlayerPhotoPresign } from "@/lib/storage/player-photo";
 import { bn } from "@/lib/i18n/bn";
@@ -10,7 +11,7 @@ export async function POST(req: NextRequest) {
   const session = await auth();
 
   // 1. Sliding-window rate limit
-  const rl = rateLimiter.check(
+  const rl = await rateLimiter.checkAsync(
     `player-photo-presign:${clientIp}`,
     RATE_LIMIT_PRESETS.PLAYER_PHOTO_PRESIGN
   );

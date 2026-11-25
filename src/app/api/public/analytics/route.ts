@@ -1,20 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { rateLimiter, RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/http/client-ip";
 import { PublicAnalyticsEventSchema } from "@/lib/analytics/analytics-schema";
 import { recordPublicAnalyticsEvent } from "@/lib/analytics/analytics-service";
 import { bn } from "@/lib/i18n/bn";
-
-function getClientIp(req: NextRequest): string {
-  const forwarded = req.headers.get("x-forwarded-for");
-  if (forwarded) {
-    return forwarded.split(",")[0].trim();
-  }
-  const realIp = req.headers.get("x-real-ip");
-  if (realIp) {
-    return realIp.trim();
-  }
-  return "127.0.0.1";
-}
 
 /**
  * Public Analytics Ingestion Endpoint.
@@ -29,7 +18,7 @@ function getClientIp(req: NextRequest): string {
 export async function POST(req: NextRequest) {
   // 1. Sliding-window rate limit check
   const clientIp = getClientIp(req);
-  const rl = rateLimiter.check(clientIp, RATE_LIMIT_PRESETS.ANALYTICS_EVENT);
+  const rl = await rateLimiter.checkAsync(clientIp, RATE_LIMIT_PRESETS.ANALYTICS_EVENT);
 
   if (!rl.success) {
     return NextResponse.json(

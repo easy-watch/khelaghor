@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { joinTeamAsPlayer, TeamServiceError } from "@/lib/team/team-service";
-import { getClientIp } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/http/client-ip";
 import { bn } from "@/lib/i18n/bn";
 
 export async function POST(

@@ -6,16 +6,25 @@ import {
 } from "@/lib/storage/og-presign";
 
 export async function POST(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string; matchId: string }> }
 ) {
   const { id: tournamentId, matchId } = await params;
   const session = await auth();
 
+  let body: { contentType?: string; contentLength?: number } = {};
+  try {
+    body = await req.json();
+  } catch {
+    // Body is optional
+  }
+
   const result = await handleMatchOgPresign({
     tournamentId,
     matchId,
     userId: session?.user?.id,
+    contentType: body.contentType,
+    contentLength: body.contentLength,
   });
 
   if (!result.success) {

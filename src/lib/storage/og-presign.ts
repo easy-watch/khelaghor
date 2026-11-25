@@ -15,12 +15,14 @@ export const ALLOWED_OG_MIME_TYPES = [
   "image/jpeg",
 ] as const;
 export type AllowedOgMimeType = (typeof ALLOWED_OG_MIME_TYPES)[number];
+export const MAX_OG_UPLOAD_BYTES = 500 * 1024; // 500 KB limit for OG uploads
 
 export interface MatchOgPresignParams {
   tournamentId: string;
   matchId: string;
   userId: string | null | undefined;
   contentType?: string;
+  contentLength?: number;
   expiresInSeconds?: number;
 }
 
@@ -61,6 +63,7 @@ export interface TournamentOgPresignParams {
   tournamentId: string;
   userId: string | null | undefined;
   contentType?: string;
+  contentLength?: number;
   expiresInSeconds?: number;
 }
 
@@ -96,6 +99,7 @@ export async function handleMatchOgPresign(
     matchId,
     userId,
     contentType = "image/webp",
+    contentLength,
     expiresInSeconds = 300,
   } = params;
 
@@ -106,6 +110,19 @@ export async function handleMatchOgPresign(
       status: 400,
       error: "অননুমোদিত ফাইলের ধরন (শুধুমাত্র WebP, PNG বা JPEG গ্রহণযোগ্য)",
       code: "INVALID_CONTENT_TYPE",
+    };
+  }
+
+  // 1b. Content length validation (bounded to 500 KB)
+  if (
+    contentLength !== undefined &&
+    (contentLength <= 0 || contentLength > MAX_OG_UPLOAD_BYTES)
+  ) {
+    return {
+      success: false,
+      status: 400,
+      error: "ফাইলের সাইজ ৫০০ KB এর বেশি হতে পারবে না",
+      code: "FILE_TOO_LARGE",
     };
   }
 
@@ -160,10 +177,11 @@ export async function handleMatchOgPresign(
   // 5. Generate versioned key: og/t/{tid}/m/{mid}-v{v}.webp
   const key = getMatchCardKey(tournamentId, matchId, match.ogVersion);
 
-  // 6. Generate Cloudflare R2 presigned PUT upload URL
+  // 6. Generate Cloudflare R2 presigned PUT upload URL with signed ContentLength
   const presigned = await createPresignedUploadUrl({
     key,
     contentType,
+    contentLength,
     expiresInSeconds,
   });
 
@@ -292,6 +310,7 @@ export async function handleTournamentOgPresign(
     tournamentId,
     userId,
     contentType = "image/webp",
+    contentLength,
     expiresInSeconds = 300,
   } = params;
 
@@ -302,6 +321,19 @@ export async function handleTournamentOgPresign(
       status: 400,
       error: "অননুমোদিত ফাইলের ধরন (শুধুমাত্র WebP, PNG বা JPEG গ্রহণযোগ্য)",
       code: "INVALID_CONTENT_TYPE",
+    };
+  }
+
+  // 1b. Content length validation (bounded to 500 KB)
+  if (
+    contentLength !== undefined &&
+    (contentLength <= 0 || contentLength > MAX_OG_UPLOAD_BYTES)
+  ) {
+    return {
+      success: false,
+      status: 400,
+      error: "ফাইলের সাইজ ৫০০ KB এর বেশি হতে পারবে না",
+      code: "FILE_TOO_LARGE",
     };
   }
 
@@ -353,6 +385,7 @@ export async function handleTournamentOgPresign(
   const presigned = await createPresignedUploadUrl({
     key,
     contentType,
+    contentLength,
     expiresInSeconds,
   });
 

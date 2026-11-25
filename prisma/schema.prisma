@@ -150,6 +150,8 @@ model Player {
   isClaimed          Boolean            @default(false)
   isAvailableForHire Boolean            @default(false)
   mergedIntoPlayerId String?            // Set when duplicate shadow profile is merged
+  claimCodeHash      String?            // HMAC-SHA256 of organizer-issued single-use claim code
+  claimCodeExpiresAt DateTime?          // Expiration for organizer-issued shadow claim code
   careerStatsJson    Json?              // Cached { matchesFromLineup, runs, wickets, highScore, momCount }
 
   deletedAt          DateTime?
@@ -386,6 +388,7 @@ model MatchLineup {
 
   @@unique([matchId, playerId])
   @@index([matchId, teamId])
+  @@index([playerId])
 }
 
 model InningsSummary {
@@ -458,7 +461,7 @@ model MatchEvent {
 
   createdAt        DateTime        @default(now())
 
-  @@index([matchId, sequenceNo])
+  @@unique([matchId, sequenceNo])
   @@index([inningsId, sequenceNo])
   @@index([targetClientUuid])
 }
@@ -510,4 +513,14 @@ model AnalyticsEvent {
   @@index([eventName, createdAt])
   @@index([actorUserId, eventName])
   @@index([tournamentId])
+}
+
+model RateLimitBucket {
+  key         String   @id
+  count       Int      @default(0)
+  windowStart DateTime
+  expiresAt   DateTime
+  updatedAt   DateTime @updatedAt
+
+  @@index([expiresAt])
 }

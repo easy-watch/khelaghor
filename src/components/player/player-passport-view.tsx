@@ -76,6 +76,8 @@ export function PlayerPassportView({
   // Shadow Claiming State
   const [phoneInput, setPhoneInput] = useState("");
   const [joinCodeInput, setJoinCodeInput] = useState("");
+  const [claimCodeInput, setClaimCodeInput] = useState("");
+  const [claimMethod, setClaimMethod] = useState<"team" | "code">("team");
   const [isClaiming, setIsClaiming] = useState(false);
   const [claimError, setClaimError] = useState<string | null>(null);
   const [claimSuccess, setClaimSuccess] = useState(false);
@@ -151,7 +153,9 @@ export function PlayerPassportView({
     try {
       const payload = passport.requiresPhoneVerification
         ? { phone: phoneInput.trim() }
-        : { teamJoinCode: joinCodeInput.trim() };
+        : claimMethod === "code"
+          ? { claimCode: claimCodeInput.trim() }
+          : { teamJoinCode: joinCodeInput.trim(), phone: phoneInput.trim() };
 
       const res = await fetch(
         `/api/players/${encodeURIComponent(passport.khelaghorId)}/claim`,
@@ -178,7 +182,10 @@ export function PlayerPassportView({
   };
 
   const showClaimBox =
-    !passport.isClaimed && !authState.userHasOtherPlayer && !claimSuccess;
+    !passport.isClaimed &&
+    !passport.isMinor &&
+    !authState.userHasOtherPlayer &&
+    !claimSuccess;
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-5 overflow-x-hidden pb-12">
@@ -314,6 +321,23 @@ export function PlayerPassportView({
         </section>
       )}
 
+      {/* Minor Child Protection Notice */}
+      {passport.isMinor && !passport.isClaimed && (
+        <section className="rounded-2xl border border-sky-500/30 bg-sky-50/70 p-4 dark:bg-sky-950/20 sm:p-5">
+          <div className="flex items-start gap-2.5">
+            <Shield className="mt-0.5 h-5 w-5 shrink-0 text-sky-600 dark:text-sky-400" />
+            <div>
+              <h2 className="text-base font-bold text-foreground">
+                {bn.playerPassport.u18ProtectedBadge}
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {bn.playerPassport.minorClaimBlockedError}
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Shadow Profile Claiming Box */}
       {showClaimBox && (
         <section className="rounded-2xl border border-amber-500/30 bg-amber-50/70 p-4 dark:bg-amber-950/20 sm:p-5">
@@ -363,23 +387,90 @@ export function PlayerPassportView({
                     />
                   </div>
                 ) : (
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="claim-join-code"
-                      className="block text-sm font-medium text-foreground"
-                    >
-                      {bn.playerPassport.claimJoinCodeLabel}
-                    </label>
-                    <input
-                      id="claim-join-code"
-                      type="text"
-                      required
-                      value={joinCodeInput}
-                      onChange={(e) => setJoinCodeInput(e.target.value)}
-                      placeholder={bn.playerPassport.claimJoinCodePlaceholder}
-                      className="min-h-[48px] w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                    />
-                  </div>
+                  <>
+                    <div className="flex gap-2 rounded-xl bg-amber-100/60 p-1 dark:bg-amber-900/30">
+                      <button
+                        type="button"
+                        onClick={() => setClaimMethod("team")}
+                        className={`flex-1 rounded-lg py-2 text-xs font-semibold transition ${
+                          claimMethod === "team"
+                            ? "bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        দলের কোড ও ফোন
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setClaimMethod("code")}
+                        className={`flex-1 rounded-lg py-2 text-xs font-semibold transition ${
+                          claimMethod === "code"
+                            ? "bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {bn.playerPassport.claimCodeLabel}
+                      </button>
+                    </div>
+
+                    {claimMethod === "team" ? (
+                      <>
+                        <div className="space-y-1.5">
+                          <label
+                            htmlFor="claim-join-code"
+                            className="block text-sm font-medium text-foreground"
+                          >
+                            {bn.playerPassport.claimJoinCodeLabel}
+                          </label>
+                          <input
+                            id="claim-join-code"
+                            type="text"
+                            required
+                            value={joinCodeInput}
+                            onChange={(e) => setJoinCodeInput(e.target.value)}
+                            placeholder={bn.playerPassport.claimJoinCodePlaceholder}
+                            className="min-h-[48px] w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label
+                            htmlFor="claim-phone-bind"
+                            className="block text-sm font-medium text-foreground"
+                          >
+                            {bn.playerPassport.claimPhoneLabel}
+                          </label>
+                          <input
+                            id="claim-phone-bind"
+                            type="tel"
+                            inputMode="tel"
+                            required
+                            value={phoneInput}
+                            onChange={(e) => setPhoneInput(e.target.value)}
+                            placeholder={bn.playerPassport.claimPhonePlaceholder}
+                            className="min-h-[48px] w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                          />
+                        </div>
+                      </>
+                    ) : (
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="claim-code"
+                          className="block text-sm font-medium text-foreground"
+                        >
+                          {bn.playerPassport.claimCodeLabel}
+                        </label>
+                        <input
+                          id="claim-code"
+                          type="text"
+                          required
+                          value={claimCodeInput}
+                          onChange={(e) => setClaimCodeInput(e.target.value)}
+                          placeholder={bn.playerPassport.claimCodePlaceholder}
+                          className="min-h-[48px] w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        />
+                      </div>
+                    )}
+                  </>
                 )}
 
                 {claimError && (

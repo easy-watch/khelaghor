@@ -1128,6 +1128,11 @@ export const bn = {
     verificationRequiredError: "প্রোফাইল ক্লেইম করতে যাচাই তথ্য (ফোন নম্বর বা দলের জয়েন কোড) প্রয়োজন।",
     unauthorizedClaimError: "প্রোফাইল ক্লেইম করতে প্রথমে গুগল দিয়ে লগইন করুন।",
     rateLimitedClaimError: "অনেকবার চেষ্টা করা হয়েছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।",
+    minorClaimBlockedError:
+      "১৮ বছরের নিচের খেলোয়াড়ের প্রোফাইল সরাসরি ক্লেইম করা যাবে না। টুর্নামেন্ট আয়োজকের সাথে যোগাযোগ করুন।",
+    claimCodeLabel: "আয়োজকের ক্লেইম কোড",
+    claimCodePlaceholder: "যেমন: CLAIM-A1B2C3",
+    invalidClaimCodeError: "ক্লেইম কোডটি সঠিক নয় অথবা মেয়াদ শেষ হয়ে গেছে।",
     viewTournamentLink: "টুর্নামেন্ট দেখুন",
     backHomeBtn: "হোম পেজে ফিরুন",
   },

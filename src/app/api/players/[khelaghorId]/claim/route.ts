@@ -8,14 +8,7 @@ import {
 } from "@/lib/player/player-passport-service";
 import { RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
 import { bn } from "@/lib/i18n/bn";
-
-function getClientIp(req: NextRequest): string {
-  const forwarded = req.headers.get("x-forwarded-for");
-  if (forwarded) {
-    return forwarded.split(",")[0]?.trim() || "unknown";
-  }
-  return req.headers.get("x-real-ip") || "unknown";
-}
+import { getClientIp } from "@/lib/http/client-ip";
 
 export async function POST(
   req: NextRequest,
@@ -32,7 +25,7 @@ export async function POST(
   }
 
   // Guard against brute-forcing verification on a single target profile
-  const targetRateLimit = claimPlayerRateLimiter.check(
+  const targetRateLimit = await claimPlayerRateLimiter.checkAsync(
     `claim-target:${khelaghorId.toUpperCase()}`,
     RATE_LIMIT_PRESETS.CLAIM_TARGET_BURST
   );
@@ -47,7 +40,7 @@ export async function POST(
   }
 
   const clientIp = getClientIp(req);
-  const rateLimit = claimPlayerRateLimiter.check(
+  const rateLimit = await claimPlayerRateLimiter.checkAsync(
     `claim:${session.user.id}:${clientIp}`,
     {
       limit: 10,
@@ -95,6 +88,7 @@ export async function POST(
       userId: session.user.id,
       phone: parsed.data.phone,
       teamJoinCode: parsed.data.teamJoinCode,
+      claimCode: parsed.data.claimCode,
     });
 
     return NextResponse.json(result, { status: 200 });

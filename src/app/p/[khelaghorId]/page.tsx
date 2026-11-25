@@ -9,6 +9,7 @@ import {
   passportLookupRateLimiter,
 } from "@/lib/player/player-passport-service";
 import { PlayerPassportView } from "@/components/player/player-passport-view";
+import { getClientIpFromHeaders } from "@/lib/http/client-ip";
 import { bn } from "@/lib/i18n/bn";
 import { toBengaliDigits } from "@/lib/format/bangla";
 
@@ -72,13 +73,9 @@ async function PassportContent({ params }: PublicPlayerPassportPageProps) {
   const { khelaghorId } = await params;
 
   const reqHeaders = await headers();
-  const forwarded = reqHeaders.get("x-forwarded-for");
-  const clientIp =
-    (forwarded ? forwarded.split(",")[0]?.trim() : null) ||
-    reqHeaders.get("x-real-ip") ||
-    "unknown";
+  const clientIp = getClientIpFromHeaders(reqHeaders);
 
-  const rateLimit = passportLookupRateLimiter.check(`passport:${clientIp}`, {
+  const rateLimit = await passportLookupRateLimiter.checkAsync(`passport:${clientIp}`, {
     limit: 60,
     windowMs: 60_000,
   });

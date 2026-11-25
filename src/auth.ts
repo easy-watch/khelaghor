@@ -16,6 +16,13 @@ declare module "next-auth" {
   }
 }
 
+declare module "@auth/core/jwt" {
+  interface JWT {
+    id?: string;
+    userId?: string;
+  }
+}
+
 export const { handlers, signIn, signOut, auth } = NextAuth(() => {
   const googleCreds = getGoogleCredentials();
 
@@ -60,29 +67,34 @@ export const { handlers, signIn, signOut, auth } = NextAuth(() => {
       },
 
       async jwt({ token, user }) {
-        if (user?.email || token?.email) {
-          const email = user?.email || (token.email as string);
-          try {
-            const dbUser = await db.user.findUnique({
-              where: { email },
-              select: { id: true, name: true, email: true, avatarUrl: true },
-            });
-            if (dbUser) {
-              token.id = dbUser.id;
-              token.name = dbUser.name;
-              token.email = dbUser.email;
-              token.picture = dbUser.avatarUrl;
+        // Cache token.userId / token.id: avoid DB hits on every request once hydrated
+        if (!token.id || !token.userId || user) {
+          if (user?.email || token?.email) {
+            const email = user?.email || (token.email as string);
+            try {
+              const dbUser = await db.user.findUnique({
+                where: { email },
+                select: { id: true, name: true, email: true, avatarUrl: true },
+              });
+              if (dbUser) {
+                token.id = dbUser.id;
+                token.userId = dbUser.id;
+                token.name = dbUser.name;
+                token.email = dbUser.email;
+                token.picture = dbUser.avatarUrl;
+              }
+            } catch (error) {
+              console.error("Failed to attach db user id in jwt callback:", error);
             }
-          } catch (error) {
-            console.error("Failed to attach db user id in jwt callback:", error);
           }
         }
         return token;
       },
 
       async session({ session, token }) {
-        if (token?.id) {
-          session.user.id = token.id as string;
+        const userId = (token?.userId || token?.id) as string | undefined;
+        if (userId) {
+          session.user.id = userId;
         }
         return session;
       },

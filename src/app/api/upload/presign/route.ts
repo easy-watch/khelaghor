@@ -7,6 +7,7 @@ const UploadPresignRequestSchema = z.object({
   tournamentId: z.string().min(1, "tournamentId is required"),
   matchId: z.string().min(1, "matchId is required"),
   contentType: z.literal("image/webp").default("image/webp"),
+  contentLength: z.number().int().positive().max(500 * 1024).optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -34,13 +35,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { tournamentId, matchId, contentType } = parsed.data;
+  const { tournamentId, matchId, contentType, contentLength } = parsed.data;
 
   const result = await handleMatchOgPresign({
     tournamentId,
     matchId,
     userId: session?.user?.id,
     contentType,
+    contentLength,
   });
 
   if (!result.success) {

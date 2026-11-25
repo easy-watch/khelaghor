@@ -1,7 +1,11 @@
+import { db } from "@/lib/db";
+import { getClientIp, getClientIpFromHeaders } from "@/lib/http/client-ip";
+
+export { getClientIp, getClientIpFromHeaders };
+
 /**
- * In-memory sliding-window rate limiter for Khelaghor.
- * Protects against phone enumeration, bot spam on public registrations,
- * and DDoS on captain squad submissions.
+ * Sliding-window rate limiter with PostgreSQL RateLimitBucket backing for
+ * serverless deployments (Vercel) and safe in-memory LRU fallback for unit tests.
  */
 
 export interface RateLimitConfig {
@@ -19,38 +23,58 @@ export interface RateLimitResult {
   headers: Record<string, string>;
 }
 
+export interface RateLimiterOptions {
+  maxKeys?: number;
+  sharedDbInTest?: boolean;
+}
+
+let limiterSequence = 0;
+
 export class SlidingWindowRateLimiter {
   private requests: Map<string, number[]> = new Map();
   private lastPrunedAt: number = Date.now();
-  private readonly pruneIntervalMs: number = 60_000; // Prune inactive keys every minute
-  private readonly maxKeys: number = 10_000;
+  private readonly pruneIntervalMs: number = 60_000;
+  private readonly maxKeys: number;
+  private readonly sharedDbInTest: boolean;
+  private readonly instanceId: string;
+  private testClearEpoch = 0;
+  private keyResetEpochs: Map<string, number> = new Map();
+
+  constructor(options: RateLimiterOptions = {}) {
+    this.maxKeys = options.maxKeys ?? 10_000;
+    this.sharedDbInTest = options.sharedDbInTest ?? false;
+    limiterSequence += 1;
+    this.instanceId = `${process.pid}-${limiterSequence}`;
+  }
 
   /**
-   * Evaluates a rate limit check for a given identifier within a sliding window.
+   * Synchronous in-memory sliding-window check.
+   * Uses expired-first pruning + LRU eviction (by most recent activity)
+   * so flooding random keys cannot evict actively rate-limited buckets.
    */
   check(key: string, config: RateLimitConfig): RateLimitResult {
     const now = Date.now();
     this.maybePrune(now);
 
     if (!this.requests.has(key) && this.requests.size >= this.maxKeys) {
-      const oldestKey = this.requests.keys().next().value;
-      if (oldestKey !== undefined) {
-        this.requests.delete(oldestKey);
+      // First purge all expired entries immediately before evicting active keys
+      this.pruneExpired(now);
+      if (this.requests.size >= this.maxKeys) {
+        this.evictLeastRecentlyUsed(now, config.windowMs);
       }
     }
 
     const windowStart = now - config.windowMs;
     const timestamps = this.requests.get(key) || [];
-
-    // Filter out timestamps outside the active rolling window
     const validTimestamps = timestamps.filter((t) => t > windowStart);
 
     if (validTimestamps.length >= config.limit) {
-      // Exceeded limit
       const oldestInWindow = validTimestamps[0];
       const resetMs = Math.max(0, oldestInWindow + config.windowMs - now);
-      const retryAfterSec = Math.ceil(resetMs / 1000);
+      const retryAfterSec = Math.max(1, Math.ceil(resetMs / 1000));
 
+      // Refresh insertion order on access for true LRU semantics
+      this.requests.delete(key);
       this.requests.set(key, validTimestamps);
 
       return {
@@ -67,8 +91,8 @@ export class SlidingWindowRateLimiter {
       };
     }
 
-    // Allowed request: add current timestamp
     validTimestamps.push(now);
+    this.requests.delete(key);
     this.requests.set(key, validTimestamps);
 
     const remaining = config.limit - validTimestamps.length;
@@ -89,10 +113,112 @@ export class SlidingWindowRateLimiter {
   }
 
   /**
+   * Serverless-safe distributed check backed by PostgreSQL RateLimitBucket.
+   * Falls back cleanly to in-memory check if DB is mocked or unavailable in unit tests.
+   */
+  async checkAsync(key: string, config: RateLimitConfig): Promise<RateLimitResult> {
+    const memResult = this.check(key, config);
+    if (!memResult.success) {
+      return memResult;
+    }
+
+    if (typeof db?.$queryRaw !== "function") {
+      return memResult;
+    }
+
+    const dbKey = this.resolveDbKey(key);
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + config.windowMs);
+
+    try {
+      const rows = await db.$queryRaw<
+        Array<{ count: number; windowStart: Date; expiresAt: Date }>
+      >`
+        INSERT INTO "RateLimitBucket" ("key", "count", "windowStart", "expiresAt", "updatedAt")
+        VALUES (${dbKey}, 1, ${now}, ${expiresAt}, ${now})
+        ON CONFLICT ("key") DO UPDATE SET
+          "count" = CASE
+            WHEN "RateLimitBucket"."expiresAt" <= ${now} THEN 1
+            ELSE "RateLimitBucket"."count" + 1
+          END,
+          "windowStart" = CASE
+            WHEN "RateLimitBucket"."expiresAt" <= ${now} THEN ${now}
+            ELSE "RateLimitBucket"."windowStart"
+          END,
+          "expiresAt" = CASE
+            WHEN "RateLimitBucket"."expiresAt" <= ${now} THEN ${expiresAt}
+            ELSE "RateLimitBucket"."expiresAt"
+          END,
+          "updatedAt" = ${now}
+        RETURNING "count", "windowStart", "expiresAt"
+      `;
+
+      // Occasional opportunistic cleanup of expired buckets (~1% of requests)
+      if (Math.random() < 0.01 && typeof db.$executeRaw === "function") {
+        void db.$executeRaw`
+          DELETE FROM "RateLimitBucket" WHERE "expiresAt" < NOW() - INTERVAL '1 hour'
+        `.catch(() => {});
+      }
+
+      const row = rows[0];
+      if (!row) {
+        return memResult;
+      }
+
+      const count = Number(row.count);
+      const bucketExpiresAt = new Date(row.expiresAt);
+      const resetMs = Math.max(0, bucketExpiresAt.getTime() - now.getTime());
+
+      if (count > config.limit) {
+        const retryAfterSec = Math.max(1, Math.ceil(resetMs / 1000));
+        return {
+          success: false,
+          limit: config.limit,
+          remaining: 0,
+          resetMs,
+          headers: {
+            "X-RateLimit-Limit": config.limit.toString(),
+            "X-RateLimit-Remaining": "0",
+            "X-RateLimit-Reset": Math.ceil(
+              (now.getTime() + resetMs) / 1000
+            ).toString(),
+            "Retry-After": retryAfterSec.toString(),
+          },
+        };
+      }
+
+      const remaining = Math.max(0, config.limit - count);
+      return {
+        success: true,
+        limit: config.limit,
+        remaining,
+        resetMs,
+        headers: {
+          "X-RateLimit-Limit": config.limit.toString(),
+          "X-RateLimit-Remaining": remaining.toString(),
+          "X-RateLimit-Reset": Math.ceil(
+            (now.getTime() + resetMs) / 1000
+          ).toString(),
+        },
+      };
+    } catch {
+      // Clean fallback for mocked or offline unit-test environments
+      return memResult;
+    }
+  }
+
+  /**
    * Resets rate limit for a specific key (useful for tests or admin override).
    */
   reset(key: string): void {
     this.requests.delete(key);
+    this.keyResetEpochs.set(key, (this.keyResetEpochs.get(key) ?? 0) + 1);
+    if (
+      process.env.NODE_ENV !== "test" &&
+      typeof db?.rateLimitBucket?.deleteMany === "function"
+    ) {
+      void db.rateLimitBucket.deleteMany({ where: { key } }).catch(() => {});
+    }
   }
 
   /**
@@ -100,6 +226,16 @@ export class SlidingWindowRateLimiter {
    */
   clear(): void {
     this.requests.clear();
+    this.testClearEpoch += 1;
+    this.keyResetEpochs.clear();
+  }
+
+  private resolveDbKey(key: string): string {
+    if (process.env.NODE_ENV === "test" && !this.sharedDbInTest) {
+      const keyEpoch = this.keyResetEpochs.get(key) ?? 0;
+      return `test:${this.instanceId}:${this.testClearEpoch}:${keyEpoch}:${key}`;
+    }
+    return key;
   }
 
   private maybePrune(now: number): void {
@@ -107,8 +243,10 @@ export class SlidingWindowRateLimiter {
       return;
     }
     this.lastPrunedAt = now;
+    this.pruneExpired(now);
+  }
 
-    // Remove keys where all timestamps are older than 1 hour
+  private pruneExpired(now: number): void {
     const maxRetention = 3_600_000;
     for (const [key, timestamps] of this.requests.entries()) {
       const active = timestamps.filter((t) => t > now - maxRetention);
@@ -119,27 +257,36 @@ export class SlidingWindowRateLimiter {
       }
     }
   }
+
+  private evictLeastRecentlyUsed(now: number, currentWindowMs: number): void {
+    // Prefer evicting an unblocked (1-hit or non-saturated) stale entry before any blocked entry
+    let candidateKey: string | undefined;
+    let candidateLastSeen = Infinity;
+
+    for (const [key, timestamps] of this.requests.entries()) {
+      const active = timestamps.filter((t) => t > now - currentWindowMs);
+      if (active.length === 0) {
+        this.requests.delete(key);
+        return;
+      }
+      const lastSeen = active[active.length - 1] ?? 0;
+      if (active.length === 1 && lastSeen < candidateLastSeen) {
+        candidateLastSeen = lastSeen;
+        candidateKey = key;
+      }
+    }
+
+    if (candidateKey === undefined) {
+      candidateKey = this.requests.keys().next().value;
+    }
+    if (candidateKey !== undefined) {
+      this.requests.delete(candidateKey);
+    }
+  }
 }
 
 // Global singleton instance
 export const rateLimiter = new SlidingWindowRateLimiter();
-
-/**
- * Extracts client IP address from request headers (x-forwarded-for, x-real-ip)
- * or falls back to '127.0.0.1'.
- */
-export function getClientIp(req: Request): string {
-  const forwarded = req.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  const realIp = req.headers.get("x-real-ip")?.trim();
-  if (realIp) {
-    return realIp;
-  }
-  return "127.0.0.1";
-}
 
 // Standard rate-limit policy presets
 export const RATE_LIMIT_PRESETS = {
@@ -198,7 +345,7 @@ export const RATE_LIMIT_PRESETS = {
     limit: 10,
     windowMs: 10 * 60 * 1000,
   },
-  /** Scorer PIN match burst cap: 25 attempts per 10 minutes per match (guards against distributed PIN brute-force) */
+  /** Scorer PIN match bad-attempt burst cap: 25 bad attempts per 10 minutes per match (never blocks valid PINs from clean IPs) */
   SCORER_PIN_MATCH_BURST: {
     limit: 25,
     windowMs: 10 * 60 * 1000,

@@ -12,6 +12,7 @@ import {
 import {
   getPublicPlayerPassport,
   claimShadowPlayer,
+  generateOrganizerClaimCode,
   claimPlayerRateLimiter,
   passportLookupRateLimiter,
 } from "@/lib/player/player-passport-service";
@@ -495,7 +496,7 @@ describe("Task 5.4: Public Player Passport (/p/[khelaghorId]) & Shadow Claiming"
     });
   });
 
-  it("claims phone-less shadow profile only with matching teamJoinCode", async () => {
+  it("claims phone-less shadow profile with matching teamJoinCode and verified phone", async () => {
     const shadowId = generateKhelaghorId(
       Math.floor(100000 + Math.random() * 800000)
     );
@@ -525,7 +526,7 @@ describe("Task 5.4: Public Player Passport (/p/[khelaghorId]) & Shadow Claiming"
       },
     });
 
-    // Missing joinCode -> 403 VERIFICATION_REQUIRED
+    // Missing joinCode or phone -> 403 VERIFICATION_REQUIRED
     await expect(
       claimShadowPlayer({
         khelaghorId: shadowId,
@@ -536,25 +537,154 @@ describe("Task 5.4: Public Player Passport (/p/[khelaghorId]) & Shadow Claiming"
       code: "VERIFICATION_REQUIRED",
     });
 
-    // Wrong joinCode -> 403 JOIN_CODE_VERIFICATION_FAILED
+    // TeamJoinCode alone without phone -> 403 VERIFICATION_REQUIRED
+    await expect(
+      claimShadowPlayer({
+        khelaghorId: shadowId,
+        userId: user.id,
+        teamJoinCode,
+      })
+    ).rejects.toMatchObject({
+      status: 403,
+      code: "VERIFICATION_REQUIRED",
+    });
+
+    // Wrong joinCode with phone -> 403 JOIN_CODE_VERIFICATION_FAILED
     await expect(
       claimShadowPlayer({
         khelaghorId: shadowId,
         userId: user.id,
         teamJoinCode: "wrong-code-123",
+        phone: "01711111111",
       })
     ).rejects.toMatchObject({
       status: 403,
       code: "JOIN_CODE_VERIFICATION_FAILED",
     });
 
-    // Valid teamJoinCode -> succeeds
+    // Valid teamJoinCode + verified phone -> succeeds
     const result = await claimShadowPlayer({
       khelaghorId: shadowId,
       userId: user.id,
       teamJoinCode,
+      phone: "01711111111",
     });
     expect(result.success).toBe(true);
     expect(result.player.isClaimed).toBe(true);
+  });
+
+  it("blocks self-claiming isMinor: true profiles via shared teamJoinCode", async () => {
+    const minorShadowId = generateKhelaghorId(
+      Math.floor(100000 + Math.random() * 800000)
+    );
+    const minorPlayer = await db.player.create({
+      data: {
+        khelaghorId: minorShadowId,
+        name: "কিশোর খেলোয়াড়",
+        phoneHmac: null,
+        isMinor: true,
+        isClaimed: false,
+        userId: null,
+      },
+    });
+
+    await db.squadMember.create({
+      data: {
+        tournamentId,
+        teamId: teamAId,
+        playerId: minorPlayer.id,
+        joinedVia: "CAPTAIN_LINK",
+      },
+    });
+
+    const user = await db.user.create({
+      data: {
+        name: "কিশোর দাবিদার",
+        email: `minor-claim-${runId}@khelaghor.test`,
+      },
+    });
+
+    await expect(
+      claimShadowPlayer({
+        khelaghorId: minorShadowId,
+        userId: user.id,
+        teamJoinCode,
+        phone: "01722222222",
+      })
+    ).rejects.toMatchObject({
+      status: 403,
+      code: "MINOR_SELF_CLAIM_BLOCKED",
+    });
+  });
+
+  it("claims shadow profile using organizer-issued claimCode", async () => {
+    const shadowId = generateKhelaghorId(
+      Math.floor(100000 + Math.random() * 800000)
+    );
+    const player = await db.player.create({
+      data: {
+        khelaghorId: shadowId,
+        name: "কোড দিয়ে ক্লেইম খেলোয়াড়",
+        phoneHmac: null,
+        isClaimed: false,
+        userId: null,
+      },
+    });
+
+    await db.squadMember.create({
+      data: {
+        tournamentId,
+        teamId: teamAId,
+        playerId: player.id,
+        joinedVia: "ORGANIZER_MANUAL",
+      },
+    });
+
+    // Organizer issues claim code
+    const { claimCode } = await generateOrganizerClaimCode({
+      playerId: player.id,
+      organizerUserId: organizerId,
+    });
+    expect(claimCode).toMatch(/^CLAIM-[A-F0-9]{6}$/);
+
+    const user = await db.user.create({
+      data: {
+        name: "কোড ব্যবহারকারী খেলোয়াড়",
+        email: `code-claim-${runId}@khelaghor.test`,
+      },
+    });
+
+    // Invalid code -> 403 INVALID_CLAIM_CODE
+    await expect(
+      claimShadowPlayer({
+        khelaghorId: shadowId,
+        userId: user.id,
+        claimCode: "CLAIM-WRONG1",
+      })
+    ).rejects.toMatchObject({
+      status: 403,
+      code: "INVALID_CLAIM_CODE",
+    });
+
+    // Valid claimCode -> succeeds
+    const result = await claimShadowPlayer({
+      khelaghorId: shadowId,
+      userId: user.id,
+      claimCode,
+    });
+    expect(result.success).toBe(true);
+    expect(result.player.isClaimed).toBe(true);
+
+    // Re-claim attempt -> 409 ALREADY_CLAIMED
+    await expect(
+      claimShadowPlayer({
+        khelaghorId: shadowId,
+        userId: user.id,
+        claimCode,
+      })
+    ).rejects.toMatchObject({
+      status: 409,
+      code: "ALREADY_CLAIMED",
+    });
   });
 });
