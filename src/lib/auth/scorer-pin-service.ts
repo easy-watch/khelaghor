@@ -19,7 +19,7 @@ const BANGLA_TO_ASCII_DIGITS: Record<string, string> = {
   "৯": "9",
 };
 
-function getScorerPinSecret(overrideSecret?: string): string {
+export function getScorerPinSecret(overrideSecret?: string): string {
   if (overrideSecret) return overrideSecret;
   if (process.env.SCORER_PIN_SECRET) return process.env.SCORER_PIN_SECRET;
   if (process.env.NODE_ENV === "production") {

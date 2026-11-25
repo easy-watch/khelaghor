@@ -1098,6 +1098,7 @@ export async function getTournamentTeams(
               area: true,
               playingRole: true,
               isMinor: true,
+              isClaimed: true,
             },
           },
         },

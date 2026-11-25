@@ -22,6 +22,7 @@ import {
   AlertCircle,
   ExternalLink,
   GitMerge,
+  KeyRound,
 } from "lucide-react";
 import { PlayerMergeModal } from "@/components/player/player-merge-modal";
 
@@ -32,6 +33,7 @@ interface PlayerInfo {
   area?: string | null;
   playingRole: string;
   isMinor: boolean;
+  isClaimed?: boolean;
 }
 
 interface SquadMemberItem {
@@ -84,6 +86,9 @@ export function TeamsDashboard({
   const [actionInProgress, setActionInProgress] = useState<string | null>(null);
   const [showMergeModal, setShowMergeModal] = useState(false);
   const [mergePreselectedId, setMergePreselectedId] = useState<string | null>(null);
+  const [claimCodes, setClaimCodes] = useState<Record<string, string>>({});
+  const [generatingClaimId, setGeneratingClaimId] = useState<string | null>(null);
+  const [copiedClaimId, setCopiedClaimId] = useState<string | null>(null);
 
   // Group teams by status
   const approvedTeams = teams
@@ -158,6 +163,40 @@ export function TeamsDashboard({
       alert(msg);
     } finally {
       setActionInProgress(null);
+    }
+  };
+
+  const handleGenerateClaimCode = async (playerId: string) => {
+    setGeneratingClaimId(playerId);
+    try {
+      const res = await fetch(
+        `/api/tournaments/${tournamentId}/players/${playerId}/claim-code`,
+        { method: "POST" }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || bn.common.error);
+      }
+      if (data.claimCode) {
+        setClaimCodes((prev) => ({ ...prev, [playerId]: data.claimCode }));
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : bn.common.error;
+      alert(msg);
+    } finally {
+      setGeneratingClaimId(null);
+    }
+  };
+
+  const handleCopyClaimCode = async (playerId: string, code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedClaimId(playerId);
+      setTimeout(() => {
+        setCopiedClaimId((curr) => (curr === playerId ? null : curr));
+      }, 2000);
+    } catch {
+      // Fallback ignored
     }
   };
 
@@ -548,12 +587,60 @@ export function TeamsDashboard({
                                 </div>
                               </div>
 
-                              <div className="flex items-center gap-1.5 shrink-0">
+                              <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
                                 <span className="font-mono text-[10px] text-slate-400">
                                   {member.player.khelaghorId.startsWith("TEMP-")
                                     ? ""
                                     : member.player.khelaghorId}
                                 </span>
+                                {!member.player.isClaimed && !member.player.isMinor && (
+                                  claimCodes[member.player.id] ? (
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() =>
+                                        handleCopyClaimCode(
+                                          member.player.id,
+                                          claimCodes[member.player.id]
+                                        )
+                                      }
+                                      className="h-6 px-2 text-[10px] font-mono border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 cursor-pointer gap-1"
+                                      title={bn.playerPassport.copyClaimCodeBtn}
+                                    >
+                                      {copiedClaimId === member.player.id ? (
+                                        <>
+                                          <Check className="size-2.5 text-emerald-600" />
+                                          <span>{bn.playerPassport.claimCodeCopied}</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Copy className="size-2.5" />
+                                          <span>{claimCodes[member.player.id]}</span>
+                                        </>
+                                      )}
+                                    </Button>
+                                  ) : (
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      disabled={generatingClaimId === member.player.id}
+                                      onClick={() =>
+                                        handleGenerateClaimCode(member.player.id)
+                                      }
+                                      className="h-6 px-1.5 text-[10px] text-amber-700 hover:text-amber-900 hover:bg-amber-50 cursor-pointer gap-1"
+                                      title={bn.playerPassport.generateClaimCodeBtn}
+                                    >
+                                      <KeyRound className="size-2.5 shrink-0" />
+                                      <span>
+                                        {generatingClaimId === member.player.id
+                                          ? bn.playerPassport.generatingClaimCode
+                                          : bn.playerPassport.generateClaimCodeBtn}
+                                      </span>
+                                    </Button>
+                                  )
+                                )}
                                 <Button
                                   variant="ghost"
                                   size="sm"

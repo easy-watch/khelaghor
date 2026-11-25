@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "smoke": "tsx scripts/smoke-test.ts",
+    "smoke": "vitest run src/lib/smoke/knockout-24-team-smoke.test.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

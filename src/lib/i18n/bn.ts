@@ -1133,8 +1133,21 @@ export const bn = {
     claimCodeLabel: "আয়োজকের ক্লেইম কোড",
     claimCodePlaceholder: "যেমন: CLAIM-A1B2C3",
     invalidClaimCodeError: "ক্লেইম কোডটি সঠিক নয় অথবা মেয়াদ শেষ হয়ে গেছে।",
+    generateClaimCodeBtn: "ক্লেইম কোড তৈরি করুন",
+    generatingClaimCode: "তৈরি হচ্ছে...",
+    copyClaimCodeBtn: "কোড কপি করুন",
+    claimCodeCopied: "ক্লেইম কোড কপি হয়েছে!",
     viewTournamentLink: "টুর্নামেন্ট দেখুন",
     backHomeBtn: "হোম পেজে ফিরুন",
+  },
+  errorPages: {
+    errorTitle: "দুঃখিত, একটি সমস্যা হয়েছে",
+    errorDesc: "পেজটি লোড করার সময় অপ্রত্যাশিত ত্রুটি ঘটেছে। অনুগ্রহ করে আবার চেষ্টা করুন।",
+    retryBtn: "আবার চেষ্টা করুন",
+    homeBtn: "হোম পেজে ফিরুন",
+    notFoundCode: "৪০৪",
+    notFoundTitle: "পৃষ্ঠাটি খুঁজে পাওয়া যায়নি",
+    notFoundDesc: "আপনি যে লিঙ্কটি খুঁজছেন তা সরিয়ে ফেলা হয়েছে বা বর্তমানে পাওয়া যাচ্ছে না।",
   },
 } as const;
 

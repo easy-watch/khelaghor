@@ -9,12 +9,12 @@ export const passportLookupRateLimiter = new SlidingWindowRateLimiter();
 export const claimPlayerRateLimiter = new SlidingWindowRateLimiter();
 
 export class PlayerPassportError extends Error {
-  readonly status: 400 | 401 | 403 | 404 | 409;
+  readonly status: 400 | 401 | 403 | 404 | 409 | 500;
   readonly code: string;
 
   constructor(
     message: string,
-    status: 400 | 401 | 403 | 404 | 409,
+    status: 400 | 401 | 403 | 404 | 409 | 500,
     code: string
   ) {
     super(message);
@@ -466,24 +466,38 @@ export interface ClaimShadowPlayerResult {
   };
 }
 
+function getClaimCodeSecret(): string {
+  const secret = process.env.CLAIM_CODE_SECRET || process.env.PHONE_HMAC_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new PlayerPassportError(
+      "সার্ভার কনফিগারেশন ত্রুটি: CLAIM_CODE_SECRET বা PHONE_HMAC_SECRET সেট করা নেই",
+      500,
+      "CONFIG_ERROR"
+    );
+  }
+  return "dev-claim-secret-for-local-testing-only";
+}
+
 export function hashClaimCode(code: string): string {
-  const secret = process.env.PHONE_HMAC_SECRET || "default-claim-secret";
   return crypto
-    .createHmac("sha256", secret)
+    .createHmac("sha256", getClaimCodeSecret())
     .update(code.trim().toUpperCase())
     .digest("hex");
 }
 
 /**
  * Allows authorized tournament staff (OWNER / SCORER) to issue a secure claim code
- * for an unclaimed shadow player in their tournament.
+ * for an unclaimed non-minor shadow player in their tournament.
  */
 export async function generateOrganizerClaimCode({
   playerId,
   organizerUserId,
+  tournamentId,
 }: {
   playerId: string;
   organizerUserId: string;
+  tournamentId?: string;
 }) {
   const player = await db.player.findFirst({
     where: { id: playerId, deletedAt: null },
@@ -495,6 +509,14 @@ export async function generateOrganizerClaimCode({
       "খেলোয়াড় খুঁজে পাওয়া যায়নি",
       404,
       "PLAYER_NOT_FOUND"
+    );
+  }
+
+  if (player.isMinor) {
+    throw new PlayerPassportError(
+      bn.playerPassport.minorClaimBlockedError,
+      403,
+      "MINOR_SELF_CLAIM_BLOCKED"
     );
   }
 
@@ -510,6 +532,8 @@ export async function generateOrganizerClaimCode({
     where: {
       playerId,
       isActive: true,
+      ...(tournamentId ? { tournamentId } : {}),
+      team: { deletedAt: null },
       tournament: {
         deletedAt: null,
         OR: [

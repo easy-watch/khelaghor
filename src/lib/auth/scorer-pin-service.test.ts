@@ -10,7 +10,9 @@ import {
   TournamentFormat,
 } from "@prisma/client";
 import {
+  getScorerPinSecret,
   resolveScorerAuth,
+  ScorerPinError,
   SCORER_SESSION_COOKIE,
 } from "./scorer-pin-service";
 import type { ScoringEvent } from "@/lib/cricket/scoring-reducer";
@@ -606,5 +608,85 @@ describe("Task 4.3: Scorer Staff PIN-Link & Epoch Takeover", () => {
       })
     );
     expect(blockedRes.status).toBe(429);
+  });
+
+  it("checks failure buckets before verifyScorerPinOrToken and does not consume failure quota on valid PINs", { timeout: 15000 }, async () => {
+    // Create a valid 6-digit PIN link
+    mockAuth.mockResolvedValueOnce({ user: { id: ownerUserId } });
+    const createRes = await scorerLinksPost(
+      new NextRequest(`http://localhost/api/tournaments/${tournamentId}/scorer-links`, {
+        method: "POST",
+        body: JSON.stringify({
+          label: "ভেরিফাইড স্কোরার",
+          customPin: "654321",
+          scopedMatchId: match1Id,
+        }),
+      }),
+      { params: Promise.resolve({ id: tournamentId }) }
+    );
+    expect(createRes.status).toBe(201);
+    const { staff } = await createRes.json();
+
+    // Legitimate scorer logs in 12 times from shared ground Wi-Fi IP -> never consumes failure quota
+    for (let i = 0; i < 12; i++) {
+      const okRes = await scorerAuthPost(
+        new NextRequest("http://localhost/api/scorer/auth", {
+          method: "POST",
+          headers: { "x-forwarded-for": "198.51.100.10" },
+          body: JSON.stringify({ matchId: match1Id, pin: "654321", staffId: staff.id }),
+        })
+      );
+      expect(okRes.status).toBe(200);
+    }
+
+    // Attacker sends 10 bad PINs for that staffId from another IP -> trips per-staff failure bucket (10)
+    for (let i = 0; i < 10; i++) {
+      const failRes = await scorerAuthPost(
+        new NextRequest("http://localhost/api/scorer/auth", {
+          method: "POST",
+          headers: { "x-forwarded-for": `198.51.100.${50 + i}` },
+          body: JSON.stringify({ matchId: match1Id, pin: "999999", staffId: staff.id }),
+        })
+      );
+      expect(failRes.status).toBe(401);
+    }
+
+    // Next PIN guess for that staffId is blocked at 429 BEFORE DB verification
+    const lockedRes = await scorerAuthPost(
+      new NextRequest("http://localhost/api/scorer/auth", {
+        method: "POST",
+        headers: { "x-forwarded-for": "198.51.100.99" },
+        body: JSON.stringify({ matchId: match1Id, pin: "111111", staffId: staff.id }),
+      })
+    );
+    expect(lockedRes.status).toBe(429);
+  });
+
+  it("fails closed with 500 CONFIG_ERROR in production when SCORER_PIN_SECRET and AUTH_SECRET are missing", () => {
+    const origNodeEnv = process.env.NODE_ENV;
+    const origPin = process.env.SCORER_PIN_SECRET;
+    const origAuth = process.env.AUTH_SECRET;
+    const origNextAuth = process.env.NEXTAUTH_SECRET;
+
+    try {
+      vi.stubEnv("NODE_ENV", "production");
+      delete process.env.SCORER_PIN_SECRET;
+      delete process.env.AUTH_SECRET;
+      delete process.env.NEXTAUTH_SECRET;
+
+      expect(() => getScorerPinSecret()).toThrowError(ScorerPinError);
+      try {
+        getScorerPinSecret();
+      } catch (err) {
+        expect((err as ScorerPinError).status).toBe(500);
+        expect((err as ScorerPinError).code).toBe("CONFIG_ERROR");
+      }
+    } finally {
+      vi.unstubAllEnvs();
+      if (origNodeEnv !== undefined) vi.stubEnv("NODE_ENV", origNodeEnv);
+      if (origPin !== undefined) process.env.SCORER_PIN_SECRET = origPin;
+      if (origAuth !== undefined) process.env.AUTH_SECRET = origAuth;
+      if (origNextAuth !== undefined) process.env.NEXTAUTH_SECRET = origNextAuth;
+    }
   });
 });

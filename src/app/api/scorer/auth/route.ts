@@ -36,38 +36,91 @@ export async function POST(req: NextRequest) {
   }
 
   const ip = getClientIp(req);
+  const { matchId, pin, token, staffId } = parsed.data;
+  const ipKey = `scorer-pin:${ip}:${matchId}`;
+  const matchKey = `scorer-pin-match:${matchId}`;
+  const staffKey = staffId ? `scorer-pin-staff:${staffId}:${matchId}` : null;
 
-  // Per-IP + match attempt rate limit (protects against single-IP brute force without DoS-locking other scorers)
-  const rateCheck = await rateLimiter.checkAsync(
-    `scorer-pin:${ip}:${parsed.data.matchId}`,
+  // 1. Pre-verification lockout checks (read-only peek so valid attempts never burn quota)
+  const ipLockCheck = await rateLimiter.peekAsync(
+    ipKey,
     RATE_LIMIT_PRESETS.SCORER_PIN_AUTH
   );
-
-  if (!rateCheck.success) {
+  if (!ipLockCheck.success) {
     return NextResponse.json(
       { error: bn.scorerPin.rateLimitedError, code: "RATE_LIMITED" },
-      { status: 429, headers: rateCheck.headers }
+      { status: 429, headers: ipLockCheck.headers }
     );
   }
 
+  // Only enforce PIN brute-force buckets on PIN guesses (magic link tokens are 192-bit random)
+  if (!token) {
+    if (staffKey) {
+      const staffLockCheck = await rateLimiter.peekAsync(
+        staffKey,
+        RATE_LIMIT_PRESETS.SCORER_PIN_STAFF_BURST
+      );
+      if (!staffLockCheck.success) {
+        return NextResponse.json(
+          { error: bn.scorerPin.rateLimitedError, code: "RATE_LIMITED" },
+          { status: 429, headers: staffLockCheck.headers }
+        );
+      }
+    }
+
+    const matchLockCheck = await rateLimiter.peekAsync(
+      matchKey,
+      RATE_LIMIT_PRESETS.SCORER_PIN_MATCH_BURST
+    );
+    if (!matchLockCheck.success) {
+      return NextResponse.json(
+        { error: bn.scorerPin.rateLimitedError, code: "RATE_LIMITED" },
+        { status: 429, headers: matchLockCheck.headers }
+      );
+    }
+  }
+
+  // 2. Verify PIN or magic link token
   const verification = await verifyScorerPinOrToken({
-    matchId: parsed.data.matchId,
-    pin: parsed.data.pin ?? null,
-    token: parsed.data.token ?? null,
-    staffId: parsed.data.staffId ?? null,
+    matchId,
+    pin: pin ?? null,
+    token: token ?? null,
+    staffId: staffId ?? null,
   });
 
   if (!verification.authorized || !verification.staff) {
-    // Only record failed attempts against the match-level bad-attempt bucket so
-    // an attacker sending 25 bad PINs cannot DoS-lock a legitimate scorer's valid PIN.
-    const matchBadBurst = await rateLimiter.checkAsync(
-      `scorer-pin-match:${parsed.data.matchId}`,
+    // 3. Record failure against IP, staff+match, and match-level bad-attempt buckets ONLY on invalid attempts
+    const ipFail = await rateLimiter.checkAsync(
+      ipKey,
+      RATE_LIMIT_PRESETS.SCORER_PIN_AUTH
+    );
+    const staffFail = staffKey
+      ? await rateLimiter.checkAsync(
+          staffKey,
+          RATE_LIMIT_PRESETS.SCORER_PIN_STAFF_BURST
+        )
+      : null;
+    const matchFail = await rateLimiter.checkAsync(
+      matchKey,
       RATE_LIMIT_PRESETS.SCORER_PIN_MATCH_BURST
     );
-    if (!matchBadBurst.success) {
+
+    if (!ipFail.success) {
       return NextResponse.json(
         { error: bn.scorerPin.rateLimitedError, code: "RATE_LIMITED" },
-        { status: 429, headers: matchBadBurst.headers }
+        { status: 429, headers: ipFail.headers }
+      );
+    }
+    if (staffFail && !staffFail.success) {
+      return NextResponse.json(
+        { error: bn.scorerPin.rateLimitedError, code: "RATE_LIMITED" },
+        { status: 429, headers: staffFail.headers }
+      );
+    }
+    if (!matchFail.success) {
+      return NextResponse.json(
+        { error: bn.scorerPin.rateLimitedError, code: "RATE_LIMITED" },
+        { status: 429, headers: matchFail.headers }
       );
     }
 
@@ -76,7 +129,7 @@ export async function POST(req: NextRequest) {
         error: verification.message || bn.scorerPin.invalidPinError,
         code: verification.code || "INVALID_PIN",
       },
-      { status: verification.status || 401, headers: rateCheck.headers }
+      { status: verification.status || 401, headers: ipFail.headers }
     );
   }
 
@@ -105,7 +158,7 @@ export async function POST(req: NextRequest) {
         pinExpiresAt: verification.staff.pinExpiresAt,
       },
     },
-    { headers: rateCheck.headers }
+    { headers: ipLockCheck.headers }
   );
 
   res.cookies.set({

@@ -113,6 +113,130 @@ export class SlidingWindowRateLimiter {
   }
 
   /**
+   * Read-only sliding-window check (does NOT increment the counter).
+   */
+  peek(key: string, config: RateLimitConfig): RateLimitResult {
+    const now = Date.now();
+    const windowStart = now - config.windowMs;
+    const timestamps = this.requests.get(key) || [];
+    const validTimestamps = timestamps.filter((t) => t > windowStart);
+
+    if (validTimestamps.length >= config.limit) {
+      const oldestInWindow = validTimestamps[0];
+      const resetMs = Math.max(0, oldestInWindow + config.windowMs - now);
+      const retryAfterSec = Math.max(1, Math.ceil(resetMs / 1000));
+      return {
+        success: false,
+        limit: config.limit,
+        remaining: 0,
+        resetMs,
+        headers: {
+          "X-RateLimit-Limit": config.limit.toString(),
+          "X-RateLimit-Remaining": "0",
+          "X-RateLimit-Reset": Math.ceil((now + resetMs) / 1000).toString(),
+          "Retry-After": retryAfterSec.toString(),
+        },
+      };
+    }
+
+    const remaining = config.limit - validTimestamps.length;
+    const oldestInWindow = validTimestamps[0] ?? now;
+    const resetMs =
+      validTimestamps.length > 0
+        ? Math.max(0, oldestInWindow + config.windowMs - now)
+        : config.windowMs;
+
+    return {
+      success: true,
+      limit: config.limit,
+      remaining,
+      resetMs,
+      headers: {
+        "X-RateLimit-Limit": config.limit.toString(),
+        "X-RateLimit-Remaining": remaining.toString(),
+        "X-RateLimit-Reset": Math.ceil((now + resetMs) / 1000).toString(),
+      },
+    };
+  }
+
+  /**
+   * Serverless-safe read-only check backed by PostgreSQL RateLimitBucket.
+   * Checks whether a key is already rate-limited without incrementing it.
+   */
+  async peekAsync(key: string, config: RateLimitConfig): Promise<RateLimitResult> {
+    const memResult = this.peek(key, config);
+    if (!memResult.success) {
+      return memResult;
+    }
+
+    if (typeof db?.$queryRaw !== "function") {
+      return memResult;
+    }
+
+    const dbKey = this.resolveDbKey(key);
+    const now = new Date();
+
+    try {
+      const rows = await db.$queryRaw<
+        Array<{ count: number; expiresAt: Date }>
+      >`
+        SELECT "count", "expiresAt"
+        FROM "RateLimitBucket"
+        WHERE "key" = ${dbKey}
+        LIMIT 1
+      `;
+
+      const row = rows[0];
+      if (!row) {
+        return memResult;
+      }
+
+      const bucketExpiresAt = new Date(row.expiresAt);
+      if (bucketExpiresAt <= now) {
+        return memResult;
+      }
+
+      const count = Number(row.count);
+      const resetMs = Math.max(0, bucketExpiresAt.getTime() - now.getTime());
+
+      if (count >= config.limit) {
+        const retryAfterSec = Math.max(1, Math.ceil(resetMs / 1000));
+        return {
+          success: false,
+          limit: config.limit,
+          remaining: 0,
+          resetMs,
+          headers: {
+            "X-RateLimit-Limit": config.limit.toString(),
+            "X-RateLimit-Remaining": "0",
+            "X-RateLimit-Reset": Math.ceil(
+              (now.getTime() + resetMs) / 1000
+            ).toString(),
+            "Retry-After": retryAfterSec.toString(),
+          },
+        };
+      }
+
+      const remaining = Math.max(0, config.limit - count);
+      return {
+        success: true,
+        limit: config.limit,
+        remaining,
+        resetMs,
+        headers: {
+          "X-RateLimit-Limit": config.limit.toString(),
+          "X-RateLimit-Remaining": remaining.toString(),
+          "X-RateLimit-Reset": Math.ceil(
+            (now.getTime() + resetMs) / 1000
+          ).toString(),
+        },
+      };
+    } catch {
+      return memResult;
+    }
+  }
+
+  /**
    * Serverless-safe distributed check backed by PostgreSQL RateLimitBucket.
    * Falls back cleanly to in-memory check if DB is mocked or unavailable in unit tests.
    */
@@ -345,9 +469,14 @@ export const RATE_LIMIT_PRESETS = {
     limit: 10,
     windowMs: 10 * 60 * 1000,
   },
-  /** Scorer PIN match bad-attempt burst cap: 25 bad attempts per 10 minutes per match (never blocks valid PINs from clean IPs) */
+  /** Scorer PIN match bad-attempt burst cap: 25 bad attempts per 10 minutes per match */
   SCORER_PIN_MATCH_BURST: {
     limit: 25,
+    windowMs: 10 * 60 * 1000,
+  },
+  /** Scorer PIN per-staff+match failure throttle: 10 bad attempts per 10 minutes */
+  SCORER_PIN_STAFF_BURST: {
+    limit: 10,
     windowMs: 10 * 60 * 1000,
   },
   /** Public match live polling: 120 requests per minute per IP (generous for spectators polling every 10-15s) */

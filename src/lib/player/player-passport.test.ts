@@ -6,6 +6,7 @@ import { hashPhoneHmac } from "@/lib/security/phone-hmac";
 import {
   MatchStatus,
   PlayingRole,
+  StaffRole,
   TournamentFormat,
   TournamentStatus,
 } from "@prisma/client";
@@ -13,6 +14,8 @@ import {
   getPublicPlayerPassport,
   claimShadowPlayer,
   generateOrganizerClaimCode,
+  hashClaimCode,
+  PlayerPassportError,
   claimPlayerRateLimiter,
   passportLookupRateLimiter,
 } from "@/lib/player/player-passport-service";
@@ -23,6 +26,7 @@ vi.mock("@/auth", () => ({
 }));
 
 import { POST as claimPost } from "@/app/api/players/[khelaghorId]/claim/route";
+import { POST as claimCodePost } from "@/app/api/tournaments/[id]/players/[playerId]/claim-code/route";
 
 describe("Task 5.4: Public Player Passport (/p/[khelaghorId]) & Shadow Claiming", () => {
   let organizerId: string;
@@ -686,5 +690,114 @@ describe("Task 5.4: Public Player Passport (/p/[khelaghorId]) & Shadow Claiming"
       status: 409,
       code: "ALREADY_CLAIMED",
     });
+  });
+
+  it("POST /api/tournaments/[id]/players/[playerId]/claim-code enforces staff auth, blocks minors, and issues claim code", async () => {
+    // Ensure organizer has TournamentStaff OWNER row
+    await db.tournamentStaff.create({
+      data: {
+        tournamentId,
+        userId: organizerId,
+        label: "আয়োজক",
+        role: StaffRole.OWNER,
+        isActive: true,
+      },
+    });
+
+    const adultShadow = await db.player.create({
+      data: {
+        khelaghorId: generateKhelaghorId(Math.floor(100000 + Math.random() * 800000)),
+        name: "প্রাপ্তবয়স্ক শ্যাডো",
+        isMinor: false,
+        isClaimed: false,
+      },
+    });
+    await db.squadMember.create({
+      data: { tournamentId, teamId: teamAId, playerId: adultShadow.id },
+    });
+
+    const minorShadow = await db.player.create({
+      data: {
+        khelaghorId: generateKhelaghorId(Math.floor(100000 + Math.random() * 800000)),
+        name: "কিশোর শ্যাডো",
+        isMinor: true,
+        isClaimed: false,
+      },
+    });
+    await db.squadMember.create({
+      data: { tournamentId, teamId: teamAId, playerId: minorShadow.id },
+    });
+
+    // 1. Unauthenticated -> 401
+    mockAuth.mockResolvedValueOnce(null);
+    const unauthRes = await claimCodePost(
+      new NextRequest(`http://localhost/api/tournaments/${tournamentId}/players/${adultShadow.id}/claim-code`, {
+        method: "POST",
+      }),
+      { params: Promise.resolve({ id: tournamentId, playerId: adultShadow.id }) }
+    );
+    expect(unauthRes.status).toBe(401);
+
+    // 2. Non-staff outsider -> 403
+    const outsider = await db.user.create({
+      data: { name: "বহিরাগত", email: `outsider-cc-${runId}@khelaghor.test` },
+    });
+    mockAuth.mockResolvedValueOnce({ user: { id: outsider.id } });
+    const outsiderRes = await claimCodePost(
+      new NextRequest(`http://localhost/api/tournaments/${tournamentId}/players/${adultShadow.id}/claim-code`, {
+        method: "POST",
+      }),
+      { params: Promise.resolve({ id: tournamentId, playerId: adultShadow.id }) }
+    );
+    expect(outsiderRes.status).toBe(403);
+
+    // 3. Minor player -> 403 MINOR_SELF_CLAIM_BLOCKED
+    mockAuth.mockResolvedValueOnce({ user: { id: organizerId } });
+    const minorRes = await claimCodePost(
+      new NextRequest(`http://localhost/api/tournaments/${tournamentId}/players/${minorShadow.id}/claim-code`, {
+        method: "POST",
+      }),
+      { params: Promise.resolve({ id: tournamentId, playerId: minorShadow.id }) }
+    );
+    expect(minorRes.status).toBe(403);
+    expect((await minorRes.json()).code).toBe("MINOR_SELF_CLAIM_BLOCKED");
+
+    // 4. Valid staff for unclaimed adult -> 200 with claimCode
+    mockAuth.mockResolvedValueOnce({ user: { id: organizerId } });
+    const okRes = await claimCodePost(
+      new NextRequest(`http://localhost/api/tournaments/${tournamentId}/players/${adultShadow.id}/claim-code`, {
+        method: "POST",
+      }),
+      { params: Promise.resolve({ id: tournamentId, playerId: adultShadow.id }) }
+    );
+    expect(okRes.status).toBe(200);
+    const okJson = await okRes.json();
+    expect(okJson.success).toBe(true);
+    expect(okJson.claimCode).toMatch(/^CLAIM-[A-F0-9]{6}$/);
+  });
+
+  it("hashClaimCode fails closed with 500 CONFIG_ERROR in production when secrets are missing", () => {
+    const origNodeEnv = process.env.NODE_ENV;
+    const origClaim = process.env.CLAIM_CODE_SECRET;
+    const origPhone = process.env.PHONE_HMAC_SECRET;
+
+    try {
+      vi.stubEnv("NODE_ENV", "production");
+      delete process.env.CLAIM_CODE_SECRET;
+      delete process.env.PHONE_HMAC_SECRET;
+
+      expect(() => hashClaimCode("CLAIM-123456")).toThrowError(PlayerPassportError);
+      try {
+        hashClaimCode("CLAIM-123456");
+      } catch (err) {
+        expect((err as PlayerPassportError).status).toBe(500);
+        expect((err as PlayerPassportError).code).toBe("CONFIG_ERROR");
+      }
+    } finally {
+      vi.unstubAllEnvs();
+      if (origNodeEnv !== undefined) vi.stubEnv("NODE_ENV", origNodeEnv);
+      if (origClaim !== undefined) process.env.CLAIM_CODE_SECRET = origClaim;
+      if (origPhone !== undefined) process.env.PHONE_HMAC_SECRET = origPhone;
+    }
   });
 });
