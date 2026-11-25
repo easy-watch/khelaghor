@@ -36,7 +36,7 @@ async function OrganizerDashboard() {
             await signIn("google");
           }}
         >
-          <Button type="submit" className="w-full gap-2 bg-emerald-600 hover:bg-emerald-700 text-white">
+          <Button type="submit" className="w-full min-h-[44px] rounded-xl gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold">
             <LogIn className="h-4 w-4" />
             {bn.auth.signInWithGoogle}
           </Button>
@@ -50,7 +50,7 @@ async function OrganizerDashboard() {
   return (
     <div className="space-y-6">
       {/* User Info Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center gap-3">
           {session.user.image ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -80,7 +80,7 @@ async function OrganizerDashboard() {
             await signOut();
           }}
         >
-          <Button variant="ghost" size="sm" type="submit" className="text-xs text-rose-600 hover:text-rose-700 gap-1.5">
+          <Button variant="ghost" size="sm" type="submit" className="min-h-[44px] rounded-xl text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 gap-1.5 px-3">
             <LogOut className="h-3.5 w-3.5" />
             {bn.auth.signOut}
           </Button>
@@ -88,7 +88,7 @@ async function OrganizerDashboard() {
       </div>
 
       {/* Primary Action Button */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-foreground">{bn.tournament.myTournaments}</h2>
           <p className="text-xs text-muted-foreground">
@@ -99,7 +99,7 @@ async function OrganizerDashboard() {
           href="/organizer/tournaments/new"
           className={cn(
             buttonVariants(),
-            "bg-emerald-600 hover:bg-emerald-700 text-white gap-2 font-semibold"
+            "min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white gap-2 font-bold px-4 shadow-xs"
           )}
         >
           <PlusCircle className="size-4" />
@@ -109,9 +109,9 @@ async function OrganizerDashboard() {
 
       {/* Tournament Cards List */}
       {tournaments.length === 0 ? (
-        <Card className="border-dashed border-emerald-300 bg-emerald-50/30 text-center py-8">
+        <Card className="rounded-2xl border-dashed border-emerald-300 bg-emerald-50/30 text-center py-8 shadow-xs dark:border-emerald-800 dark:bg-emerald-950/20">
           <CardContent className="space-y-3">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-800">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200">
               <Trophy className="h-6 w-6" />
             </div>
             <div className="space-y-1">
@@ -124,7 +124,7 @@ async function OrganizerDashboard() {
               href="/organizer/tournaments/new"
               className={cn(
                 buttonVariants({ size: "sm" }),
-                "bg-emerald-600 hover:bg-emerald-700 text-white mt-2"
+                "min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 mt-2 shadow-xs"
               )}
             >
               {bn.tournament.createTournament}
@@ -136,7 +136,7 @@ async function OrganizerDashboard() {
           {tournaments.map((t) => (
             <Card
               key={t.id}
-              className="border-border hover:border-emerald-300 transition-all shadow-sm"
+              className="rounded-2xl border-slate-200 dark:border-slate-800 hover:border-emerald-300 dark:hover:border-emerald-700 transition-all shadow-xs bg-white dark:bg-slate-900"
             >
               <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1.5">
@@ -146,19 +146,19 @@ async function OrganizerDashboard() {
                       className={
                         t.status === "ONGOING"
                           ? "bg-emerald-600 text-white text-xs"
-                          : "text-slate-600 border-slate-300 text-xs"
+                          : "text-slate-600 border-slate-300 text-xs dark:text-slate-400 dark:border-slate-700"
                       }
                     >
                       {t.status === "ONGOING" ? bn.tournament.ongoing : bn.tournament.draft}
                     </Badge>
-                    <Badge variant="outline" className="border-emerald-200 text-emerald-800 text-xs">
+                    <Badge variant="outline" className="border-emerald-200 text-emerald-800 dark:border-emerald-800 dark:text-emerald-300 text-xs">
                       {bn.tournament.formatKnockout}
                     </Badge>
                     <Badge variant="secondary" className="text-xs">
                       {t.pitchType === "SHORT_PITCH"
-                        ? "শর্ট-পিচ (৯/৮)"
+                        ? "শর্ট-পিচ"
                         : t.pitchType === "FULL_PITCH"
-                        ? "ফুল-পিচ (১১/১২)"
+                        ? "ফুল-পিচ"
                         : "কাস্টম"}
                     </Badge>
                   </div>
@@ -189,7 +189,10 @@ async function OrganizerDashboard() {
                   <Link
                     href={`/t/${t.slug}`}
                     target="_blank"
-                    className={cn(buttonVariants({ variant: "outline", size: "sm" }), "text-xs")}
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "sm" }),
+                      "min-h-[44px] rounded-xl px-3 py-2 text-xs border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    )}
                   >
                     পাবলিক পেজ
                   </Link>
@@ -197,7 +200,7 @@ async function OrganizerDashboard() {
                     href={`/organizer/tournaments/${t.id}`}
                     className={cn(
                       buttonVariants({ size: "sm" }),
-                      "bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1"
+                      "min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs gap-1 font-semibold px-3.5 shadow-xs"
                     )}
                   >
                     {bn.tournament.manageTournament}
@@ -216,7 +219,7 @@ async function OrganizerDashboard() {
 export default function OrganizerPage() {
   return (
     <div className="mx-auto max-w-3xl py-6 space-y-6">
-      <Card className="border-emerald-200/60 shadow-md dark:border-emerald-900/60">
+      <Card className="rounded-2xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
         <CardHeader className="text-center pb-4">
           <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
             <Trophy className="h-6 w-6" />

@@ -137,21 +137,21 @@ export function PlayerMergeView({
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-background to-muted/20 px-3 py-6 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950 px-3 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-3xl space-y-6">
         {/* Top Navigation */}
-        <div className="flex items-center justify-between border-b border-border/80 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
           <Link
             href={`/organizer/tournaments/${tournamentId}`}
             className={cn(
               buttonVariants({ variant: "ghost", size: "sm" }),
-              "gap-1.5 text-xs sm:text-sm text-muted-foreground hover:text-foreground"
+              "min-h-[44px] rounded-xl gap-1.5 text-xs sm:text-sm text-muted-foreground hover:text-foreground px-3"
             )}
           >
             <ArrowLeft className="size-4" />
             <span>{tournamentName}</span>
           </Link>
-          <Badge variant="outline" className="border-emerald-300 text-emerald-800 bg-emerald-50">
+          <Badge variant="outline" className="border-emerald-300 text-emerald-800 bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:bg-emerald-950/40">
             {bn.playerMerge.pageTitle}
           </Badge>
         </div>
@@ -169,7 +169,7 @@ export function PlayerMergeView({
 
         {/* Error Alert */}
         {errorMessage && (
-          <div className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs sm:text-sm text-destructive font-medium">
+          <div className="flex items-center gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3.5 text-xs sm:text-sm text-destructive font-medium">
             <ShieldAlert className="size-4.5 shrink-0" />
             <span>{errorMessage}</span>
           </div>
@@ -177,8 +177,8 @@ export function PlayerMergeView({
 
         {/* Success View */}
         {mergeResult ? (
-          <div className="rounded-xl border border-emerald-200 bg-card p-6 shadow-sm space-y-5 text-center">
-            <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+          <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-900 p-6 shadow-xs space-y-5 text-center">
+            <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
               <CheckCircle2 className="size-8" />
             </div>
             <div className="space-y-1">
@@ -190,11 +190,11 @@ export function PlayerMergeView({
               </p>
             </div>
 
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-4 text-left text-xs sm:text-sm space-y-2.5">
-              <div className="font-semibold text-emerald-950">
+            <div className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/20 p-4 text-left text-xs sm:text-sm space-y-2.5">
+              <div className="font-semibold text-emerald-950 dark:text-emerald-200">
                 {bn.playerMerge.statsSummary}
               </div>
-              <div className="grid grid-cols-2 gap-2 text-xs sm:text-sm text-emerald-900">
+              <div className="grid grid-cols-2 gap-2 text-xs sm:text-sm text-emerald-900 dark:text-emerald-300">
                 <div>
                   • {bn.playerMerge.squadsUpdated}:{" "}
                   <strong>
@@ -227,7 +227,7 @@ export function PlayerMergeView({
                 href={`/organizer/tournaments/${tournamentId}`}
                 className={cn(
                   buttonVariants(),
-                  "w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
+                  "w-full sm:w-auto min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-6 shadow-xs"
                 )}
               >
                 {bn.common.back}
@@ -239,7 +239,7 @@ export function PlayerMergeView({
                   setPrimaryPlayer(null);
                   setDuplicatePlayer(null);
                 }}
-                className="w-full sm:w-auto"
+                className="w-full sm:w-auto min-h-[44px] rounded-xl border-slate-200 dark:border-slate-800 px-4"
               >
                 আরেকটি মার্জ করুন
               </Button>
@@ -252,17 +252,17 @@ export function PlayerMergeView({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Primary Player Card */}
               <div
-                className={`rounded-xl border p-4 space-y-3 transition-colors ${
+                className={`rounded-2xl border p-4 space-y-3 transition-colors ${
                   searchTarget === "PRIMARY" && !primaryPlayer
-                    ? "border-emerald-500 bg-emerald-50/30"
-                    : "border-border bg-card shadow-xs"
+                    ? "border-emerald-500 bg-emerald-50/30 dark:bg-emerald-950/20"
+                    : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs"
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider">
+                  <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
                     {bn.playerMerge.primaryPlayerLabel}
                   </span>
-                  <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-800 border-emerald-300">
+                  <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
                     {bn.playerMerge.statusActive}
                   </Badge>
                 </div>
@@ -282,7 +282,7 @@ export function PlayerMergeView({
                         {primaryPlayer.area}
                       </p>
                     )}
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground pt-1 border-t border-border/60">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground pt-1 border-t border-slate-100 dark:border-slate-800">
                       <span>
                         {bn.playerMerge.matchesCount}{" "}
                         <strong>{toBengaliDigits(primaryPlayer.matchesCount)}</strong>
@@ -305,7 +305,7 @@ export function PlayerMergeView({
                         setPrimaryPlayer(null);
                         setSearchTarget("PRIMARY");
                       }}
-                      className="text-xs text-emerald-700 hover:text-emerald-800 p-0 h-auto font-medium"
+                      className="text-xs text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 p-0 h-auto font-medium"
                     >
                       {bn.playerMerge.changeSelection}
                     </Button>
@@ -319,10 +319,10 @@ export function PlayerMergeView({
                       variant="outline"
                       size="sm"
                       onClick={() => setSearchTarget("PRIMARY")}
-                      className={`text-xs w-full ${
+                      className={`min-h-[40px] rounded-xl text-xs w-full font-semibold ${
                         searchTarget === "PRIMARY"
-                          ? "border-emerald-600 text-emerald-800 bg-emerald-50"
-                          : ""
+                          ? "border-emerald-600 text-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300"
+                          : "border-slate-200 dark:border-slate-800"
                       }`}
                     >
                       {bn.playerMerge.selectPrimaryBtn}
@@ -333,17 +333,17 @@ export function PlayerMergeView({
 
               {/* Duplicate Player Card */}
               <div
-                className={`rounded-xl border p-4 space-y-3 transition-colors ${
+                className={`rounded-2xl border p-4 space-y-3 transition-colors ${
                   searchTarget === "DUPLICATE" && !duplicatePlayer
-                    ? "border-amber-500 bg-amber-50/30"
-                    : "border-border bg-card shadow-xs"
+                    ? "border-amber-500 bg-amber-50/30 dark:bg-amber-950/20"
+                    : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs"
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-amber-700 uppercase tracking-wider">
+                  <span className="text-xs font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
                     {bn.playerMerge.duplicatePlayerLabel}
                   </span>
-                  <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-800 border-amber-300">
+                  <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
                     {bn.playerMerge.statusMerged}
                   </Badge>
                 </div>
@@ -363,7 +363,7 @@ export function PlayerMergeView({
                         {duplicatePlayer.area}
                       </p>
                     )}
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground pt-1 border-t border-border/60">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground pt-1 border-t border-slate-100 dark:border-slate-800">
                       <span>
                         {bn.playerMerge.matchesCount}{" "}
                         <strong>{toBengaliDigits(duplicatePlayer.matchesCount)}</strong>
@@ -386,7 +386,7 @@ export function PlayerMergeView({
                         setDuplicatePlayer(null);
                         setSearchTarget("DUPLICATE");
                       }}
-                      className="text-xs text-amber-700 hover:text-amber-800 p-0 h-auto font-medium"
+                      className="text-xs text-amber-700 hover:text-amber-800 dark:text-amber-400 p-0 h-auto font-medium"
                     >
                       {bn.playerMerge.changeSelection}
                     </Button>
@@ -400,10 +400,10 @@ export function PlayerMergeView({
                       variant="outline"
                       size="sm"
                       onClick={() => setSearchTarget("DUPLICATE")}
-                      className={`text-xs w-full ${
+                      className={`min-h-[40px] rounded-xl text-xs w-full font-semibold ${
                         searchTarget === "DUPLICATE"
-                          ? "border-amber-600 text-amber-800 bg-amber-50"
-                          : ""
+                          ? "border-amber-600 text-amber-800 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-300"
+                          : "border-slate-200 dark:border-slate-800"
                       }`}
                     >
                       {bn.playerMerge.selectDuplicateBtn}
@@ -415,7 +415,7 @@ export function PlayerMergeView({
 
             {/* Live Search Drawer */}
             {(!primaryPlayer || !duplicatePlayer) && (
-              <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-xs">
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3 shadow-xs">
                 <div className="flex items-center gap-2">
                   <Search className="size-4 text-muted-foreground" />
                   <Input
@@ -428,13 +428,13 @@ export function PlayerMergeView({
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                       setSearchQuery(e.target.value)
                     }
-                    className="h-9 text-xs sm:text-sm"
+                    className="min-h-[44px] rounded-xl text-xs sm:text-sm"
                   />
                   {isSearching && <RefreshCw className="size-4 animate-spin text-muted-foreground" />}
                 </div>
 
                 {displayedSearchResults.length > 0 && (
-                  <div className="max-h-60 overflow-y-auto space-y-2 divide-y divide-border/60">
+                  <div className="max-h-60 overflow-y-auto space-y-2 divide-y divide-slate-100 dark:divide-slate-800">
                     {displayedSearchResults.map((player) => {
                       const isAlreadySelected =
                         (searchTarget === "PRIMARY" && duplicatePlayer?.id === player.id) ||
@@ -468,7 +468,12 @@ export function PlayerMergeView({
                             disabled={isAlreadySelected}
                             variant={searchTarget === "PRIMARY" ? "default" : "outline"}
                             onClick={() => handleSelectPlayer(player)}
-                            className="h-7 text-xs px-3"
+                            className={cn(
+                              "min-h-[36px] rounded-lg text-xs px-3 font-semibold",
+                              searchTarget === "PRIMARY"
+                                ? "bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs"
+                                : "border-slate-200 dark:border-slate-700"
+                            )}
                           >
                             {isAlreadySelected
                               ? "নির্বাচিত"
@@ -489,13 +494,13 @@ export function PlayerMergeView({
               </div>
             )}
 
-            {/* Warning Box */}
-            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs sm:text-sm text-amber-950 space-y-1.5">
-              <div className="flex items-center gap-2 font-bold text-amber-950">
-                <AlertTriangle className="size-4.5 text-amber-700 shrink-0" />
+            {/* Warning Box (Safety Rule: NEVER hide inside InfoHint - keep on-screen) */}
+            <div className="rounded-2xl border border-amber-300 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/30 p-4 text-xs sm:text-sm text-amber-950 dark:text-amber-200 space-y-1.5 shadow-xs">
+              <div className="flex items-center gap-2 font-bold text-amber-950 dark:text-amber-200">
+                <AlertTriangle className="size-4.5 text-amber-700 dark:text-amber-400 shrink-0" />
                 <span>{bn.playerMerge.warningTitle}</span>
               </div>
-              <p className="leading-relaxed text-amber-900 text-xs sm:text-sm">
+              <p className="leading-relaxed text-amber-900 dark:text-amber-300 text-xs sm:text-sm">
                 {bn.playerMerge.warningText}
               </p>
             </div>
@@ -504,7 +509,10 @@ export function PlayerMergeView({
             <div className="flex items-center justify-end gap-3 pt-2">
               <Link
                 href={`/organizer/tournaments/${tournamentId}`}
-                className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "sm" }),
+                  "min-h-[44px] rounded-xl border-slate-200 dark:border-slate-800 font-medium px-4"
+                )}
               >
                 {bn.playerMerge.cancelBtn}
               </Link>
@@ -512,7 +520,7 @@ export function PlayerMergeView({
                 size="sm"
                 onClick={handleExecuteMerge}
                 disabled={!primaryPlayer || !duplicatePlayer || isMerging}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium gap-1.5"
+                className="min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold gap-2 px-6 shadow-xs"
               >
                 {isMerging ? (
                   <>

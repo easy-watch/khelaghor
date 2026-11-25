@@ -128,16 +128,16 @@ async function TournamentDetail({
   return (
     <div className="space-y-6">
       {/* Breadcrumb / Back Bar */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/organizer"
-          className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+          className="min-h-[44px] inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
         >
           <ChevronLeft className="size-4" />
           <span>{bn.tournament.myTournaments}</span>
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {tournament.publicRegistrationOpen && (
             <Link
               href={`/register/${tournament.slug}`}
@@ -145,11 +145,11 @@ async function TournamentDetail({
               rel="noreferrer"
               className={cn(
                 buttonVariants({ variant: "outline", size: "sm" }),
-                "text-xs gap-1.5 border-emerald-300 text-emerald-800 hover:bg-emerald-50"
+                "min-h-[44px] rounded-xl text-xs gap-1.5 border-emerald-300 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/30 font-medium px-3.5"
               )}
             >
-              <Share2 className="size-3 text-emerald-600" />
-              পাবলিক নিবন্ধন ফর্ম
+              <Share2 className="size-3.5 text-emerald-600" />
+              নিবন্ধন ফর্ম
             </Link>
           )}
 
@@ -157,10 +157,10 @@ async function TournamentDetail({
             href={`/organizer/tournaments/${tournament.id}/print-sheet`}
             className={cn(
               buttonVariants({ variant: "outline", size: "sm" }),
-              "text-xs gap-1.5 border-slate-300 text-slate-800 hover:bg-slate-100"
+              "min-h-[44px] rounded-xl text-xs gap-1.5 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium px-3.5"
             )}
           >
-            <Printer className="size-3 text-slate-700" />
+            <Printer className="size-3.5 text-slate-600 dark:text-slate-400" />
             <span>স্কোরশিট প্রিন্ট</span>
           </Link>
 
@@ -168,23 +168,26 @@ async function TournamentDetail({
             href={`/t/${tournament.slug}`}
             target="_blank"
             rel="noreferrer"
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "text-xs gap-1.5")}
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "min-h-[44px] rounded-xl text-xs gap-1.5 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium px-3.5"
+            )}
           >
             <span>পাবলিক হাব</span>
-            <ExternalLink className="size-3" />
+            <ExternalLink className="size-3.5" />
           </Link>
         </div>
       </div>
 
       {/* Tournament Header Card */}
-      <div className="rounded-xl border border-border bg-card p-5 shadow-xs space-y-3">
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <Badge
             variant={tournament.status === "ONGOING" ? "default" : "outline"}
             className={
               tournament.status === "ONGOING"
                 ? "bg-emerald-600 text-white text-xs"
-                : "text-slate-600 border-slate-300 text-xs"
+                : "text-slate-600 border-slate-300 dark:text-slate-400 dark:border-slate-700 text-xs"
             }
           >
             {tournament.status === "ONGOING"
@@ -194,7 +197,7 @@ async function TournamentDetail({
 
           <Badge
             variant="outline"
-            className="border-emerald-200 text-emerald-800 text-xs"
+            className="border-emerald-200 text-emerald-800 dark:border-emerald-800 dark:text-emerald-300 text-xs"
           >
             {tournament.format === "GROUP_KNOCKOUT"
               ? bn.tournament.formatGroupKnockout
@@ -205,15 +208,15 @@ async function TournamentDetail({
 
           <Badge variant="secondary" className="text-xs">
             {tournament.pitchType === "SHORT_PITCH"
-              ? "শর্ট-পিচ (৯ জন / ৮ ওভার)"
+              ? "শর্ট-পিচ"
               : tournament.pitchType === "FULL_PITCH"
-              ? "ফুল-পিচ (১১ জন / ১২ ওভার)"
-              : "কাস্টম প্রিসেট"}
+              ? "ফুল-পিচ"
+              : "কাস্টম"}
           </Badge>
 
           {tournament.publicRegistrationOpen && (
-            <Badge className="bg-amber-100 text-amber-900 border border-amber-300 text-[10px]">
-              উন্মুক্ত ফেসবুক নিবন্ধন চালু
+            <Badge className="bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 text-[10px]">
+              উন্মুক্ত নিবন্ধন চালু
             </Badge>
           )}
         </div>

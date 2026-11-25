@@ -138,7 +138,7 @@ describe("Task 4.3: Scorer Staff PIN-Link & Epoch Takeover", () => {
     });
     teamBId = teamB.id;
 
-    let seq = Math.floor((Date.now() % 10000000) + Math.random() * 10000);
+    let seq = 7000000 + Math.floor(Math.random() * 2000000);
     const addPlayer = async (name: string, teamId: string) => {
       const p = await db.player.create({
         data: {

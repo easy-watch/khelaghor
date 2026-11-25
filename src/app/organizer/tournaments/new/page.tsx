@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { InfoHint } from "@/components/ui/info-hint";
 import { cn } from "@/lib/utils";
 import {
   Trophy,
@@ -200,11 +201,11 @@ export default function CreateTournamentWizardPage() {
       <div className="flex items-center justify-between">
         <Link
           href="/organizer"
-          className="text-sm font-medium text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
+          className="min-h-[44px] inline-flex items-center text-sm font-medium text-emerald-600 hover:text-emerald-700 gap-1"
         >
           ← {bn.auth.organizerPanel}
         </Link>
-        <Badge variant="outline" className="border-emerald-300 text-emerald-800">
+        <Badge variant="outline" className="border-emerald-300 text-emerald-800 dark:border-emerald-800 dark:text-emerald-300">
           ধাপ {toBengaliDigits(currentStep)} / ৩
         </Badge>
       </div>
@@ -212,31 +213,31 @@ export default function CreateTournamentWizardPage() {
       {/* Stepper Indicator */}
       <div className="grid grid-cols-3 gap-2 text-center text-xs sm:text-sm font-semibold">
         <div
-          className={`rounded-lg py-2.5 px-2 border transition-all ${
+          className={`rounded-xl py-2.5 px-2 border transition-all ${
             currentStep === 1
-              ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+              ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
               : currentStep > 1
-              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+              ? "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"
               : "bg-muted text-muted-foreground border-border"
           }`}
         >
           ১. {bn.tournament.step1Title}
         </div>
         <div
-          className={`rounded-lg py-2.5 px-2 border transition-all ${
+          className={`rounded-xl py-2.5 px-2 border transition-all ${
             currentStep === 2
-              ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+              ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
               : currentStep > 2
-              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+              ? "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"
               : "bg-muted text-muted-foreground border-border"
           }`}
         >
           ২. {bn.tournament.step2Title}
         </div>
         <div
-          className={`rounded-lg py-2.5 px-2 border transition-all ${
+          className={`rounded-xl py-2.5 px-2 border transition-all ${
             currentStep === 3
-              ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+              ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
               : "bg-muted text-muted-foreground border-border"
           }`}
         >
@@ -246,7 +247,7 @@ export default function CreateTournamentWizardPage() {
 
       {/* Step 1: Basic Information */}
       {currentStep === 1 && (
-        <Card className="border-emerald-100 shadow-md">
+        <Card className="rounded-2xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
           <CardHeader>
             <CardTitle className="text-xl flex items-center gap-2">
               <Trophy className="size-5 text-emerald-600" />
@@ -266,7 +267,7 @@ export default function CreateTournamentWizardPage() {
                 value={step1Data.name}
                 onChange={(e) => setStep1Data({ ...step1Data, name: e.target.value })}
                 placeholder={bn.tournament.namePlaceholder}
-                className="w-full rounded-md border border-input bg-background px-3.5 py-2.5 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-background px-3.5 py-2.5 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
               />
               {validationErrors.name && (
                 <p className="mt-1 text-xs text-rose-600 font-medium">{validationErrors.name}</p>
@@ -283,7 +284,7 @@ export default function CreateTournamentWizardPage() {
                   value={step1Data.venue}
                   onChange={(e) => setStep1Data({ ...step1Data, venue: e.target.value })}
                   placeholder={bn.tournament.venuePlaceholder}
-                  className="w-full rounded-md border border-input bg-background px-3.5 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-background px-3.5 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                 />
               </div>
 
@@ -295,7 +296,7 @@ export default function CreateTournamentWizardPage() {
                   type="datetime-local"
                   value={step1Data.startDate}
                   onChange={(e) => setStep1Data({ ...step1Data, startDate: e.target.value })}
-                  className="w-full rounded-md border border-input bg-background px-3.5 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-background px-3.5 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                 />
               </div>
             </div>
@@ -310,7 +311,7 @@ export default function CreateTournamentWizardPage() {
                   value={step1Data.district}
                   onChange={(e) => setStep1Data({ ...step1Data, district: e.target.value })}
                   placeholder={bn.tournament.districtPlaceholder}
-                  className="w-full rounded-md border border-input bg-background px-3.5 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-background px-3.5 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                 />
               </div>
 
@@ -323,7 +324,7 @@ export default function CreateTournamentWizardPage() {
                   value={step1Data.upazila}
                   onChange={(e) => setStep1Data({ ...step1Data, upazila: e.target.value })}
                   placeholder={bn.tournament.upazilaPlaceholder}
-                  className="w-full rounded-md border border-input bg-background px-3.5 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-background px-3.5 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                 />
               </div>
             </div>
@@ -339,10 +340,10 @@ export default function CreateTournamentWizardPage() {
                   type="button"
                   onClick={() => setStep1Data({ ...step1Data, format: "KNOCKOUT" })}
                   className={cn(
-                    "rounded-lg border-2 p-3.5 space-y-1 text-left transition-colors cursor-pointer",
+                    "rounded-xl border-2 p-3.5 space-y-1 text-left transition-colors cursor-pointer",
                     step1Data.format === "KNOCKOUT"
-                      ? "border-emerald-600 bg-emerald-50/60"
-                      : "border-border bg-card hover:border-emerald-300"
+                      ? "border-emerald-600 bg-emerald-50/60 dark:bg-emerald-950/30"
+                      : "border-slate-200 dark:border-slate-800 bg-card hover:border-emerald-300 dark:hover:border-emerald-700"
                   )}
                 >
                   <div className="flex items-center justify-between">
@@ -359,10 +360,10 @@ export default function CreateTournamentWizardPage() {
                   type="button"
                   onClick={() => setStep1Data({ ...step1Data, format: "GROUP_KNOCKOUT" })}
                   className={cn(
-                    "rounded-lg border-2 p-3.5 space-y-1 text-left transition-colors cursor-pointer",
+                    "rounded-xl border-2 p-3.5 space-y-1 text-left transition-colors cursor-pointer",
                     step1Data.format === "GROUP_KNOCKOUT"
-                      ? "border-emerald-600 bg-emerald-50/60"
-                      : "border-border bg-card hover:border-emerald-300"
+                      ? "border-emerald-600 bg-emerald-50/60 dark:bg-emerald-950/30"
+                      : "border-slate-200 dark:border-slate-800 bg-card hover:border-emerald-300 dark:hover:border-emerald-700"
                   )}
                 >
                   <div className="flex items-center justify-between">
@@ -379,10 +380,10 @@ export default function CreateTournamentWizardPage() {
                   type="button"
                   onClick={() => setStep1Data({ ...step1Data, format: "SINGLE_LEAGUE" })}
                   className={cn(
-                    "rounded-lg border-2 p-3.5 space-y-1 text-left transition-colors cursor-pointer",
+                    "rounded-xl border-2 p-3.5 space-y-1 text-left transition-colors cursor-pointer",
                     step1Data.format === "SINGLE_LEAGUE"
-                      ? "border-emerald-600 bg-emerald-50/60"
-                      : "border-border bg-card hover:border-emerald-300"
+                      ? "border-emerald-600 bg-emerald-50/60 dark:bg-emerald-950/30"
+                      : "border-slate-200 dark:border-slate-800 bg-card hover:border-emerald-300 dark:hover:border-emerald-700"
                   )}
                 >
                   <div className="flex items-center justify-between">
@@ -396,8 +397,8 @@ export default function CreateTournamentWizardPage() {
               </div>
             </div>
           </CardContent>
-          <CardFooter className="flex justify-end pt-4 border-t border-border">
-            <Button onClick={handleNextFromStep1} className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 px-6">
+          <CardFooter className="flex justify-end pt-4 border-t border-slate-100 dark:border-slate-800">
+            <Button onClick={handleNextFromStep1} className="min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold gap-1.5 px-6 shadow-xs">
               {bn.common.next}
               <ArrowRight className="size-4" />
             </Button>
@@ -407,7 +408,7 @@ export default function CreateTournamentWizardPage() {
 
       {/* Step 2: Pitch Presets & Rules */}
       {currentStep === 2 && (
-        <Card className="border-emerald-100 shadow-md">
+        <Card className="rounded-2xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
           <CardHeader>
             <CardTitle className="text-xl flex items-center gap-2">
               <Layers className="size-5 text-emerald-600" />
@@ -429,8 +430,8 @@ export default function CreateTournamentWizardPage() {
                     onClick={() => handleSelectPreset(key)}
                     className={`cursor-pointer rounded-xl p-4 border-2 transition-all space-y-2 ${
                       isSelected
-                        ? "border-emerald-600 bg-emerald-50/70 shadow-sm"
-                        : "border-border hover:border-emerald-200 bg-card"
+                        ? "border-emerald-600 bg-emerald-50/70 shadow-xs dark:bg-emerald-950/30"
+                        : "border-slate-200 dark:border-slate-800 hover:border-emerald-200 dark:hover:border-emerald-800 bg-card"
                     }`}
                   >
                     <div className="flex items-center justify-between">
@@ -438,7 +439,7 @@ export default function CreateTournamentWizardPage() {
                       {isSelected ? (
                         <CheckCircle2 className="size-4 text-emerald-600" />
                       ) : (
-                        <div className="size-4 rounded-full border border-border" />
+                        <div className="size-4 rounded-full border border-slate-300 dark:border-slate-700" />
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground leading-snug">
@@ -451,9 +452,12 @@ export default function CreateTournamentWizardPage() {
 
             {/* Quick Player Pills */}
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-foreground">
-                {bn.tournament.playersPerTeamLabel}
-              </label>
+              <div className="flex items-center gap-1.5">
+                <label className="block text-sm font-semibold text-foreground">
+                  {bn.tournament.playersPerTeamLabel}
+                </label>
+                <InfoHint content="শর্ট-পিচে সাধারণত ৯ জন এবং ফুল-পিচে ১১ জন খেলোয়াড় থাকে।" />
+              </div>
               <div className="flex flex-wrap items-center gap-2">
                 {[8, 9, 10, 11].map((count) => (
                   <Button
@@ -462,18 +466,16 @@ export default function CreateTournamentWizardPage() {
                     variant={step2Data.playersPerTeam === count ? "default" : "outline"}
                     size="sm"
                     onClick={() => handlePlayerCountPill(count)}
-                    className={
+                    className={cn(
+                      "min-h-[44px] rounded-xl px-4 text-sm font-semibold",
                       step2Data.playersPerTeam === count
                         ? "bg-emerald-600 text-white font-bold"
-                        : "border-border"
-                    }
+                        : "border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    )}
                   >
                     {toBengaliDigits(count)} জন
                   </Button>
                 ))}
-                <span className="text-xs text-muted-foreground ml-2">
-                  (শর্ট-পিচে সাধারণত ৯ জন খেলোয়াড়)
-                </span>
               </div>
             </div>
 
@@ -490,11 +492,12 @@ export default function CreateTournamentWizardPage() {
                     variant={step2Data.oversPerInnings === overs ? "default" : "outline"}
                     size="sm"
                     onClick={() => handleOversCountPill(overs)}
-                    className={
+                    className={cn(
+                      "min-h-[44px] rounded-xl px-4 text-sm font-semibold",
                       step2Data.oversPerInnings === overs
                         ? "bg-emerald-600 text-white font-bold"
-                        : "border-border"
-                    }
+                        : "border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    )}
                   >
                     {toBengaliDigits(overs)} ওভার
                   </Button>
@@ -505,10 +508,13 @@ export default function CreateTournamentWizardPage() {
             {/* Max Overs Per Bowler */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-semibold text-foreground mb-1">
-                  {bn.tournament.maxOversPerBowlerLabel}
-                </label>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 mb-1.5">
+                  <label className="block text-sm font-semibold text-foreground">
+                    {bn.tournament.maxOversPerBowlerLabel}
+                  </label>
+                  <InfoHint content="এক ইনিংসে একজন বোলার সর্বোচ্চ কত ওভার বল করতে পারবেন।" />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
                   {[1, 2, 3, 4, 5].map((quota) => (
                     <Button
                       key={quota}
@@ -516,11 +522,12 @@ export default function CreateTournamentWizardPage() {
                       variant={step2Data.maxOversPerBowler === quota ? "default" : "outline"}
                       size="sm"
                       onClick={() => setStep2Data({ ...step2Data, maxOversPerBowler: quota })}
-                      className={
+                      className={cn(
+                        "min-h-[44px] rounded-xl px-3.5 text-sm font-semibold",
                         step2Data.maxOversPerBowler === quota
                           ? "bg-emerald-600 text-white font-bold"
-                          : "border-border"
-                      }
+                          : "border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                      )}
                     >
                       {toBengaliDigits(quota)} ওভার
                     </Button>
@@ -534,29 +541,29 @@ export default function CreateTournamentWizardPage() {
               </div>
 
               {/* Last Man Stands Toggle */}
-              <div className="rounded-lg border border-border p-3.5 space-y-1 bg-muted/20">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 space-y-1 bg-slate-50/50 dark:bg-slate-800/30">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-foreground">
-                    {bn.tournament.lastManStandsLabel}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm font-semibold text-foreground">
+                      {bn.tournament.lastManStandsLabel}
+                    </span>
+                    <InfoHint content={bn.tournament.lastManStandsDesc} />
+                  </div>
                   <input
                     type="checkbox"
                     checked={step2Data.lastManStands}
                     onChange={(e) =>
                       setStep2Data({ ...step2Data, lastManStands: e.target.checked })
                     }
-                    className="size-4 accent-emerald-600"
+                    className="size-5 accent-emerald-600 rounded cursor-pointer"
                   />
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {bn.tournament.lastManStandsDesc}
-                </p>
               </div>
             </div>
 
-            {/* Infeasible Bowler Quota Feasibility Alert */}
+            {/* Infeasible Bowler Quota Feasibility Alert (Safety Rule: keep on-screen) */}
             {!isBowlerQuotaFeasible && (
-              <div className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs text-rose-800 flex items-start gap-2">
+              <div className="rounded-xl border border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/40 p-3 text-xs text-rose-800 dark:text-rose-200 flex items-start gap-2">
                 <AlertCircle className="size-4 text-rose-600 shrink-0 mt-0.5" />
                 <div>
                   <span className="font-bold">সতর্কতা: </span>
@@ -567,12 +574,12 @@ export default function CreateTournamentWizardPage() {
               </div>
             )}
           </CardContent>
-          <CardFooter className="flex justify-between pt-4 border-t border-border">
-            <Button variant="outline" onClick={() => setCurrentStep(1)} className="gap-1.5">
+          <CardFooter className="flex justify-between pt-4 border-t border-slate-100 dark:border-slate-800">
+            <Button variant="outline" onClick={() => setCurrentStep(1)} className="min-h-[44px] rounded-xl border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1.5 px-4">
               <ArrowLeft className="size-4" />
               {bn.common.back}
             </Button>
-            <Button onClick={handleNextFromStep2} className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 px-6">
+            <Button onClick={handleNextFromStep2} className="min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold gap-1.5 px-6 shadow-xs">
               {bn.common.next}
               <ArrowRight className="size-4" />
             </Button>
@@ -582,7 +589,7 @@ export default function CreateTournamentWizardPage() {
 
       {/* Step 3: Settings & Publication */}
       {currentStep === 3 && (
-        <Card className="border-emerald-100 shadow-md">
+        <Card className="rounded-2xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
           <CardHeader>
             <CardTitle className="text-xl flex items-center gap-2">
               <Settings className="size-5 text-emerald-600" />
@@ -595,16 +602,19 @@ export default function CreateTournamentWizardPage() {
           <CardContent className="space-y-6">
             {/* Status Selection Cards */}
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-foreground">
-                {bn.tournament.statusLabel}
-              </label>
+              <div className="flex items-center gap-1.5">
+                <label className="block text-sm font-semibold text-foreground">
+                  {bn.tournament.statusLabel}
+                </label>
+                <InfoHint content="চলমান রাখলে পাবলিক পেজে সাথে সাথে লাইভ হবে। খসড়া রাখলে প্রস্তুত না হওয়া পর্যন্ত শুধু আয়োজক দেখতে পারবেন।" />
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div
                   onClick={() => setStep3Data({ ...step3Data, status: "ONGOING" })}
                   className={`cursor-pointer rounded-xl p-4 border-2 transition-all space-y-1.5 ${
                     step3Data.status === "ONGOING"
-                      ? "border-emerald-600 bg-emerald-50/70"
-                      : "border-border bg-card"
+                      ? "border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/30 shadow-xs"
+                      : "border-slate-200 dark:border-slate-800 bg-card hover:border-emerald-200"
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -623,8 +633,8 @@ export default function CreateTournamentWizardPage() {
                   onClick={() => setStep3Data({ ...step3Data, status: "DRAFT" })}
                   className={`cursor-pointer rounded-xl p-4 border-2 transition-all space-y-1.5 ${
                     step3Data.status === "DRAFT"
-                      ? "border-emerald-600 bg-emerald-50/70"
-                      : "border-border bg-card"
+                      ? "border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/30 shadow-xs"
+                      : "border-slate-200 dark:border-slate-800 bg-card hover:border-emerald-200"
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -642,46 +652,46 @@ export default function CreateTournamentWizardPage() {
             </div>
 
             {/* Public Registration Open Toggle */}
-            <div className="rounded-xl border border-border p-4 bg-muted/20 space-y-1.5">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 bg-slate-50/50 dark:bg-slate-800/30 space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-foreground flex items-center gap-2">
-                  <Globe className="size-4 text-emerald-600" />
-                  {bn.tournament.publicRegistrationLabel}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-sm font-semibold text-foreground flex items-center gap-2">
+                    <Globe className="size-4 text-emerald-600" />
+                    {bn.tournament.publicRegistrationLabel}
+                  </span>
+                  <InfoHint content={bn.tournament.publicRegistrationDesc} />
+                </div>
                 <input
                   type="checkbox"
                   checked={step3Data.publicRegistrationOpen}
                   onChange={(e) =>
                     setStep3Data({ ...step3Data, publicRegistrationOpen: e.target.checked })
                   }
-                  className="size-4 accent-emerald-600"
+                  className="size-5 accent-emerald-600 rounded cursor-pointer"
                 />
               </div>
-              <p className="text-xs text-muted-foreground">
-                {bn.tournament.publicRegistrationDesc}
-              </p>
             </div>
 
             {/* Custom Slug Input */}
             <div>
-              <label className="block text-sm font-semibold text-foreground mb-1">
-                {bn.tournament.slugLabel}
-              </label>
+              <div className="flex items-center gap-1.5 mb-1">
+                <label className="block text-sm font-semibold text-foreground">
+                  {bn.tournament.slugLabel}
+                </label>
+                <InfoHint content="খালি রাখলে টুর্নামেন্টের নাম থেকে স্বয়ংক্রিয়ভাবে ইউনিক লিংক তৈরি হবে।" />
+              </div>
               <input
                 type="text"
                 value={step3Data.customSlug}
                 onChange={(e) => setStep3Data({ ...step3Data, customSlug: e.target.value })}
                 placeholder={bn.tournament.slugPlaceholder}
-                className="w-full rounded-md border border-input bg-background px-3.5 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-background px-3.5 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
               />
-              <p className="mt-1 text-xs text-muted-foreground">
-                খালি রাখলে টুর্নামেন্টের নাম থেকে স্বয়ংক্রিয়ভাবে ইউনিক লিংক তৈরি হবে।
-              </p>
             </div>
 
             {/* Summary Review Card */}
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-2 text-xs text-emerald-950">
-              <div className="font-bold text-sm flex items-center gap-1.5 text-emerald-900">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 dark:border-emerald-800 dark:bg-emerald-950/20 p-4 space-y-2 text-xs text-emerald-950 dark:text-emerald-200">
+              <div className="font-bold text-sm flex items-center gap-1.5 text-emerald-900 dark:text-emerald-300">
                 <Sparkles className="size-4 text-emerald-600" />
                 টুর্নামেন্টের সারসংক্ষেপ
               </div>
@@ -702,21 +712,21 @@ export default function CreateTournamentWizardPage() {
             </div>
 
             {submitError && (
-              <div className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs text-rose-800 flex items-center gap-2">
+              <div className="rounded-xl border border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/40 p-3 text-xs text-rose-800 dark:text-rose-200 flex items-center gap-2">
                 <AlertCircle className="size-4 text-rose-600 shrink-0" />
                 <p className="font-semibold">{submitError}</p>
               </div>
             )}
           </CardContent>
-          <CardFooter className="flex justify-between pt-4 border-t border-border">
-            <Button variant="outline" onClick={() => setCurrentStep(2)} className="gap-1.5">
+          <CardFooter className="flex justify-between pt-4 border-t border-slate-100 dark:border-slate-800">
+            <Button variant="outline" onClick={() => setCurrentStep(2)} className="min-h-[44px] rounded-xl border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1.5 px-4">
               <ArrowLeft className="size-4" />
               {bn.common.back}
             </Button>
             <Button
               onClick={handleSubmit}
               disabled={isSubmitting}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2 px-6"
+              className="min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold gap-2 px-6 shadow-xs"
             >
               {isSubmitting ? bn.common.loading : bn.tournament.createTournament}
               <CheckCircle2 className="size-4" />

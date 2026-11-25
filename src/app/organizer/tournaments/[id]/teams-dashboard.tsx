@@ -25,6 +25,7 @@ import {
   KeyRound,
 } from "lucide-react";
 import { PlayerMergeModal } from "@/components/player/player-merge-modal";
+import { InfoHint } from "@/components/ui/info-hint";
 
 interface PlayerInfo {
   id: string;
@@ -262,9 +263,12 @@ export function TeamsDashboard({
       {/* Top Action Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-foreground">
-            {bn.teams.teamsTitle}
-          </h2>
+          <div className="flex items-center gap-1.5">
+            <h2 className="text-base font-bold text-foreground">
+              {bn.teams.teamsTitle}
+            </h2>
+            <InfoHint content="ক্যাপ্টেনদের হোয়াটসঅ্যাপ বা মেসেজে জয়েন লিঙ্ক শেয়ার করে সরাসরি স্কোয়াড এন্ট্রি নিতে পারেন।" />
+          </div>
           <p className="text-xs text-muted-foreground">
             মোট নিবন্ধিত দল: {toBengaliDigits(approvedTeams.length)} টি • প্রতি দলে {toBengaliDigits(playersPerTeam)} জন
           </p>
@@ -278,15 +282,15 @@ export function TeamsDashboard({
               setMergePreselectedId(null);
               setShowMergeModal(true);
             }}
-            className="border-emerald-300 text-emerald-800 hover:bg-emerald-50 gap-1.5 text-xs font-semibold cursor-pointer"
+            className="min-h-[44px] rounded-xl border-emerald-300 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/30 gap-1.5 text-xs font-semibold px-3.5 cursor-pointer"
           >
-            <GitMerge className="size-4 text-emerald-700" />
+            <GitMerge className="size-4 text-emerald-700 dark:text-emerald-400" />
             <span>{bn.playerMerge.modalTitle}</span>
           </Button>
 
           <Button
             onClick={() => setShowBulkModal(true)}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 text-xs font-semibold cursor-pointer"
+            className="min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white gap-1.5 text-xs font-bold px-4 cursor-pointer shadow-xs"
           >
             <PlusCircle className="size-4" />
             {bn.teams.bulkAddTitle}
@@ -295,7 +299,7 @@ export function TeamsDashboard({
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-border text-xs font-medium">
+      <div className="flex border-b border-slate-200 dark:border-slate-800 text-xs font-medium">
         <button
           onClick={() => setActiveTab("APPROVED")}
           className={`py-2 px-3 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
@@ -343,7 +347,7 @@ export function TeamsDashboard({
 
       {/* Team Cards List */}
       {currentTabTeams.length === 0 ? (
-        <Card className="border-dashed border-border py-8 text-center">
+        <Card className="rounded-2xl border-dashed border-slate-200 dark:border-slate-800 py-8 text-center bg-white dark:bg-slate-900 shadow-xs">
           <CardContent className="space-y-2">
             <Users className="mx-auto size-8 text-muted-foreground opacity-50" />
             <p className="text-xs text-muted-foreground">
@@ -364,7 +368,7 @@ export function TeamsDashboard({
             return (
               <Card
                 key={team.id}
-                className="border-border hover:border-slate-300 dark:hover:border-slate-700 transition-all shadow-xs"
+                className="rounded-2xl border-slate-200 dark:border-slate-800 hover:border-emerald-300 dark:hover:border-emerald-700 transition-all shadow-xs bg-white dark:bg-slate-900"
               >
                 <CardContent className="p-4 space-y-3">
                   {/* Top Row: Reg order, Name, Status, Badges */}
@@ -395,7 +399,7 @@ export function TeamsDashboard({
                       ) : (
                         <Badge
                           variant="outline"
-                          className="text-[10px] gap-1 border-emerald-300 text-emerald-700 bg-emerald-50/50"
+                          className="text-[10px] gap-1 border-emerald-300 text-emerald-700 bg-emerald-50/50 dark:border-emerald-800 dark:text-emerald-300 dark:bg-emerald-950/30"
                         >
                           <Unlock className="size-2.5" />
                           {bn.teams.squadOpenBadge}
@@ -412,7 +416,7 @@ export function TeamsDashboard({
                   </div>
 
                   {/* Captain Info & Join Code */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground border-t border-border pt-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground border-t border-slate-100 dark:border-slate-800 pt-2.5">
                     <div className="flex items-center gap-3">
                       {team.captainName && (
                         <span className="flex items-center gap-1 text-foreground">
@@ -420,7 +424,7 @@ export function TeamsDashboard({
                           ক্যাপ্টেন: <strong>{team.captainName}</strong>
                         </span>
                       )}
-                      <span className="font-mono text-[11px] text-slate-500">
+                      <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
                         কোড: {team.joinCode}
                       </span>
                     </div>
@@ -432,9 +436,9 @@ export function TeamsDashboard({
                           size="sm"
                           disabled={isBusy}
                           onClick={() => handleApproveOrReject(team.id, "APPROVE")}
-                          className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
+                          className="min-h-[40px] rounded-xl text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-bold gap-1 px-3.5 shadow-xs"
                         >
-                          <CheckCircle className="size-3" />
+                          <CheckCircle className="size-3.5" />
                           {bn.teams.approve}
                         </Button>
                         <Button
@@ -442,9 +446,9 @@ export function TeamsDashboard({
                           variant="outline"
                           disabled={isBusy}
                           onClick={() => handleApproveOrReject(team.id, "REJECT")}
-                          className="h-7 text-xs text-rose-600 hover:bg-rose-50 border-rose-200 gap-1"
+                          className="min-h-[40px] rounded-xl text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 border-rose-200 dark:border-rose-900 gap-1 px-3.5"
                         >
-                          <XCircle className="size-3" />
+                          <XCircle className="size-3.5" />
                           {bn.teams.reject}
                         </Button>
                       </div>
@@ -458,27 +462,27 @@ export function TeamsDashboard({
                           size="sm"
                           variant="outline"
                           onClick={() => handleWhatsAppShare(team)}
-                          className="h-7 text-xs gap-1 text-emerald-700 border-emerald-300 hover:bg-emerald-50 cursor-pointer"
+                          className="min-h-[40px] rounded-xl text-xs gap-1.5 text-emerald-700 border-emerald-300 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/30 font-medium px-3 cursor-pointer"
                         >
-                          <Share2 className="size-3 text-emerald-600" />
+                          <Share2 className="size-3.5 text-emerald-600" />
                           {bn.teams.sendWhatsAppLink}
                         </Button>
 
                         {/* Copy Link Button */}
                         <Button
                           size="sm"
-                          variant="ghost"
+                          variant="outline"
                           onClick={() => handleCopySquadLink(team.joinCode)}
-                          className="h-7 text-xs gap-1 text-slate-600 hover:text-foreground cursor-pointer"
+                          className="min-h-[40px] rounded-xl text-xs gap-1.5 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium px-3 cursor-pointer"
                         >
                           {copiedCode === team.joinCode ? (
                             <>
-                              <Check className="size-3 text-emerald-600" />
-                              <span className="text-emerald-700 font-semibold">{bn.common.copied}</span>
+                              <Check className="size-3.5 text-emerald-600" />
+                              <span className="text-emerald-700 dark:text-emerald-400 font-semibold">{bn.common.copied}</span>
                             </>
                           ) : (
                             <>
-                              <Copy className="size-3" />
+                              <Copy className="size-3.5" />
                               <span>{bn.teams.copyJoinLink}</span>
                             </>
                           )}
@@ -487,24 +491,24 @@ export function TeamsDashboard({
                         {/* Squad Lock Toggle */}
                         <Button
                           size="sm"
-                          variant="ghost"
+                          variant="outline"
                           disabled={isBusy}
                           onClick={() => handleToggleLock(team.id, team.squadLocked)}
-                          className={`h-7 text-xs gap-1 cursor-pointer ${
+                          className={`min-h-[40px] rounded-xl text-xs gap-1.5 font-medium px-3 cursor-pointer border-slate-200 dark:border-slate-800 ${
                             team.squadLocked
-                              ? "text-amber-700 hover:text-amber-800 hover:bg-amber-50"
-                              : "text-slate-500 hover:text-slate-800"
+                              ? "text-amber-700 hover:text-amber-800 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/30"
+                              : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                           }`}
                           title={team.squadLocked ? bn.teams.unlockSquad : bn.teams.lockSquad}
                         >
                           {team.squadLocked ? (
                             <>
-                              <Unlock className="size-3" />
+                              <Unlock className="size-3.5" />
                               <span>{bn.teams.unlockSquad}</span>
                             </>
                           ) : (
                             <>
-                              <Lock className="size-3" />
+                              <Lock className="size-3.5" />
                               <span>{bn.teams.lockSquad}</span>
                             </>
                           )}
@@ -513,15 +517,15 @@ export function TeamsDashboard({
                         {/* View Squad Toggle */}
                         <Button
                           size="sm"
-                          variant="ghost"
+                          variant="outline"
                           onClick={() => setExpandedTeamId(isExpanded ? null : team.id)}
-                          className="h-7 text-xs gap-1 text-slate-500 hover:text-foreground cursor-pointer"
+                          className="min-h-[40px] rounded-xl text-xs gap-1.5 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium px-3 cursor-pointer"
                         >
                           <span>{bn.teams.viewSquad}</span>
                           {isExpanded ? (
-                            <ChevronUp className="size-3" />
+                            <ChevronUp className="size-3.5" />
                           ) : (
-                            <ChevronDown className="size-3" />
+                            <ChevronDown className="size-3.5" />
                           )}
                         </Button>
                       </div>
@@ -530,9 +534,12 @@ export function TeamsDashboard({
 
                   {/* Expanded Squad Members List */}
                   {isExpanded && (
-                    <div className="border-t border-border pt-3 space-y-2">
-                      <h4 className="text-xs font-semibold text-foreground flex items-center justify-between">
-                        <span>{bn.squad.title}:</span>
+                    <div className="border-t border-slate-100 dark:border-slate-800 pt-3 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                          <h4 className="text-xs font-semibold text-foreground">{bn.squad.title}:</h4>
+                          <InfoHint content="শ্যাডো প্লেয়ারদের জন্য ক্লেইম কোড তৈরি করে দিলে তারা তাদের নিজস্ব মোবাইল থেকে পাসপোর্ট প্রোফাইল দাবি করতে পারবে।" />
+                        </div>
                         <a
                           href={`/squad/${team.joinCode}`}
                           target="_blank"
@@ -542,7 +549,7 @@ export function TeamsDashboard({
                           ক্যাপ্টেন ফর্ম প্রিভিউ
                           <ExternalLink className="size-2.5" />
                         </a>
-                      </h4>
+                      </div>
 
                       {team.squad.length === 0 ? (
                         <p className="text-xs text-muted-foreground italic">
@@ -553,10 +560,10 @@ export function TeamsDashboard({
                           {team.squad.map((member, idx) => (
                             <div
                               key={member.id}
-                              className={`p-2 rounded-md border text-xs flex items-center justify-between gap-1.5 ${
+                              className={`p-2.5 rounded-xl border text-xs flex items-center justify-between gap-1.5 ${
                                 member.isCaptain
-                                  ? "border-amber-300 bg-amber-50/50 dark:bg-amber-950/20"
-                                  : "border-border bg-slate-50/50 dark:bg-slate-900/40"
+                                  ? "border-amber-300 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/20"
+                                  : "border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40"
                               }`}
                             >
                               <div className="space-y-0.5">
@@ -566,6 +573,11 @@ export function TeamsDashboard({
                                   </span>
                                   {member.isCaptain && (
                                     <Crown className="size-3 text-amber-500 fill-amber-500" />
+                                  )}
+                                  {member.player.isMinor && (
+                                    <Badge variant="outline" className="text-[9px] px-1 py-0 text-amber-700 border-amber-300 dark:border-amber-700 dark:text-amber-300">
+                                      {bn.squad.isMinor}
+                                    </Badge>
                                   )}
                                 </div>
                                 <div className="text-[10px] text-muted-foreground flex items-center gap-1.5">
@@ -605,7 +617,7 @@ export function TeamsDashboard({
                                           claimCodes[member.player.id]
                                         )
                                       }
-                                      className="h-6 px-2 text-[10px] font-mono border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 cursor-pointer gap-1"
+                                      className="min-h-[32px] px-2 text-[10px] font-mono border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-800 cursor-pointer gap-1 rounded-lg"
                                       title={bn.playerPassport.copyClaimCodeBtn}
                                     >
                                       {copiedClaimId === member.player.id ? (
@@ -629,7 +641,7 @@ export function TeamsDashboard({
                                       onClick={() =>
                                         handleGenerateClaimCode(member.player.id)
                                       }
-                                      className="h-6 px-1.5 text-[10px] text-amber-700 hover:text-amber-900 hover:bg-amber-50 cursor-pointer gap-1"
+                                      className="min-h-[32px] px-1.5 text-[10px] text-amber-700 hover:text-amber-900 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/30 cursor-pointer gap-1 rounded-lg"
                                       title={bn.playerPassport.generateClaimCodeBtn}
                                     >
                                       <KeyRound className="size-2.5 shrink-0" />
@@ -648,10 +660,10 @@ export function TeamsDashboard({
                                     setMergePreselectedId(member.player.id);
                                     setShowMergeModal(true);
                                   }}
-                                  className="h-5 px-1 text-[10px] text-muted-foreground hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                                  className="min-h-[32px] px-2 text-[10px] text-muted-foreground hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 cursor-pointer rounded-lg"
                                   title={bn.playerMerge.quickMergeBtn}
                                 >
-                                  <GitMerge className="size-2.5" />
+                                  <GitMerge className="size-3" />
                                 </Button>
                               </div>
                             </div>
@@ -670,20 +682,23 @@ export function TeamsDashboard({
       {/* Bulk Add Modal */}
       {showBulkModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-xl border border-border bg-background p-6 shadow-xl space-y-4">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xl space-y-4">
             <div className="space-y-1">
-              <h3 className="text-lg font-bold text-foreground">
-                {bn.teams.bulkAddTitle}
-              </h3>
+              <div className="flex items-center gap-1.5">
+                <h3 className="text-lg font-bold text-foreground">
+                  {bn.teams.bulkAddTitle}
+                </h3>
+                <InfoHint content="প্রতি লাইনে একটি করে দলের নাম লিখুন (যেমন মিরপুর টাইটান্স)। ২৪ থেকে ৩৬টি দল একসাথেই পেস্ট করে যোগ করতে পারবেন।" />
+              </div>
               <p className="text-xs text-muted-foreground">
                 {bn.teams.bulkAddDesc}
               </p>
             </div>
 
             {errorMsg && (
-              <div className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs text-rose-900 flex items-start gap-2">
+              <div className="rounded-xl border border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/40 p-3 text-xs text-rose-900 dark:text-rose-200 flex items-start gap-2">
                 <AlertCircle className="size-4 shrink-0 text-rose-600 mt-0.5" />
-                <p>{errorMsg}</p>
+                <p className="font-semibold">{errorMsg}</p>
               </div>
             )}
 
@@ -694,7 +709,7 @@ export function TeamsDashboard({
                 value={bulkText}
                 onChange={(e) => setBulkText(e.target.value)}
                 placeholder={bn.teams.bulkAddPlaceholder}
-                className="w-full p-3 rounded-md border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-emerald-500 font-sans"
+                className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-emerald-500 font-sans"
               />
 
               <div className="flex items-center justify-end gap-2 pt-2">
@@ -703,14 +718,14 @@ export function TeamsDashboard({
                   variant="outline"
                   onClick={() => setShowBulkModal(false)}
                   disabled={isBulkSubmitting}
-                  className="text-xs"
+                  className="min-h-[44px] rounded-xl px-4 text-xs font-medium border-slate-200 dark:border-slate-700"
                 >
                   {bn.common.cancel}
                 </Button>
                 <Button
                   type="submit"
                   disabled={isBulkSubmitting || !bulkText.trim()}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+                  className="min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-5 shadow-xs"
                 >
                   {isBulkSubmitting ? bn.common.loading : bn.teams.bulkAddBtn}
                 </Button>

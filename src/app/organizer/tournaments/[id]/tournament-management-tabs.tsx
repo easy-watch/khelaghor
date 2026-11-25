@@ -77,23 +77,23 @@ export function TournamentManagementTabs({
   return (
     <div className="space-y-6">
       {/* Top Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-border pb-2">
+      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2 overflow-x-auto scrollbar-none">
         <button
           type="button"
           onClick={() => setActiveTab("FIXTURES")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-colors ${
+          className={`min-h-[44px] shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
             activeTab === "FIXTURES"
-              ? "bg-emerald-600 text-white shadow-xs"
-              : "bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/80"
+              ? "bg-emerald-600 text-white font-bold shadow-xs"
+              : "bg-slate-100 text-slate-700 hover:text-slate-900 hover:bg-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
           }`}
         >
           <Trophy className="size-4" />
           <span>{bn.fixtures.tabFixtures}</span>
           <span
-            className={`text-xs px-1.5 py-0.2 rounded-full ${
+            className={`text-xs px-2 py-0.5 rounded-full font-bold ${
               activeTab === "FIXTURES"
                 ? "bg-emerald-700 text-white"
-                : "bg-slate-200 text-slate-700"
+                : "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300"
             }`}
           >
             {toBengaliDigits(totalMatches)}
@@ -104,10 +104,10 @@ export function TournamentManagementTabs({
           <button
             type="button"
             onClick={() => setActiveTab("POINTS_TABLE")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-colors ${
+            className={`min-h-[44px] shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
               activeTab === "POINTS_TABLE"
-                ? "bg-emerald-600 text-white shadow-xs"
-                : "bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/80"
+                ? "bg-emerald-600 text-white font-bold shadow-xs"
+                : "bg-slate-100 text-slate-700 hover:text-slate-900 hover:bg-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
             }`}
           >
             <Table2 className="size-4" />
@@ -118,19 +118,19 @@ export function TournamentManagementTabs({
         <button
           type="button"
           onClick={() => setActiveTab("TEAMS")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-colors ${
+          className={`min-h-[44px] shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
             activeTab === "TEAMS"
-              ? "bg-emerald-600 text-white shadow-xs"
-              : "bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/80"
+              ? "bg-emerald-600 text-white font-bold shadow-xs"
+              : "bg-slate-100 text-slate-700 hover:text-slate-900 hover:bg-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
           }`}
         >
           <Users className="size-4" />
           <span>{bn.fixtures.tabTeams}</span>
           <span
-            className={`text-xs px-1.5 py-0.2 rounded-full ${
+            className={`text-xs px-2 py-0.5 rounded-full font-bold ${
               activeTab === "TEAMS"
                 ? "bg-emerald-700 text-white"
-                : "bg-slate-200 text-slate-700"
+                : "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300"
             }`}
           >
             {toBengaliDigits(approvedTeams.length)}
@@ -140,10 +140,10 @@ export function TournamentManagementTabs({
         <button
           type="button"
           onClick={() => setActiveTab("LEADERBOARDS")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-colors ${
+          className={`min-h-[44px] shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
             activeTab === "LEADERBOARDS"
-              ? "bg-emerald-600 text-white shadow-xs"
-              : "bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/80"
+              ? "bg-emerald-600 text-white font-bold shadow-xs"
+              : "bg-slate-100 text-slate-700 hover:text-slate-900 hover:bg-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
           }`}
         >
           <Award className="size-4" />

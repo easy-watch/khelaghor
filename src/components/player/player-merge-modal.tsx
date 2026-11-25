@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import {
   PlayerSearchItem,
   MergeResultSummary,
@@ -196,12 +197,12 @@ export function PlayerMergeModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4 backdrop-blur-xs overflow-y-auto">
-      <div className="relative w-full max-w-xl rounded-xl border border-border bg-background p-4 sm:p-6 shadow-xl space-y-5 my-auto max-h-[92vh] overflow-y-auto">
+      <div className="relative w-full max-w-xl rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-xl space-y-5 my-auto max-h-[92vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-start justify-between border-b border-border/80 pb-3">
+        <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-600 text-white font-bold shadow-xs">
+              <div className="flex size-8 items-center justify-center rounded-xl bg-emerald-600 text-white font-bold shadow-xs">
                 <GitMerge className="size-4.5" />
               </div>
               <h2 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
@@ -215,7 +216,7 @@ export function PlayerMergeModal({
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-muted-foreground hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-foreground transition-colors cursor-pointer"
           >
             <X className="size-5" />
           </button>
@@ -223,7 +224,7 @@ export function PlayerMergeModal({
 
         {/* Error Alert */}
         {errorMessage && (
-          <div className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs sm:text-sm text-destructive font-medium">
+          <div className="flex items-center gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs sm:text-sm text-destructive font-medium">
             <ShieldAlert className="size-4.5 shrink-0" />
             <span>{errorMessage}</span>
           </div>
@@ -232,7 +233,7 @@ export function PlayerMergeModal({
         {/* Success View */}
         {mergeResult ? (
           <div className="space-y-4 py-2 text-center">
-            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
               <CheckCircle2 className="size-7" />
             </div>
             <div className="space-y-1">
@@ -244,11 +245,11 @@ export function PlayerMergeModal({
               </p>
             </div>
 
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3.5 text-left text-xs sm:text-sm space-y-2">
-              <div className="font-semibold text-emerald-950">
+            <div className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/20 p-3.5 text-left text-xs sm:text-sm space-y-2">
+              <div className="font-semibold text-emerald-950 dark:text-emerald-200">
                 {bn.playerMerge.statsSummary}
               </div>
-              <div className="grid grid-cols-2 gap-2 text-xs text-emerald-900">
+              <div className="grid grid-cols-2 gap-2 text-xs text-emerald-900 dark:text-emerald-300">
                 <div>
                   • {bn.playerMerge.squadsUpdated}:{" "}
                   <strong>
@@ -279,7 +280,7 @@ export function PlayerMergeModal({
             <div className="pt-2">
               <Button
                 onClick={handleClose}
-                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
+                className="w-full min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold"
               >
                 {bn.common.close}
               </Button>
@@ -292,17 +293,17 @@ export function PlayerMergeModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Primary Player Slot */}
               <div
-                className={`rounded-lg border p-3 space-y-2 transition-colors ${
+                className={`rounded-xl border p-3 space-y-2 transition-colors ${
                   searchTarget === "PRIMARY" && !primaryPlayer
-                    ? "border-emerald-500 bg-emerald-50/30"
-                    : "border-border bg-card"
+                    ? "border-emerald-500 bg-emerald-50/30 dark:bg-emerald-950/20"
+                    : "border-slate-200 dark:border-slate-800 bg-card"
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider">
+                  <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
                     {bn.playerMerge.primaryPlayerLabel}
                   </span>
-                  <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-800 border-emerald-300">
+                  <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
                     {bn.playerMerge.statusActive}
                   </Badge>
                 </div>
@@ -322,7 +323,7 @@ export function PlayerMergeModal({
                         {primaryPlayer.area}
                       </p>
                     )}
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground pt-1">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground pt-1 border-t border-slate-100 dark:border-slate-800">
                       <span>
                         {bn.playerMerge.matchesCount}{" "}
                         <strong>{toBengaliDigits(primaryPlayer.matchesCount)}</strong>
@@ -345,7 +346,7 @@ export function PlayerMergeModal({
                         setPrimaryPlayer(null);
                         setSearchTarget("PRIMARY");
                       }}
-                      className="text-xs text-emerald-700 hover:text-emerald-800 p-0 h-auto font-medium"
+                      className="text-xs text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 p-0 h-auto font-medium"
                     >
                       {bn.playerMerge.changeSelection}
                     </Button>
@@ -359,10 +360,10 @@ export function PlayerMergeModal({
                       variant="outline"
                       size="sm"
                       onClick={() => setSearchTarget("PRIMARY")}
-                      className={`text-xs w-full ${
+                      className={`min-h-[40px] rounded-xl text-xs w-full font-semibold ${
                         searchTarget === "PRIMARY"
-                          ? "border-emerald-600 text-emerald-800 bg-emerald-50"
-                          : ""
+                          ? "border-emerald-600 text-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300"
+                          : "border-slate-200 dark:border-slate-800"
                       }`}
                     >
                       {bn.playerMerge.selectPrimaryBtn}
@@ -373,17 +374,17 @@ export function PlayerMergeModal({
 
               {/* Duplicate Player Slot */}
               <div
-                className={`rounded-lg border p-3 space-y-2 transition-colors ${
+                className={`rounded-xl border p-3 space-y-2 transition-colors ${
                   searchTarget === "DUPLICATE" && !duplicatePlayer
-                    ? "border-amber-500 bg-amber-50/30"
-                    : "border-border bg-card"
+                    ? "border-amber-500 bg-amber-50/30 dark:bg-amber-950/20"
+                    : "border-slate-200 dark:border-slate-800 bg-card"
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-amber-700 uppercase tracking-wider">
+                  <span className="text-xs font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
                     {bn.playerMerge.duplicatePlayerLabel}
                   </span>
-                  <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-800 border-amber-300">
+                  <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
                     {bn.playerMerge.statusMerged}
                   </Badge>
                 </div>
@@ -403,7 +404,7 @@ export function PlayerMergeModal({
                         {duplicatePlayer.area}
                       </p>
                     )}
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground pt-1">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground pt-1 border-t border-slate-100 dark:border-slate-800">
                       <span>
                         {bn.playerMerge.matchesCount}{" "}
                         <strong>{toBengaliDigits(duplicatePlayer.matchesCount)}</strong>
@@ -426,7 +427,7 @@ export function PlayerMergeModal({
                         setDuplicatePlayer(null);
                         setSearchTarget("DUPLICATE");
                       }}
-                      className="text-xs text-amber-700 hover:text-amber-800 p-0 h-auto font-medium"
+                      className="text-xs text-amber-700 hover:text-amber-800 dark:text-amber-400 p-0 h-auto font-medium"
                     >
                       {bn.playerMerge.changeSelection}
                     </Button>
@@ -440,10 +441,10 @@ export function PlayerMergeModal({
                       variant="outline"
                       size="sm"
                       onClick={() => setSearchTarget("DUPLICATE")}
-                      className={`text-xs w-full ${
+                      className={`min-h-[40px] rounded-xl text-xs w-full font-semibold ${
                         searchTarget === "DUPLICATE"
-                          ? "border-amber-600 text-amber-800 bg-amber-50"
-                          : ""
+                          ? "border-amber-600 text-amber-800 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-300"
+                          : "border-slate-200 dark:border-slate-800"
                       }`}
                     >
                       {bn.playerMerge.selectDuplicateBtn}
@@ -455,7 +456,7 @@ export function PlayerMergeModal({
 
             {/* Live Search Drawer / Picker */}
             {(!primaryPlayer || !duplicatePlayer) && (
-              <div className="rounded-lg border border-border bg-muted/20 p-3 space-y-2.5">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 p-3 space-y-2.5">
                 <div className="flex items-center gap-2">
                   <Search className="size-4 text-muted-foreground" />
                   <Input
@@ -468,14 +469,14 @@ export function PlayerMergeModal({
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                       setSearchQuery(e.target.value)
                     }
-                    className="h-8 text-xs sm:text-sm bg-background"
+                    className="min-h-[40px] text-xs sm:text-sm bg-background rounded-xl"
                   />
                   {isSearching && <RefreshCw className="size-3.5 animate-spin text-muted-foreground" />}
                 </div>
 
                 {/* Search Results Dropdown/List */}
                 {displayedSearchResults.length > 0 && (
-                  <div className="max-h-48 overflow-y-auto space-y-1.5 divide-y divide-border/60">
+                  <div className="max-h-48 overflow-y-auto space-y-1.5 divide-y divide-slate-100 dark:divide-slate-800">
                     {displayedSearchResults.map((player) => {
                       const isAlreadySelected =
                         (searchTarget === "PRIMARY" && duplicatePlayer?.id === player.id) ||
@@ -509,7 +510,12 @@ export function PlayerMergeModal({
                             disabled={isAlreadySelected}
                             variant={searchTarget === "PRIMARY" ? "default" : "outline"}
                             onClick={() => handleSelectPlayer(player)}
-                            className="h-7 text-xs px-2.5"
+                            className={cn(
+                              "min-h-[32px] text-xs px-2.5 rounded-lg font-semibold",
+                              searchTarget === "PRIMARY"
+                                ? "bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs"
+                                : "border-slate-200 dark:border-slate-700"
+                            )}
                           >
                             {isAlreadySelected
                               ? "নির্বাচিত"
@@ -530,26 +536,26 @@ export function PlayerMergeModal({
               </div>
             )}
 
-            {/* Warning Box */}
-            <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-xs sm:text-sm text-amber-900 space-y-1">
-              <div className="flex items-center gap-1.5 font-bold text-amber-950">
-                <AlertTriangle className="size-4 text-amber-700 shrink-0" />
+            {/* Warning Box (Safety Rule: Prominently on-screen, never inside InfoHint) */}
+            <div className="rounded-xl border border-amber-300 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/30 p-3.5 text-xs text-amber-950 dark:text-amber-200 space-y-1 shadow-xs">
+              <div className="flex items-center gap-1.5 font-bold text-amber-950 dark:text-amber-200">
+                <AlertTriangle className="size-4 text-amber-700 dark:text-amber-400 shrink-0" />
                 <span>{bn.playerMerge.warningTitle}</span>
               </div>
-              <p className="leading-relaxed text-amber-800 text-xs">
+              <p className="leading-relaxed text-amber-900 dark:text-amber-300 text-xs">
                 {bn.playerMerge.warningText}
               </p>
             </div>
 
             {/* Action Buttons */}
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/80">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={handleClose}
                 disabled={isMerging}
-                className="text-xs sm:text-sm"
+                className="min-h-[44px] rounded-xl px-4 text-xs font-medium border-slate-200 dark:border-slate-700"
               >
                 {bn.playerMerge.cancelBtn}
               </Button>
@@ -558,7 +564,7 @@ export function PlayerMergeModal({
                 size="sm"
                 onClick={handleExecuteMerge}
                 disabled={!primaryPlayer || !duplicatePlayer || isMerging}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs sm:text-sm gap-1.5"
+                className="min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs gap-1.5 px-5 shadow-xs"
               >
                 {isMerging ? (
                   <>
