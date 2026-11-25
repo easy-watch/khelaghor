@@ -43,4 +43,52 @@ describe("Prisma $extends Soft-Delete Client", () => {
     });
     expect(deletedOnes.length).toBe(0);
   });
+
+  it("findUnique and findUniqueOrThrow with custom select omitting deletedAt return null / throw P2025 for soft-deleted records", async () => {
+    const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const deletedPlayer = await db.player.create({
+      data: {
+        name: "সফট ডিলিটেড টেস্ট",
+        khelaghorId: `KG-DEL-TEST-${suffix}`,
+        deletedAt: new Date(),
+      },
+      select: { id: true },
+    });
+
+    try {
+      const found = await db.player.findUnique({
+        where: { id: deletedPlayer.id },
+        select: { id: true },
+      });
+      expect(found).toBeNull();
+
+      await expect(
+        db.player.findUniqueOrThrow({
+          where: { id: deletedPlayer.id },
+          select: { id: true },
+        })
+      ).rejects.toMatchObject({ code: "P2025" });
+
+      // Active record with select omitting deletedAt should succeed and not leak deletedAt
+      const activePlayer = await db.player.create({
+        data: {
+          name: "অ্যাক্টিভ টেস্ট",
+          khelaghorId: `KG-ACT-TEST-${suffix}`,
+        },
+        select: { id: true },
+      });
+      try {
+        const fetchedActive = await db.player.findUnique({
+          where: { id: activePlayer.id },
+          select: { id: true, name: true },
+        });
+        expect(fetchedActive).toEqual({ id: activePlayer.id, name: "অ্যাক্টিভ টেস্ট" });
+        expect("deletedAt" in (fetchedActive ?? {})).toBe(false);
+      } finally {
+        await db.player.delete({ where: { id: activePlayer.id } });
+      }
+    } finally {
+      await db.player.delete({ where: { id: deletedPlayer.id } });
+    }
+  });
 });

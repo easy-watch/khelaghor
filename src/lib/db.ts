@@ -100,10 +100,23 @@ const createPrismaClient = () => {
         },
         async findUnique({ model, args, query }) {
           if (SOFT_DELETE_MODELS.has(model)) {
-            // findUnique only accepts unique fields in where; filter post-fetch if soft-deleted
-            const record = (await query(args)) as Record<string, unknown> | null;
+            const where = (args.where || {}) as Record<string, unknown>;
+            if (where.deletedAt !== undefined) {
+              return query(args);
+            }
+            const select = args.select as Record<string, unknown> | undefined;
+            const injectedDeletedAt = Boolean(select && !select.deletedAt);
+            const nextArgs = (injectedDeletedAt
+              ? { ...args, select: { ...select, deletedAt: true } }
+              : args) as typeof args;
+            const record = (await query(nextArgs)) as Record<string, unknown> | null;
             if (record && record.deletedAt !== null && record.deletedAt !== undefined) {
               return null;
+            }
+            if (record && injectedDeletedAt) {
+              const { deletedAt: _omitted, ...rest } = record;
+              void _omitted;
+              return rest;
             }
             return record;
           }
@@ -111,7 +124,16 @@ const createPrismaClient = () => {
         },
         async findUniqueOrThrow({ model, args, query }) {
           if (SOFT_DELETE_MODELS.has(model)) {
-            const record = (await query(args)) as Record<string, unknown> | null;
+            const where = (args.where || {}) as Record<string, unknown>;
+            if (where.deletedAt !== undefined) {
+              return query(args);
+            }
+            const select = args.select as Record<string, unknown> | undefined;
+            const injectedDeletedAt = Boolean(select && !select.deletedAt);
+            const nextArgs = (injectedDeletedAt
+              ? { ...args, select: { ...select, deletedAt: true } }
+              : args) as typeof args;
+            const record = (await query(nextArgs)) as Record<string, unknown> | null;
             if (record && record.deletedAt !== null && record.deletedAt !== undefined) {
               throw new Prisma.PrismaClientKnownRequestError(
                 "An operation failed because it depends on one or more records that were required but not found",
@@ -120,6 +142,11 @@ const createPrismaClient = () => {
                   clientVersion: Prisma.prismaVersion.client,
                 }
               );
+            }
+            if (record && injectedDeletedAt) {
+              const { deletedAt: _omitted, ...rest } = record;
+              void _omitted;
+              return rest;
             }
             return record;
           }

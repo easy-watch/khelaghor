@@ -92,7 +92,7 @@ export function useOfflineScorer(options: UseOfflineScorerOptions) {
         setCachedLineup(session.lineup);
         setCachedContext(session.context);
       }
-      setEvents(allEvents);
+      setEvents(allEvents.filter((e) => !e.archivedStale));
       setQueueStatus(status);
       return status;
     },
@@ -151,7 +151,7 @@ export function useOfflineScorer(options: UseOfflineScorerOptions) {
       if (cancelled) return;
       setStoragePersisted(persistRes.persisted);
 
-      await store.initSession({
+      const session = await store.initSession({
         matchId,
         tournamentId,
         scorerEpoch,
@@ -175,7 +175,17 @@ export function useOfflineScorer(options: UseOfflineScorerOptions) {
           storagePersisted: persistRes.persisted,
         });
         if (status.pendingCount > 0 && !status.isStaleEpoch) {
-          const outcome = await syncMatchEventsQueue(matchId, { store });
+          const outcome = await syncMatchEventsQueue(matchId, {
+            store,
+            lineup: session.lineup.map((p) => ({
+              playerId: p.playerId,
+              teamId: p.teamId,
+              playerName: p.playerName,
+              battingOrder: p.battingOrder,
+              isPlayingXI: p.isPlayingXI,
+              isSubstitute: p.isSubstitute,
+            })),
+          });
           if (!cancelled) {
             setLastSyncOutcome(outcome);
             await refreshFromStore(online, persistRes.persisted);

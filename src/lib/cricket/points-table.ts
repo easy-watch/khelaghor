@@ -413,34 +413,48 @@ export function calculatePointsTable({
   for (const groupKey of sortedGroupKeys) {
     const list = groupMap.get(groupKey)!;
 
+    // 1. Sort naturally first (Points -> Wins -> NRR -> Team Name)
     list.sort((a, b) => {
-      // 1. Committee manual rank override
-      if (a.manualRank != null && b.manualRank != null) {
-        return a.manualRank - b.manualRank;
-      }
-      if (a.manualRank != null) return -1;
-      if (b.manualRank != null) return 1;
-
-      // 2. Points (descending)
       if (b.points !== a.points) {
         return b.points - a.points;
       }
-
-      // 3. Wins (descending)
       if (b.won !== a.won) {
         return b.won - a.won;
       }
-
-      // 4. Net Run Rate (descending)
       if (Math.abs(b.nrr - a.nrr) > 0.0001) {
         return b.nrr - a.nrr;
       }
-
-      // 5. Team name alphabetical
       return a.teamName.localeCompare(b.teamName);
     });
 
-    list.forEach((item, index) => {
+    // 2. Pin any teams with manualRank into their exact 1-based rank positions
+    //    without displacing higher unranked teams.
+    const pinned = list
+      .filter((t) => t.manualRank != null)
+      .sort((a, b) => a.manualRank! - b.manualRank!);
+    const unpinned = list.filter((t) => t.manualRank == null);
+
+    const ordered: Array<TeamStanding | null> = new Array(list.length).fill(null);
+    for (const team of pinned) {
+      let idx = Math.max(0, Math.min(list.length - 1, team.manualRank! - 1));
+      while (idx < list.length && ordered[idx] !== null) {
+        idx++;
+      }
+      if (idx >= list.length) {
+        idx = Math.max(0, Math.min(list.length - 1, team.manualRank! - 1));
+        while (idx >= 0 && ordered[idx] !== null) {
+          idx--;
+        }
+      }
+      if (idx >= 0 && idx < list.length) {
+        ordered[idx] = team;
+      }
+    }
+
+    let unpinnedIdx = 0;
+    const finalStandings = ordered.map((slot) => slot ?? unpinned[unpinnedIdx++]);
+
+    finalStandings.forEach((item, index) => {
       item.rank = index + 1;
     });
 
@@ -452,7 +466,7 @@ export function calculatePointsTable({
     result.push({
       groupName: groupKey,
       formattedGroupName,
-      standings: list,
+      standings: finalStandings,
     });
   }
 

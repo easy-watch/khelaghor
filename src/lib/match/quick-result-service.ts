@@ -171,7 +171,7 @@ export async function getMatchForQuickResult({
       teamA: {
         include: {
           squad: {
-            where: { isActive: true },
+            where: { isActive: true, player: { deletedAt: null } },
             include: {
               player: {
                 select: {
@@ -191,7 +191,7 @@ export async function getMatchForQuickResult({
       teamB: {
         include: {
           squad: {
-            where: { isActive: true },
+            where: { isActive: true, player: { deletedAt: null } },
             include: {
               player: {
                 select: {
@@ -212,6 +212,7 @@ export async function getMatchForQuickResult({
         orderBy: { inningsNo: "asc" },
       },
       playerStats: {
+        where: { deletedAt: null, player: { deletedAt: null } },
         include: {
           player: {
             select: {
@@ -380,7 +381,7 @@ export async function addInlinePlayer({
     where: { id: teamId },
     include: {
       squad: {
-        where: { isActive: true },
+        where: { isActive: true, player: { deletedAt: null } },
       },
     },
   });
@@ -918,6 +919,7 @@ export async function saveQuickResult({
       tournamentId,
       teamId: { in: validTeamIds },
       isActive: true,
+      player: { deletedAt: null },
     },
     select: {
       playerId: true,
@@ -1131,6 +1133,7 @@ export async function saveQuickResult({
           where: {
             teamId: ip.teamId,
             isActive: true,
+            player: { deletedAt: null },
           },
         });
         if (currentSquadCount >= maxSquadCap) {

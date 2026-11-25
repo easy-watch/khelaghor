@@ -21,7 +21,7 @@ export async function exportMatchEventsJson(
     targetStore.getAllEvents(),
   ]);
 
-  const pendingCount = events.filter((e) => !e.synced).length;
+  const pendingCount = events.filter((e) => !e.synced && !e.archivedStale).length;
   const lastSyncedSeq = events.reduce(
     (acc, e) => (e.synced ? Math.max(acc, e.seq) : acc),
     session?.lastSyncedSeq ?? 0

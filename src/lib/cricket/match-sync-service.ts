@@ -17,6 +17,7 @@ import { checkDownstreamLocked } from "@/lib/match/quick-result-service";
 import { recomputeTournamentEliminations } from "@/lib/fixture/elimination-service";
 import { recordAnalyticsEvent } from "@/lib/analytics/analytics-service";
 import { generateKhelaghorId } from "@/lib/security/khelaghor-id";
+import crypto from "crypto";
 import { BatchSyncRequestInput, BatchSyncRequestSchema } from "./match-sync-schema";
 import {
   ExtraType,
@@ -327,6 +328,9 @@ export async function syncMatchEventsBatch({
 
   const txResult = await db.$transaction(
     async (tx) => {
+      // 0. Serialize concurrent batch syncs & takeovers on this match row
+      await tx.$executeRaw`SELECT id FROM "Match" WHERE id = ${matchId} FOR UPDATE`;
+
       // 1. Re-fetch full match graph inside transaction with explicit deletedAt: null
       const match = await tx.match.findFirst({
         where: {
@@ -428,10 +432,12 @@ export async function syncMatchEventsBatch({
       }
 
       // 3. Upsert optional lineup entries passed with the batch (e.g. initial XI + mid-match adds)
+      const playerIdRemap = new Map<string, string>();
       if (payload.lineup && payload.lineup.length > 0) {
         const validTeamIds = new Set([match.teamAId, match.teamBId]);
         for (const item of payload.lineup) {
           if (!validTeamIds.has(item.teamId)) continue;
+          let effectivePlayerId = item.playerId;
           let playerExists = await tx.player.findFirst({
             where: { id: item.playerId, deletedAt: null },
             select: { id: true },
@@ -439,10 +445,20 @@ export async function syncMatchEventsBatch({
 
           // H2: Auto-create player if not found and playerName is provided (mid-match quick-add)
           if (!playerExists && item.playerName) {
+            // Check if a soft-deleted player already occupies item.playerId PK to prevent P2002
+            const softDeletedCollision = await tx.player.findFirst({
+              where: { id: item.playerId, deletedAt: { not: null } },
+              select: { id: true },
+            });
+            if (softDeletedCollision) {
+              effectivePlayerId = crypto.randomUUID();
+              playerIdRemap.set(item.playerId, effectivePlayerId);
+            }
+
             const tempId = `TEMP-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
             const created = await tx.player.create({
               data: {
-                id: item.playerId,
+                id: effectivePlayerId,
                 name: item.playerName,
                 khelaghorId: tempId,
                 playingRole: "ALL_ROUNDER",
@@ -483,24 +499,25 @@ export async function syncMatchEventsBatch({
             });
             playerExists = { id: created.id };
 
-            // Also add to squad if not already a member
-            const existingSquad = await tx.squadMember.findFirst({
+            // Scope/upsert SquadMember using the (tournamentId, playerId) unique constraint
+            await tx.squadMember.upsert({
               where: {
-                playerId: item.playerId,
-                teamId: item.teamId,
-              },
-              select: { id: true },
-            });
-            if (!existingSquad) {
-              await tx.squadMember.create({
-                data: {
+                tournamentId_playerId: {
                   tournamentId: match.tournamentId,
-                  playerId: item.playerId,
-                  teamId: item.teamId,
-                  isActive: true,
+                  playerId: effectivePlayerId,
                 },
-              });
-            }
+              },
+              update: {
+                isActive: true,
+              },
+              create: {
+                tournamentId: match.tournamentId,
+                playerId: effectivePlayerId,
+                teamId: item.teamId,
+                isActive: true,
+                joinedVia: "INLINE_MATCH",
+              },
+            });
           }
 
           if (!playerExists) continue;
@@ -509,7 +526,7 @@ export async function syncMatchEventsBatch({
             where: {
               matchId_playerId: {
                 matchId: match.id,
-                playerId: item.playerId,
+                playerId: effectivePlayerId,
               },
             },
             update: {
@@ -521,7 +538,7 @@ export async function syncMatchEventsBatch({
             create: {
               matchId: match.id,
               teamId: item.teamId,
-              playerId: item.playerId,
+              playerId: effectivePlayerId,
               battingOrder: item.battingOrder ?? null,
               isPlayingXI: item.isPlayingXI ?? true,
               isSubstitute: item.isSubstitute ?? false,
@@ -583,15 +600,19 @@ export async function syncMatchEventsBatch({
         }
       }
 
+      const remapPlayerId = (id: string | null | undefined) =>
+        id ? (playerIdRemap.get(id) ?? id) : id;
+
       // H2: Also ensure any player present in payload.lineup is included in lineupPlayers
       if (payload.lineup) {
         for (const item of payload.lineup) {
-          if (!seenLineupIds.has(item.playerId)) {
-            seenLineupIds.add(item.playerId);
+          const resolvedId = playerIdRemap.get(item.playerId) ?? item.playerId;
+          if (!seenLineupIds.has(resolvedId)) {
+            seenLineupIds.add(resolvedId);
             lineupPlayers.push({
-              playerId: item.playerId,
+              playerId: resolvedId,
               teamId: item.teamId,
-              playerName: item.playerName || item.playerId,
+              playerName: item.playerName || resolvedId,
               battingOrder: item.battingOrder ?? null,
               isPlayingXI: item.isPlayingXI ?? true,
               isSubstitute: item.isSubstitute ?? false,
@@ -638,6 +659,13 @@ export async function syncMatchEventsBatch({
         batchSeenUuids.add(rawEv.clientUuid);
         newEvents.push({
           ...rawEv,
+          strikerId: remapPlayerId(rawEv.strikerId),
+          nonStrikerId: remapPlayerId(rawEv.nonStrikerId),
+          bowlerId: remapPlayerId(rawEv.bowlerId),
+          outPlayerId: remapPlayerId(rawEv.outPlayerId),
+          fielderId: remapPlayerId(rawEv.fielderId),
+          incomingPlayerId: remapPlayerId(rawEv.incomingPlayerId),
+          outgoingPlayerId: remapPlayerId(rawEv.outgoingPlayerId),
           scorerEpoch: match.scorerEpoch,
         });
       }

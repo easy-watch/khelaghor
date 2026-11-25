@@ -770,4 +770,148 @@ describe("Task 4.2: Idempotent Epoch-Guarded Batch Sync API (POST /api/matches/[
       })
     ).rejects.toThrow(BatchSyncError);
   });
+
+  it("Batch 2: prevents P2002 on soft-deleted client playerId collision and upserts SquadMember cleanly", async () => {
+    const collidingId = u("p-soft-deleted-collision");
+    await db.player.create({
+      data: {
+        id: collidingId,
+        name: "পুরানো ডিলিটেড খেলোয়াড়",
+        khelaghorId: `KG-DEL-COL-${Date.now()}`,
+        deletedAt: new Date(),
+      },
+    });
+
+    const events: ScoringEvent[] = [
+      {
+        clientUuid: u("col-start"),
+        eventKind: "MATCH_START",
+        sequenceNo: 1,
+        teamAId,
+        teamBId,
+        tossWonByTeamId: teamAId,
+        tossDecision: "BAT",
+      },
+      {
+        clientUuid: u("col-inn1"),
+        eventKind: "INNINGS_START",
+        sequenceNo: 2,
+        inningsNo: 1,
+        battingTeamId: teamAId,
+        bowlingTeamId: teamBId,
+        strikerId: collidingId,
+        nonStrikerId: a2Id,
+        bowlerId: b1Id,
+      },
+      {
+        clientUuid: u("col-b1"),
+        eventKind: "BALL",
+        sequenceNo: 3,
+        inningsNo: 1,
+        strikerId: collidingId,
+        nonStrikerId: a2Id,
+        bowlerId: b1Id,
+        runsOffBat: 4,
+        runsRan: 0,
+        extraType: "NONE",
+        extraRuns: 0,
+        isLegalDelivery: true,
+        isWicket: false,
+      },
+    ];
+
+    const res = await syncMatchEventsBatch({
+      matchId,
+      userId: scorerUserId,
+      input: {
+        scorerEpoch: 1,
+        lineup: [
+          {
+            playerId: collidingId,
+            teamId: teamAId,
+            playerName: "নতুন ম্যাচ-ডে খেলোয়াড়",
+            isPlayingXI: true,
+          },
+        ],
+        events,
+      },
+    });
+
+    expect(res.success).toBe(true);
+    expect(res.appliedCount).toBe(3);
+    expect(res.matchState.innings[1].runs).toBe(4);
+    const newBatter = res.matchState.innings[1].battingCard.find(
+      (b) => b.playerName === "নতুন ম্যাচ-ডে খেলোয়াড়"
+    );
+    expect(newBatter).toBeDefined();
+    expect(newBatter!.playerId).not.toBe(collidingId);
+    expect(newBatter!.runs).toBe(4);
+  });
+
+  it("Batch 2: serializes concurrent batch syncs on the same match without P2002 or lost events", async () => {
+    const baseEvents: ScoringEvent[] = [
+      {
+        clientUuid: u("conc-ms"),
+        eventKind: "MATCH_START",
+        sequenceNo: 1,
+        teamAId,
+        teamBId,
+        tossWonByTeamId: teamAId,
+        tossDecision: "BAT",
+      },
+      {
+        clientUuid: u("conc-i1"),
+        eventKind: "INNINGS_START",
+        sequenceNo: 2,
+        inningsNo: 1,
+        strikerId: a1Id,
+        nonStrikerId: a2Id,
+        bowlerId: b1Id,
+      },
+      {
+        clientUuid: u("conc-b1"),
+        eventKind: "BALL",
+        sequenceNo: 3,
+        inningsNo: 1,
+        runsOffBat: 2,
+        runsRan: 0,
+      },
+    ];
+
+    // Fire two concurrent batch syncs with overlapping and new events
+    const [res1, res2] = await Promise.all([
+      syncMatchEventsBatch({
+        matchId,
+        userId: scorerUserId,
+        input: { scorerEpoch: 1, events: baseEvents },
+      }),
+      syncMatchEventsBatch({
+        matchId,
+        userId: scorerUserId,
+        input: {
+          scorerEpoch: 1,
+          events: [
+            ...baseEvents,
+            {
+              clientUuid: u("conc-b2"),
+              eventKind: "BALL",
+              sequenceNo: 4,
+              inningsNo: 1,
+              runsOffBat: 4,
+              runsRan: 0,
+            },
+          ],
+        },
+      }),
+    ]);
+
+    expect(res1.success).toBe(true);
+    expect(res2.success).toBe(true);
+
+    const dbInnings = await db.inningsSummary.findUnique({
+      where: { matchId_inningsNo: { matchId, inningsNo: 1 } },
+    });
+    expect(dbInnings?.runs).toBe(6);
+    expect(dbInnings?.legalBalls).toBe(2);
+  });
 });

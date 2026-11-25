@@ -169,10 +169,15 @@ export class OfflineMatchStore {
         eventIndex.getAll(this.matchId) as IDBRequest<QueuedScoringEvent[]>
       );
       const hasUnsyncedOlder = existingEvents.some(
-        (e) => !e.synced && e.scorerEpoch < input.scorerEpoch
+        (e) => !e.synced && !e.archivedStale && e.scorerEpoch < input.scorerEpoch
       );
 
       const isStaleEpoch = hasUnsyncedOlder;
+      const inputLineupIds = new Set(input.lineup.map((p) => p.playerId));
+      const mergedLineup = [
+        ...input.lineup,
+        ...(existing?.lineup ?? []).filter((p) => !inputLineupIds.has(p.playerId)),
+      ];
       const nextSession: OfflineMatchSession = {
         matchId: this.matchId,
         tournamentId: input.tournamentId,
@@ -183,7 +188,7 @@ export class OfflineMatchStore {
         currentServerEpoch: input.scorerEpoch,
         lastSyncedSeq: existing?.lastSyncedSeq ?? 0,
         rules: input.rules,
-        lineup: input.lineup,
+        lineup: mergedLineup,
         context: input.context ?? existing?.context ?? {},
         teamAName: input.teamAName ?? existing?.teamAName,
         teamBName: input.teamBName ?? existing?.teamBName,
@@ -291,7 +296,8 @@ export class OfflineMatchStore {
         eventIndex.getAll(this.matchId) as IDBRequest<QueuedScoringEvent[]>
       );
 
-      const maxSeq = existingEvents.reduce(
+      const activeExistingEvents = existingEvents.filter((e) => !e.archivedStale);
+      const maxSeq = activeExistingEvents.reduce(
         (acc, item) => Math.max(acc, item.seq),
         0
       );
@@ -341,11 +347,17 @@ export class OfflineMatchStore {
     });
   }
 
+  async getActiveEvents(): Promise<QueuedScoringEvent[]> {
+    const all = await this.getAllEvents();
+    return all.filter((item) => !item.archivedStale);
+  }
+
   async getUnsyncedEvents(targetEpoch?: number): Promise<QueuedScoringEvent[]> {
     const all = await this.getAllEvents();
     return all.filter(
       (item) =>
         !item.synced &&
+        !item.archivedStale &&
         (targetEpoch === undefined || item.scorerEpoch === targetEpoch)
     );
   }
@@ -461,6 +473,25 @@ export class OfflineMatchStore {
         }
       }
 
+      const syncedFromServer = new Set(
+        (serverEvents ?? []).map((ev) => ev.clientUuid)
+      );
+
+      // Archive old-epoch unsynced events separately instead of keeping them in the active replay queue
+      for (const local of items) {
+        if (
+          !local.synced &&
+          !local.archivedStale &&
+          local.scorerEpoch < newEpoch &&
+          !syncedFromServer.has(local.clientUuid)
+        ) {
+          eventStore.put({
+            ...local,
+            archivedStale: true,
+          });
+        }
+      }
+
       if (session) {
         sessionStore.put({
           ...session,
@@ -471,11 +502,6 @@ export class OfflineMatchStore {
           updatedAt: Date.now(),
         });
       }
-
-      // H3: Do NOT rewrite older unsynced events' scorerEpoch to newEpoch.
-      // This prevents stale scorer devices from silently merging conflicting unsynced events
-      // into an active scorer's stream after takeover. Unsynced events retain their original
-      // epoch and can still be exported for backup.
 
       await txDone(tx);
     });
@@ -489,10 +515,11 @@ export class OfflineMatchStore {
       this.getAllEvents(),
     ]);
 
-    const pendingCount = events.filter((e) => !e.synced).length;
-    const syncedCount = events.length - pendingCount;
-    const maxSeq = events.reduce((acc, e) => Math.max(acc, e.seq), 0);
-    const maxSyncedSeq = events.reduce(
+    const activeEvents = events.filter((e) => !e.archivedStale);
+    const pendingCount = activeEvents.filter((e) => !e.synced).length;
+    const syncedCount = activeEvents.length - pendingCount;
+    const maxSeq = activeEvents.reduce((acc, e) => Math.max(acc, e.seq), 0);
+    const maxSyncedSeq = activeEvents.reduce(
       (acc, e) => (e.synced ? Math.max(acc, e.seq) : acc),
       session?.lastSyncedSeq ?? 0
     );
@@ -505,7 +532,7 @@ export class OfflineMatchStore {
       matchId: this.matchId,
       pendingCount,
       syncedCount,
-      totalCount: events.length,
+      totalCount: activeEvents.length,
       lastSyncedSeq: maxSyncedSeq,
       nextSeq: maxSeq + 1,
       scorerEpoch: session?.scorerEpoch ?? 1,

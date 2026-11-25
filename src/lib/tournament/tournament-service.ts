@@ -210,8 +210,8 @@ export async function getOrganizerTournaments(userId: string) {
       createdAt: true,
       _count: {
         select: {
-          teams: true,
-          matches: true,
+          teams: { where: { deletedAt: null } },
+          matches: { where: { deletedAt: null } },
         },
       },
     },

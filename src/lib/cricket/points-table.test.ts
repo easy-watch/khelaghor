@@ -459,6 +459,48 @@ describe("ICC Net Run Rate (NRR) & Points Table Engine", () => {
       expect(standings[1].teamId).toBe("t1");
       expect(standings[1].rank).toBe(2);
     });
+
+    it("Batch 2: pins a single manualRank = 3 team at #3 without promoting it above #1 and #2", () => {
+      const teams: TeamPointsInput[] = [
+        { id: "t1", name: "টিম ১ (Top Pts)", shortName: "T1" },
+        { id: "t2", name: "টিম ২ (Second Pts)", shortName: "T2" },
+        { id: "t3", name: "টিম ৩ (Third)", shortName: "T3" },
+        { id: "t4", name: "টিম ৪ (Manual 3)", shortName: "T4", manualRank: 3 },
+      ];
+
+      const matches: RawMatchData[] = [
+        {
+          id: "m1",
+          matchNo: 1,
+          status: "COMPLETED",
+          winnerTeamId: "t1",
+          teamAId: "t1",
+          teamBId: "t3",
+          innings: [
+            { inningsNo: 1, battingTeamId: "t1", bowlingTeamId: "t3", runs: 80, wickets: 1, legalBalls: 48 },
+            { inningsNo: 2, battingTeamId: "t3", bowlingTeamId: "t1", runs: 40, wickets: 5, legalBalls: 48 },
+          ],
+        },
+        {
+          id: "m2",
+          matchNo: 2,
+          status: "COMPLETED",
+          winnerTeamId: "t2",
+          teamAId: "t2",
+          teamBId: "t4",
+          innings: [
+            { inningsNo: 1, battingTeamId: "t2", bowlingTeamId: "t4", runs: 70, wickets: 2, legalBalls: 48 },
+            { inningsNo: 2, battingTeamId: "t4", bowlingTeamId: "t2", runs: 50, wickets: 4, legalBalls: 48 },
+          ],
+        },
+      ];
+
+      const tables = calculatePointsTable({ teams, matches, rules: defaultRules });
+      const standings = tables[0].standings;
+
+      expect(standings.map((s) => s.teamId)).toEqual(["t1", "t2", "t4", "t3"]);
+      expect(standings.map((s) => s.rank)).toEqual([1, 2, 3, 4]);
+    });
   });
 
   describe("Multi-Group Standings (Group A & Group B)", () => {

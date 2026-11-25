@@ -685,5 +685,66 @@ describe("Pure Deterministic Event-Sourced Cricket Scoring Reducer", () => {
     expect(source).not.toMatch(/from\s+["']@\/lib\/db["']/);
     expect(source).not.toMatch(/\b(window|document|fetch|XMLHttpRequest|indexedDB)\b/);
   });
+
+  it("Batch 2: credits maiden over ONLY when a single bowler bowls all legal deliveries, and counts Bye/Leg-Bye as bowler dot balls", () => {
+    const rules: TournamentRules = {
+      schemaVersion: 1,
+      playersPerTeam: 9,
+      oversPerInnings: 4,
+      ballsPerOver: 6,
+      lastManStands: false,
+      wideRuns: 1,
+      wideRebowl: true,
+      noBallRuns: 1,
+      noBallRebowl: true,
+      maxOversPerBowler: 2,
+      pointsWin: 2,
+      pointsTie: 1,
+      pointsAbandoned: 1,
+      pointsLoss: 0,
+      tiebreakOrder: ["POINTS", "WINS", "NRR", "HEAD_TO_HEAD"],
+    };
+
+    const events: ScoringEvent[] = [
+      {
+        clientUuid: "b2-init",
+        eventKind: "INNINGS_START",
+        sequenceNo: 1,
+        inningsNo: 1,
+        strikerId: "p1",
+        nonStrikerId: "p2",
+        bowlerId: "bw1",
+      },
+      // Over 1: bw1 bowls 3 dots, then is injured and replaced by bw2 for remaining 3 balls (all 0 bowler runs)
+      { clientUuid: "b2-o1-1", eventKind: "BALL", sequenceNo: 2, inningsNo: 1, runsOffBat: 0, runsRan: 0 },
+      { clientUuid: "b2-o1-2", eventKind: "BALL", sequenceNo: 3, inningsNo: 1, runsOffBat: 0, runsRan: 0 },
+      { clientUuid: "b2-o1-3", eventKind: "BALL", sequenceNo: 4, inningsNo: 1, runsOffBat: 0, runsRan: 0 },
+      { clientUuid: "b2-inj", eventKind: "BOWLER_CHANGE", sequenceNo: 5, inningsNo: 1, incomingPlayerId: "bw2" },
+      { clientUuid: "b2-o1-4", eventKind: "BALL", sequenceNo: 6, inningsNo: 1, runsOffBat: 0, runsRan: 0 },
+      { clientUuid: "b2-o1-5", eventKind: "BALL", sequenceNo: 7, inningsNo: 1, runsOffBat: 0, runsRan: 0 },
+      { clientUuid: "b2-o1-6", eventKind: "BALL", sequenceNo: 8, inningsNo: 1, runsOffBat: 0, runsRan: 0 },
+      // Over 2: bw3 bowls 6 balls with 4 dots and 1 Bye + 1 Leg-Bye (0 bowler runs -> maiden + 6 dots!)
+      { clientUuid: "b2-chg3", eventKind: "BOWLER_CHANGE", sequenceNo: 9, inningsNo: 1, incomingPlayerId: "bw3" },
+      { clientUuid: "b2-o2-1", eventKind: "BALL", sequenceNo: 10, inningsNo: 1, extraType: "BYE", extraRuns: 1, runsRan: 1 },
+      { clientUuid: "b2-o2-2", eventKind: "BALL", sequenceNo: 11, inningsNo: 1, extraType: "LEG_BYE", extraRuns: 2, runsRan: 2 },
+      { clientUuid: "b2-o2-3", eventKind: "BALL", sequenceNo: 12, inningsNo: 1, runsOffBat: 0, runsRan: 0 },
+      { clientUuid: "b2-o2-4", eventKind: "BALL", sequenceNo: 13, inningsNo: 1, runsOffBat: 0, runsRan: 0 },
+      { clientUuid: "b2-o2-5", eventKind: "BALL", sequenceNo: 14, inningsNo: 1, runsOffBat: 0, runsRan: 0 },
+      { clientUuid: "b2-o2-6", eventKind: "BALL", sequenceNo: 15, inningsNo: 1, runsOffBat: 0, runsRan: 0 },
+    ];
+
+    const state = computeInningsState(events, rules);
+    expect(state.validationErrors).toEqual([]);
+
+    const bw1 = state.bowlingCard.find((b) => b.playerId === "bw1");
+    const bw2 = state.bowlingCard.find((b) => b.playerId === "bw2");
+    const bw3 = state.bowlingCard.find((b) => b.playerId === "bw3");
+
+    expect(bw1?.maidens).toBe(0);
+    expect(bw2?.maidens).toBe(0);
+    expect(bw3?.maidens).toBe(1);
+    expect(bw3?.dots).toBe(6);
+    expect(bw3?.runsConceded).toBe(0);
+  });
 });
 

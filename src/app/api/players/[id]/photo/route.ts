@@ -2,12 +2,25 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { SavePlayerPhotoSchema } from "@/lib/player/player-photo-schema";
 import { handleSavePlayerPhoto } from "@/lib/storage/player-photo";
+import { rateLimiter, RATE_LIMIT_PRESETS, getClientIp } from "@/lib/rate-limit";
 import { bn } from "@/lib/i18n/bn";
 
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const clientIp = getClientIp(req);
+  const rl = await rateLimiter.checkAsync(
+    `player-photo-mutate:${clientIp}`,
+    RATE_LIMIT_PRESETS.PLAYER_PHOTO_PRESIGN
+  );
+  if (!rl.success) {
+    return NextResponse.json(
+      { error: bn.rateLimit.tooManyRequests, code: "RATE_LIMITED" },
+      { status: 429, headers: rl.headers }
+    );
+  }
+
   const { id: playerId } = await params;
   const session = await auth();
 
@@ -57,6 +70,18 @@ export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const clientIp = getClientIp(req);
+  const rl = await rateLimiter.checkAsync(
+    `player-photo-mutate:${clientIp}`,
+    RATE_LIMIT_PRESETS.PLAYER_PHOTO_PRESIGN
+  );
+  if (!rl.success) {
+    return NextResponse.json(
+      { error: bn.rateLimit.tooManyRequests, code: "RATE_LIMITED" },
+      { status: 429, headers: rl.headers }
+    );
+  }
+
   const { id: playerId } = await params;
   const session = await auth();
 

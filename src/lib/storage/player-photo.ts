@@ -61,6 +61,7 @@ export async function checkPlayerPhotoAuthority(
     select: {
       id: true,
       userId: true,
+      isClaimed: true,
       name: true,
       isMinor: true,
       hidePhotoPublicly: true,
@@ -117,7 +118,8 @@ export async function checkPlayerPhotoAuthority(
   }
 
   // 4. Team Captain or Onboarding joinCode check
-  if (teamJoinCode) {
+  // Security: joinCode authority is ONLY allowed when !team.squadLocked && !player.isClaimed
+  if (teamJoinCode && !player.isClaimed) {
     const teamEnrollment = await db.squadMember.findFirst({
       where: {
         playerId,
@@ -125,6 +127,7 @@ export async function checkPlayerPhotoAuthority(
         team: {
           joinCode: teamJoinCode,
           deletedAt: null,
+          squadLocked: false,
         },
         tournament: {
           deletedAt: null,

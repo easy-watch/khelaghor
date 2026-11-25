@@ -13,6 +13,7 @@ export interface QueuedScoringEvent {
   synced: boolean;
   syncedAt: number | null;
   createdAt: number;
+  archivedStale?: boolean;
   event: ScoringEvent;
 }
 

@@ -214,7 +214,7 @@ export async function bulkAddTeams(
 
   // 4. Determine starting registrationOrder
   const maxOrderResult = await db.tournamentTeam.aggregate({
-    where: { tournamentId },
+    where: { tournamentId, deletedAt: null },
     _max: { registrationOrder: true },
   });
   const startingOrder = (maxOrderResult._max.registrationOrder ?? 0) + 1;
@@ -304,7 +304,7 @@ export async function getTeamByJoinCode(joinCode: string) {
         },
       },
       squad: {
-        where: { isActive: true },
+        where: { isActive: true, player: { deletedAt: null } },
         include: {
           player: {
             select: {
@@ -326,11 +326,11 @@ export async function getTeamByJoinCode(joinCode: string) {
         orderBy: [{ isCaptain: "desc" }, { createdAt: "asc" }],
       },
       matchesAsTeamA: {
-        where: { status: { in: ["LIVE", "COMPLETED"] } },
+        where: { status: { in: ["LIVE", "COMPLETED"] }, deletedAt: null },
         select: { id: true },
       },
       matchesAsTeamB: {
-        where: { status: { in: ["LIVE", "COMPLETED"] } },
+        where: { status: { in: ["LIVE", "COMPLETED"] }, deletedAt: null },
         select: { id: true },
       },
     },
@@ -989,7 +989,11 @@ export async function approveOrRejectTeam(
     return await db.$transaction(async (tx) => {
       // Find next registrationOrder
       const maxOrderResult = await tx.tournamentTeam.aggregate({
-        where: { tournamentId, approvalStatus: TeamApprovalStatus.APPROVED },
+        where: {
+          tournamentId,
+          approvalStatus: TeamApprovalStatus.APPROVED,
+          deletedAt: null,
+        },
         _max: { registrationOrder: true },
       });
       const nextOrder = (maxOrderResult._max.registrationOrder ?? 0) + 1;
@@ -1090,7 +1094,7 @@ export async function getTournamentTeams(
     where: { tournamentId, deletedAt: null },
     include: {
       squad: {
-        where: { isActive: true },
+        where: { isActive: true, player: { deletedAt: null } },
         include: {
           player: {
             select: {
@@ -1108,9 +1112,9 @@ export async function getTournamentTeams(
       },
       _count: {
         select: {
-          squad: true,
-          matchesAsTeamA: true,
-          matchesAsTeamB: true,
+          squad: { where: { isActive: true, player: { deletedAt: null } } },
+          matchesAsTeamA: { where: { deletedAt: null } },
+          matchesAsTeamB: { where: { deletedAt: null } },
         },
       },
     },
@@ -1187,7 +1191,7 @@ export async function getTeamJoinDetails(
         },
       },
       squad: {
-        where: { isActive: true },
+        where: { isActive: true, player: { deletedAt: null } },
         include: {
           player: {
             select: {

@@ -598,4 +598,120 @@ describe("Task 4.2: IndexedDB Offline Queue, Persistent Storage, Epoch Sync & JS
     expect(epoch1Events[0].scorerEpoch).toBe(1);
     expect(epoch1Events[1].scorerEpoch).toBe(1);
   });
+
+  it("Batch 2: archives old-epoch unsynced events on adoptServerEpoch, excludes from active queue/pendingCount/reducer, and preserves in backup", async () => {
+    const idb = createMemoryIdbFactory();
+    const matchId = "match-b2-archive";
+    const store = new OfflineMatchStore(matchId, idb);
+
+    await store.initSession({
+      matchId,
+      tournamentId: "tourney-1",
+      scorerEpoch: 1,
+      rules: defaultRules,
+      lineup,
+    });
+
+    await store.enqueueEvent({
+      clientUuid: "b2-old-1",
+      eventKind: "INNINGS_START",
+      inningsNo: 1,
+      strikerId: "p1",
+      nonStrikerId: "p2",
+      bowlerId: "p3",
+    });
+    await store.enqueueEvent({
+      clientUuid: "b2-old-2",
+      eventKind: "BALL",
+      inningsNo: 1,
+      runsOffBat: 6,
+      runsRan: 0,
+    });
+
+    await store.markStaleEpoch(2);
+
+    // Adopt server epoch 2 with server's authoritative 1-run ball
+    await store.adoptServerEpoch(2, [
+      {
+        clientUuid: "b2-srv-1",
+        eventKind: "INNINGS_START",
+        sequenceNo: 1,
+        scorerEpoch: 2,
+        inningsNo: 1,
+        strikerId: "p1",
+        nonStrikerId: "p2",
+        bowlerId: "p3",
+      },
+      {
+        clientUuid: "b2-srv-2",
+        eventKind: "BALL",
+        sequenceNo: 2,
+        scorerEpoch: 2,
+        inningsNo: 1,
+        runsOffBat: 1,
+        runsRan: 1,
+        extraType: "NONE",
+        extraRuns: 0,
+        isLegalDelivery: true,
+        isWicket: false,
+      },
+    ]);
+
+    // pendingCount MUST be 0 (stops 30s retry loop cleanly)
+    const status = await store.getQueueStatus({ isOnline: true });
+    expect(status.pendingCount).toBe(0);
+    expect(status.isStaleEpoch).toBe(false);
+    expect(status.scorerEpoch).toBe(2);
+
+    // Active events only contain epoch 2 server events, so computeMatchState is NOT corrupted by old 6-run ball
+    const activeEvents = await store.getActiveEvents();
+    expect(activeEvents).toHaveLength(2);
+    const state = computeMatchState(
+      activeEvents.map((e) => e.event),
+      defaultRules,
+      lineup
+    );
+    expect(state.innings[1].runs).toBe(1);
+
+    // Backup JSON still exports all 4 events (including the 2 archived stale events)
+    const backup = await exportMatchEventsJson(matchId, store);
+    const parsedBackup = JSON.parse(backup.json);
+    expect(parsedBackup.pendingCount).toBe(0);
+    expect(parsedBackup.events).toHaveLength(4);
+    expect(parsedBackup.events.filter((e: { archivedStale?: boolean }) => e.archivedStale)).toHaveLength(2);
+  });
+
+  it("Batch 2: preserves offline-added lineup players across initSession reload for bootstrap sync", async () => {
+    const idb = createMemoryIdbFactory();
+    const matchId = "match-b2-lineup-reload";
+    const store = new OfflineMatchStore(matchId, idb);
+
+    await store.initSession({
+      matchId,
+      tournamentId: "tourney-1",
+      scorerEpoch: 1,
+      rules: defaultRules,
+      lineup,
+    });
+
+    const offlineAddedPlayer = {
+      playerId: "offline-uuid-99",
+      teamId: "tA",
+      playerName: "অফলাইন নতুন খেলোয়াড়",
+      isPlayingXI: true,
+    };
+    await store.cacheLineupAndRules([...lineup, offlineAddedPlayer], defaultRules);
+
+    // Simulate page reload where server props only have the initial 3-player lineup
+    const reloadedStore = new OfflineMatchStore(matchId, idb);
+    const reloadedSession = await reloadedStore.initSession({
+      matchId,
+      tournamentId: "tourney-1",
+      scorerEpoch: 1,
+      rules: defaultRules,
+      lineup,
+    });
+
+    expect(reloadedSession.lineup.some((p) => p.playerId === "offline-uuid-99")).toBe(true);
+  });
 });

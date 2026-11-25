@@ -645,6 +645,7 @@ interface InternalInningsAccumulator {
   currentOverLegalBalls: number;
   currentOverBowlerRuns: number;
   currentOverBowlerId: string | null;
+  currentOverSingleBowler: boolean;
   currentOverEvents: BallSummary[];
   recentBalls: BallSummary[];
 
@@ -719,6 +720,7 @@ function createInningsAccumulator(
     currentOverLegalBalls: 0,
     currentOverBowlerRuns: 0,
     currentOverBowlerId: null,
+    currentOverSingleBowler: true,
     currentOverEvents: [],
     recentBalls: [],
 
@@ -1355,6 +1357,9 @@ function applyEventToAccumulator(
 
       if (acc.currentOverLegalBalls === 0 && acc.currentOverEvents.length === 0) {
         acc.currentOverBowlerId = bowlerId;
+        acc.currentOverSingleBowler = true;
+      } else if (acc.currentOverBowlerId !== null && acc.currentOverBowlerId !== bowlerId) {
+        acc.currentOverSingleBowler = false;
       }
 
       // Compute runs breakdown
@@ -1409,7 +1414,7 @@ function applyEventToAccumulator(
         acc.legalBalls += 1;
         acc.currentOverLegalBalls += 1;
         bowler.ballsBowled += 1;
-        if (totalBallRuns === 0) {
+        if (bowlerRunsThisBall === 0) {
           bowler.dots += 1;
         }
       }
@@ -1523,7 +1528,7 @@ function applyEventToAccumulator(
 
       // Over completion handling (when ballsPerOver legal deliveries reached)
       if (acc.currentOverLegalBalls >= rules.ballsPerOver) {
-        if (acc.currentOverBowlerRuns === 0) {
+        if (acc.currentOverBowlerRuns === 0 && acc.currentOverSingleBowler) {
           bowler.maidens += 1;
         }
 
@@ -1539,6 +1544,7 @@ function applyEventToAccumulator(
         acc.currentOverLegalBalls = 0;
         acc.currentOverBowlerRuns = 0;
         acc.currentOverBowlerId = null;
+        acc.currentOverSingleBowler = true;
         acc.currentOverEvents = [];
 
         if (!acc.isCompleted) {

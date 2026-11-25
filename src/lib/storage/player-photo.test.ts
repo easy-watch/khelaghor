@@ -367,6 +367,39 @@ describe("Task 5.2: Player Photo Storage, Presign & Child Protection Invariants"
       expect(auth.status).toBe(403);
       expect(auth.code).toBe("UNAUTHORIZED_PHOTO_UPDATE");
     });
+
+    it("Batch 2: rejects teamJoinCode photo authority for claimed players", async () => {
+      const auth = await checkPlayerPhotoAuthority({
+        playerId: claimedPlayerId,
+        teamJoinCode,
+      });
+
+      expect(auth.authorized).toBe(false);
+      expect(auth.status).toBe(403);
+      expect(auth.code).toBe("UNAUTHORIZED_PHOTO_UPDATE");
+    });
+
+    it("Batch 2: rejects teamJoinCode photo authority when team squadLocked is true", async () => {
+      await db.tournamentTeam.update({
+        where: { id: teamId },
+        data: { squadLocked: true },
+      });
+      try {
+        const auth = await checkPlayerPhotoAuthority({
+          playerId: shadowPlayerId,
+          teamJoinCode,
+        });
+
+        expect(auth.authorized).toBe(false);
+        expect(auth.status).toBe(403);
+        expect(auth.code).toBe("UNAUTHORIZED_PHOTO_UPDATE");
+      } finally {
+        await db.tournamentTeam.update({
+          where: { id: teamId },
+          data: { squadLocked: false },
+        });
+      }
+    });
   });
 
   describe("3. Soft-Delete Safety (deletedAt: null Guards)", () => {
