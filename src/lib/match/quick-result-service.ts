@@ -22,12 +22,12 @@ import { recordAnalyticsEvent } from "@/lib/analytics/analytics-service";
 import { recomputeTournamentEliminations } from "@/lib/fixture/elimination-service";
 
 export class QuickResultServiceError extends Error {
-  readonly status: 400 | 401 | 403 | 404;
+  readonly status: 400 | 401 | 403 | 404 | 409;
   readonly code: string;
 
   constructor(
     message: string,
-    status: 400 | 401 | 403 | 404,
+    status: 400 | 401 | 403 | 404 | 409,
     code: string
   ) {
     super(message);
@@ -597,6 +597,27 @@ export async function saveQuickResult({
   const teamAId: string = match.teamAId;
   const teamBId: string = match.teamBId;
 
+  // Safe Edit & Concurrency Guards:
+  // 1. Live Match Guard: If match is currently LIVE, require explicit confirmation to avoid accidental overwrites
+  if (match.status === MatchStatus.LIVE && !data.confirmOverwriteLive) {
+    throw new QuickResultServiceError(
+      bn.quickResult.matchIsLiveWarning,
+      409,
+      "MATCH_IS_LIVE_CONFIRMATION_REQUIRED"
+    );
+  }
+
+  // 2. Optimistic Concurrency Guard: Detect conflicting edits when expectedOgVersion is provided
+  if (data.expectedOgVersion !== undefined && data.expectedOgVersion !== null) {
+    if (match.ogVersion !== data.expectedOgVersion) {
+      throw new QuickResultServiceError(
+        bn.quickResult.concurrentEditConflict,
+        409,
+        "CONCURRENT_MODIFICATION"
+      );
+    }
+  }
+
   // Validate teams in match
   const validTeamIds = [teamAId, teamBId];
   if (!validTeamIds.includes(data.firstBattingTeamId)) {
@@ -604,6 +625,55 @@ export async function saveQuickResult({
       "১ম ব্যাটিং দল অবশ্যই ম্যাচের টিম এ অথবা টিম বি হতে হবে",
       400,
       "INVALID_BATTING_TEAM"
+    );
+  }
+
+  // Validate Innings 1 teams:
+  if (!validTeamIds.includes(data.innings1.battingTeamId) || !validTeamIds.includes(data.innings1.bowlingTeamId)) {
+    throw new QuickResultServiceError(
+      bn.quickResult.invalidInningsTeams,
+      400,
+      "INVALID_INNINGS_TEAMS"
+    );
+  }
+  if (data.innings1.battingTeamId !== data.firstBattingTeamId) {
+    throw new QuickResultServiceError(
+      bn.quickResult.battingTeamMismatch,
+      400,
+      "INVALID_BATTING_TEAM"
+    );
+  }
+  if (data.innings1.battingTeamId === data.innings1.bowlingTeamId) {
+    throw new QuickResultServiceError(
+      bn.quickResult.invalidInningsTeams,
+      400,
+      "INVALID_INNINGS_TEAMS"
+    );
+  }
+
+  // Validate Innings 2 teams:
+  if (!validTeamIds.includes(data.innings2.battingTeamId) || !validTeamIds.includes(data.innings2.bowlingTeamId)) {
+    throw new QuickResultServiceError(
+      bn.quickResult.invalidInningsTeams,
+      400,
+      "INVALID_INNINGS_TEAMS"
+    );
+  }
+  if (data.innings2.battingTeamId === data.innings2.bowlingTeamId) {
+    throw new QuickResultServiceError(
+      bn.quickResult.invalidInningsTeams,
+      400,
+      "INVALID_INNINGS_TEAMS"
+    );
+  }
+  if (
+    data.innings2.battingTeamId !== data.innings1.bowlingTeamId ||
+    data.innings2.bowlingTeamId !== data.innings1.battingTeamId
+  ) {
+    throw new QuickResultServiceError(
+      bn.quickResult.duplicateInningsBatting,
+      400,
+      "INVALID_INNINGS_TEAMS"
     );
   }
 
@@ -620,6 +690,7 @@ export async function saveQuickResult({
     oversPerInnings?: number;
     playersPerTeam?: number;
     lastManStands?: boolean;
+    maxOversPerBowler?: number;
   };
   const ballsPerOver = rules?.ballsPerOver ?? 6;
   const defaultOvers = rules?.oversPerInnings ?? 8;
@@ -794,6 +865,13 @@ export async function saveQuickResult({
       );
     }
   } else if (data.resultType === "SUPER_OVER") {
+    if (data.innings1.runs !== data.innings2.runs) {
+      throw new QuickResultServiceError(
+        bn.quickResult.superOverScoresMustTie,
+        400,
+        "SUPER_OVER_SCORES_MUST_TIE"
+      );
+    }
     if (!data.winnerTeamId) {
       throw new QuickResultServiceError(
         "সুপার ওভারের জন্য অবশ্যই বিজয়ী দল নির্বাচন করতে হবে",
@@ -819,7 +897,224 @@ export async function saveQuickResult({
     }
   }
 
+  // -------------------------------------------------------------
+  // Player/Squad Membership & Batting/Bowling Cross-Validation
+  // -------------------------------------------------------------
+  const seenPlayerIds = new Set<string>();
+  for (const stat of data.playerStats) {
+    if (seenPlayerIds.has(stat.playerId)) {
+      throw new QuickResultServiceError(
+        bn.quickResult.duplicatePlayerStat,
+        400,
+        "DUPLICATE_PLAYER_STAT"
+      );
+    }
+    seenPlayerIds.add(stat.playerId);
+  }
+
+  // Fetch all active squad members for both teams in this tournament
+  const activeSquadMembers = await db.squadMember.findMany({
+    where: {
+      tournamentId,
+      teamId: { in: validTeamIds },
+      isActive: true,
+    },
+    select: {
+      playerId: true,
+      teamId: true,
+    },
+  });
+
+  const playerTeamMap = new Map<string, string>();
+  for (const sm of activeSquadMembers) {
+    playerTeamMap.set(sm.playerId, sm.teamId);
+  }
+
+  // Also include any inline players declared with existing khelaghorId in this payload
+  if (data.inlinePlayers && data.inlinePlayers.length > 0) {
+    for (const ip of data.inlinePlayers) {
+      if (ip.khelaghorId) {
+        const existing = await db.player.findUnique({
+          where: { khelaghorId: ip.khelaghorId.toUpperCase() },
+          select: { id: true },
+        });
+        if (existing) {
+          playerTeamMap.set(existing.id, ip.teamId);
+        }
+      }
+    }
+  }
+
+  // Cross-validate squad membership
+  for (const stat of data.playerStats) {
+    if (!validTeamIds.includes(stat.teamId)) {
+      throw new QuickResultServiceError(
+        "খেলোয়াড়ের দল অবশ্যই ম্যাচের অংশ হতে হবে",
+        400,
+        "INVALID_TEAM_FOR_PLAYER_STAT"
+      );
+    }
+    const enrolledTeamId = playerTeamMap.get(stat.playerId);
+    if (!enrolledTeamId) {
+      throw new QuickResultServiceError(
+        bn.quickResult.playerNotInSquad,
+        400,
+        "PLAYER_NOT_IN_SQUAD"
+      );
+    }
+    if (enrolledTeamId !== stat.teamId) {
+      throw new QuickResultServiceError(
+        bn.quickResult.playerTeamMismatch,
+        400,
+        "PLAYER_TEAM_MISMATCH"
+      );
+    }
+  }
+
+  // Validate momPlayerId belongs to this match
+  if (data.momPlayerId) {
+    if (!playerTeamMap.has(data.momPlayerId)) {
+      throw new QuickResultServiceError(
+        bn.quickResult.invalidMomPlayer,
+        400,
+        "INVALID_MOM_PLAYER"
+      );
+    }
+  }
+
+  // Validate individual and aggregate batting/bowling statistics
+  let team1BattersRuns = 0;
+  let team2BattersRuns = 0;
+  let team1BowlerWickets = 0;
+  let team2BowlerWickets = 0;
+  let team1BowlerBalls = 0;
+  let team2BowlerBalls = 0;
+
+  const inn1BatTeam = data.innings1.battingTeamId;
+  const inn1BowlTeam = data.innings1.bowlingTeamId;
+
+  for (const stat of data.playerStats) {
+    const boundaryRuns = (stat.fours || 0) * 4 + (stat.sixes || 0) * 6;
+    if (boundaryRuns > stat.runs) {
+      throw new QuickResultServiceError(
+        bn.quickResult.boundaryRunsExceed,
+        400,
+        "INVALID_PLAYER_STATS"
+      );
+    }
+
+    if (stat.runs > 0) {
+      const teamBattingInnings = stat.teamId === inn1BatTeam ? data.innings1 : data.innings2;
+      if (stat.runs > teamBattingInnings.runs) {
+        throw new QuickResultServiceError(
+          bn.quickResult.batterRunsExceedInnings,
+          400,
+          "BATTER_RUNS_EXCEED_INNINGS"
+        );
+      }
+      if (stat.teamId === inn1BatTeam) {
+        team1BattersRuns += stat.runs;
+      } else {
+        team2BattersRuns += stat.runs;
+      }
+    }
+
+    const ballsBowled =
+      stat.ballsBowled > 0
+        ? stat.ballsBowled
+        : stat.oversBowled !== undefined
+        ? oversToBalls(stat.oversBowled, ballsPerOver)
+        : 0;
+
+    if (ballsBowled > 0 || stat.wickets > 0 || stat.runsConceded > 0) {
+      // Bowler bowls against the opponent batting innings
+      const oppBattingInnings = stat.teamId === inn1BowlTeam ? data.innings1 : data.innings2;
+      const oppLegalBalls = stat.teamId === inn1BowlTeam ? inn1ComputedLegalBalls : inn2ComputedLegalBalls;
+
+      if (stat.wickets > oppBattingInnings.wickets) {
+        throw new QuickResultServiceError(
+          bn.quickResult.bowlerWicketsExceedInnings,
+          400,
+          "BOWLER_WICKETS_EXCEED_INNINGS"
+        );
+      }
+      if (oppLegalBalls > 0 && ballsBowled > oppLegalBalls) {
+        throw new QuickResultServiceError(
+          bn.quickResult.bowlerOversExceedInnings,
+          400,
+          "BOWLER_OVERS_EXCEED_INNINGS"
+        );
+      }
+      if (oppBattingInnings.runs > 0 && stat.runsConceded > oppBattingInnings.runs) {
+        throw new QuickResultServiceError(
+          bn.quickResult.bowlerRunsExceedInnings,
+          400,
+          "BOWLER_RUNS_EXCEED_INNINGS"
+        );
+      }
+      const maxBowlerOvers = rules?.maxOversPerBowler;
+      if (maxBowlerOvers && maxBowlerOvers > 0 && ballsBowled > maxBowlerOvers * ballsPerOver) {
+        throw new QuickResultServiceError(
+          bn.quickResult.bowlerQuotaExceeded,
+          400,
+          "BOWLER_QUOTA_EXCEEDED"
+        );
+      }
+
+      if (stat.teamId === inn1BowlTeam) {
+        team2BowlerWickets += stat.wickets;
+        team2BowlerBalls += ballsBowled;
+      } else {
+        team1BowlerWickets += stat.wickets;
+        team1BowlerBalls += ballsBowled;
+      }
+    }
+  }
+
+  if (team1BattersRuns > data.innings1.runs || team2BattersRuns > data.innings2.runs) {
+    throw new QuickResultServiceError(
+      bn.quickResult.totalBatterRunsExceedInnings,
+      400,
+      "TOTAL_BATTER_RUNS_EXCEED_INNINGS"
+    );
+  }
+  if (team2BowlerWickets > data.innings1.wickets || team1BowlerWickets > data.innings2.wickets) {
+    throw new QuickResultServiceError(
+      bn.quickResult.totalBowlerWicketsExceedInnings,
+      400,
+      "TOTAL_BOWLER_WICKETS_EXCEED_INNINGS"
+    );
+  }
+  if (inn1ComputedLegalBalls > 0 && team2BowlerBalls > inn1ComputedLegalBalls) {
+    throw new QuickResultServiceError(
+      bn.quickResult.totalBowlerBallsExceedInnings,
+      400,
+      "TOTAL_BOWLER_BALLS_EXCEED_INNINGS"
+    );
+  }
+  if (inn2ComputedLegalBalls > 0 && team1BowlerBalls > inn2ComputedLegalBalls) {
+    throw new QuickResultServiceError(
+      bn.quickResult.totalBowlerBallsExceedInnings,
+      400,
+      "TOTAL_BOWLER_BALLS_EXCEED_INNINGS"
+    );
+  }
+
   const transactionResult = await db.$transaction(async (tx) => {
+    // Concurrency Guard check inside transaction
+    if (data.expectedOgVersion !== undefined && data.expectedOgVersion !== null) {
+      const freshMatch = await tx.match.findUniqueOrThrow({
+        where: { id: matchId },
+        select: { ogVersion: true },
+      });
+      if (freshMatch.ogVersion !== data.expectedOgVersion) {
+        throw new QuickResultServiceError(
+          bn.quickResult.concurrentEditConflict,
+          409,
+          "CONCURRENT_MODIFICATION"
+        );
+      }
+    }
     // 1. Process any inline players provided in the save payload
     if (data.inlinePlayers && data.inlinePlayers.length > 0) {
       for (const ip of data.inlinePlayers) {
@@ -1327,6 +1622,7 @@ export async function saveQuickResult({
         momPlayerId: finalMomPlayerId,
         completedAt: new Date(),
         ogVersion: isEdit ? { increment: 1 } : (match.ogVersion || 1),
+        scorerEpoch: match.status === MatchStatus.LIVE ? { increment: 1 } : undefined,
         ogImageUrl: null,
       },
     });

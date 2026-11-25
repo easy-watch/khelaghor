@@ -712,4 +712,84 @@ describe("Task 2.5: Edit Match Result — Safe Re-Advance / Downstream Lock Guar
       ).rejects.toThrow();
     });
   });
+
+  describe("6. Batch 3: Safe Edit & Optimistic Concurrency Guard", () => {
+    it("protects against conflicting or stale concurrent edits via expectedOgVersion", async () => {
+      // 1. Initial save of match result -> ogVersion becomes 1
+      const initialRes = await saveQuickResult({
+        tournamentId,
+        matchId: round1MatchId,
+        input: {
+          firstBattingTeamId: teamAId,
+          innings1: { battingTeamId: teamAId, bowlingTeamId: teamBId, runs: 60, wickets: 3, overs: "8.0" },
+          innings2: { battingTeamId: teamBId, bowlingTeamId: teamAId, runs: 45, wickets: 6, overs: "8.0" },
+          winnerTeamId: teamAId,
+          resultType: "BY_RUNS",
+          marginRuns: 15,
+          playerStats: [],
+        },
+        userId: organizerUserId,
+      });
+      expect(initialRes.match.ogVersion).toBe(1);
+
+      // 2. First organizer successfully edits with matching expectedOgVersion: 1 -> bumps ogVersion to 2
+      const firstEditRes = await editMatchResult({
+        tournamentId,
+        matchId: round1MatchId,
+        input: {
+          expectedOgVersion: 1,
+          firstBattingTeamId: teamAId,
+          innings1: { battingTeamId: teamAId, bowlingTeamId: teamBId, runs: 62, wickets: 3, overs: "8.0" },
+          innings2: { battingTeamId: teamBId, bowlingTeamId: teamAId, runs: 45, wickets: 6, overs: "8.0" },
+          winnerTeamId: teamAId,
+          resultType: "BY_RUNS",
+          marginRuns: 17,
+          playerStats: [],
+        },
+        userId: organizerUserId,
+      });
+      expect(firstEditRes.match.ogVersion).toBe(2);
+
+      // 3. Second organizer (who had stale tab open at expectedOgVersion: 1) tries to submit edit -> REJECTED with 409
+      await expect(
+        editMatchResult({
+          tournamentId,
+          matchId: round1MatchId,
+          input: {
+            expectedOgVersion: 1, // Stale!
+            firstBattingTeamId: teamAId,
+            innings1: { battingTeamId: teamAId, bowlingTeamId: teamBId, runs: 65, wickets: 3, overs: "8.0" },
+            innings2: { battingTeamId: teamBId, bowlingTeamId: teamAId, runs: 45, wickets: 6, overs: "8.0" },
+            winnerTeamId: teamAId,
+            resultType: "BY_RUNS",
+            marginRuns: 20,
+            playerStats: [],
+          },
+          userId: organizerUserId,
+        })
+      ).rejects.toMatchObject({
+        status: 409,
+        code: "CONCURRENT_MODIFICATION",
+        message: bn.quickResult.concurrentEditConflict,
+      });
+
+      // 4. After refreshing tab to expectedOgVersion: 2, second edit succeeds and bumps ogVersion to 3
+      const refreshedEditRes = await editMatchResult({
+        tournamentId,
+        matchId: round1MatchId,
+        input: {
+          expectedOgVersion: 2,
+          firstBattingTeamId: teamAId,
+          innings1: { battingTeamId: teamAId, bowlingTeamId: teamBId, runs: 65, wickets: 3, overs: "8.0" },
+          innings2: { battingTeamId: teamBId, bowlingTeamId: teamAId, runs: 45, wickets: 6, overs: "8.0" },
+          winnerTeamId: teamAId,
+          resultType: "BY_RUNS",
+          marginRuns: 20,
+          playerStats: [],
+        },
+        userId: organizerUserId,
+      });
+      expect(refreshedEditRes.match.ogVersion).toBe(3);
+    });
+  });
 });

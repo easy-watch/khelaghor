@@ -770,5 +770,376 @@ describe("Task 2.4: Quick Result Entry, Inline Match-Day Player Add & Auto-Sugge
       expect(loserTeam?.isEliminated).toBe(true);
     });
   });
+
+  describe("5. Batch 3: Team, Innings & Player Stats Cross-Validation & Live Match Overwrite Guard", () => {
+    let pA: { id: string; player: { id: string; name: string } };
+    let pB: { id: string; player: { id: string; name: string } };
+
+    beforeEach(async () => {
+      pA = await addInlinePlayer({
+        tournamentId,
+        teamId: teamAId,
+        userId: organizerUserId,
+        input: { name: "সাকিব টিম এ", playingRole: "ALL_ROUNDER" },
+      });
+      pB = await addInlinePlayer({
+        tournamentId,
+        teamId: teamBId,
+        userId: organizerUserId,
+        input: { name: "তামিম টিম বি", playingRole: "BATTER" },
+      });
+    });
+
+    it("rejects invalid or conflicting innings batting/bowling team configurations", async () => {
+      // 1. Same team batting and bowling in innings 1
+      await expect(
+        saveQuickResult({
+          tournamentId,
+          matchId,
+          userId: organizerUserId,
+          input: {
+            firstBattingTeamId: teamAId,
+            innings1: { battingTeamId: teamAId, bowlingTeamId: teamAId, runs: 50, wickets: 2, overs: "8.0" },
+            innings2: { battingTeamId: teamBId, bowlingTeamId: teamAId, runs: 40, wickets: 3, overs: "8.0" },
+            winnerTeamId: teamAId,
+            resultType: "BY_RUNS",
+            marginRuns: 10,
+          },
+        })
+      ).rejects.toMatchObject({ code: "INVALID_INNINGS_TEAMS" });
+
+      // 2. Non-existent / foreign team in innings
+      await expect(
+        saveQuickResult({
+          tournamentId,
+          matchId,
+          userId: organizerUserId,
+          input: {
+            firstBattingTeamId: teamAId,
+            innings1: { battingTeamId: "foreign-team-id", bowlingTeamId: teamBId, runs: 50, wickets: 2, overs: "8.0" },
+            innings2: { battingTeamId: teamBId, bowlingTeamId: teamAId, runs: 40, wickets: 3, overs: "8.0" },
+            winnerTeamId: teamAId,
+            resultType: "BY_RUNS",
+            marginRuns: 10,
+          },
+        })
+      ).rejects.toMatchObject({ code: "INVALID_INNINGS_TEAMS" });
+
+      // 3. Duplicate batting team (Team A batting in both innings 1 and 2)
+      await expect(
+        saveQuickResult({
+          tournamentId,
+          matchId,
+          userId: organizerUserId,
+          input: {
+            firstBattingTeamId: teamAId,
+            innings1: { battingTeamId: teamAId, bowlingTeamId: teamBId, runs: 50, wickets: 2, overs: "8.0" },
+            innings2: { battingTeamId: teamAId, bowlingTeamId: teamBId, runs: 40, wickets: 3, overs: "8.0" },
+            winnerTeamId: teamAId,
+            resultType: "BY_RUNS",
+            marginRuns: 10,
+          },
+        })
+      ).rejects.toMatchObject({ code: "INVALID_INNINGS_TEAMS" });
+
+      // 4. firstBattingTeamId mismatch with innings1.battingTeamId
+      await expect(
+        saveQuickResult({
+          tournamentId,
+          matchId,
+          userId: organizerUserId,
+          input: {
+            firstBattingTeamId: teamAId,
+            innings1: { battingTeamId: teamBId, bowlingTeamId: teamAId, runs: 50, wickets: 2, overs: "8.0" },
+            innings2: { battingTeamId: teamAId, bowlingTeamId: teamBId, runs: 40, wickets: 3, overs: "8.0" },
+            winnerTeamId: teamBId,
+            resultType: "BY_RUNS",
+            marginRuns: 10,
+          },
+        })
+      ).rejects.toMatchObject({ code: "INVALID_BATTING_TEAM" });
+    });
+
+    it("rejects player/squad membership inconsistencies, duplicates, and foreign MoM", async () => {
+      // 1. Duplicate player stat in payload
+      await expect(
+        saveQuickResult({
+          tournamentId,
+          matchId,
+          userId: organizerUserId,
+          input: {
+            firstBattingTeamId: teamAId,
+            innings1: { battingTeamId: teamAId, bowlingTeamId: teamBId, runs: 60, wickets: 2, overs: "8.0" },
+            innings2: { battingTeamId: teamBId, bowlingTeamId: teamAId, runs: 50, wickets: 3, overs: "8.0" },
+            winnerTeamId: teamAId,
+            resultType: "BY_RUNS",
+            marginRuns: 10,
+            playerStats: [
+              { playerId: pA.player.id, teamId: teamAId, runs: 20 },
+              { playerId: pA.player.id, teamId: teamAId, runs: 15 },
+            ],
+          },
+        })
+      ).rejects.toMatchObject({ code: "DUPLICATE_PLAYER_STAT" });
+
+      // 2. Player not enrolled in tournament squad
+      await expect(
+        saveQuickResult({
+          tournamentId,
+          matchId,
+          userId: organizerUserId,
+          input: {
+            firstBattingTeamId: teamAId,
+            innings1: { battingTeamId: teamAId, bowlingTeamId: teamBId, runs: 60, wickets: 2, overs: "8.0" },
+            innings2: { battingTeamId: teamBId, bowlingTeamId: teamAId, runs: 50, wickets: 3, overs: "8.0" },
+            winnerTeamId: teamAId,
+            resultType: "BY_RUNS",
+            marginRuns: 10,
+            playerStats: [
+              { playerId: "unknown-player-id", teamId: teamAId, runs: 20 },
+            ],
+          },
+        })
+      ).rejects.toMatchObject({ code: "PLAYER_NOT_IN_SQUAD" });
+
+      // 3. Team mismatch: pA is enrolled in teamAId, but submitted with teamBId
+      await expect(
+        saveQuickResult({
+          tournamentId,
+          matchId,
+          userId: organizerUserId,
+          input: {
+            firstBattingTeamId: teamAId,
+            innings1: { battingTeamId: teamAId, bowlingTeamId: teamBId, runs: 60, wickets: 2, overs: "8.0" },
+            innings2: { battingTeamId: teamBId, bowlingTeamId: teamAId, runs: 50, wickets: 3, overs: "8.0" },
+            winnerTeamId: teamAId,
+            resultType: "BY_RUNS",
+            marginRuns: 10,
+            playerStats: [
+              { playerId: pA.player.id, teamId: teamBId, runs: 20 },
+            ],
+          },
+        })
+      ).rejects.toMatchObject({ code: "PLAYER_TEAM_MISMATCH" });
+
+      // 4. Invalid MoM player ID (foreign player)
+      await expect(
+        saveQuickResult({
+          tournamentId,
+          matchId,
+          userId: organizerUserId,
+          input: {
+            firstBattingTeamId: teamAId,
+            innings1: { battingTeamId: teamAId, bowlingTeamId: teamBId, runs: 60, wickets: 2, overs: "8.0" },
+            innings2: { battingTeamId: teamBId, bowlingTeamId: teamAId, runs: 50, wickets: 3, overs: "8.0" },
+            winnerTeamId: teamAId,
+            resultType: "BY_RUNS",
+            marginRuns: 10,
+            momPlayerId: "random-foreign-id",
+          },
+        })
+      ).rejects.toMatchObject({ code: "INVALID_MOM_PLAYER" });
+    });
+
+    it("rejects impossible individual and aggregate batting/bowling statistics", async () => {
+      // 1. Boundary runs exceeding total runs (4*4 + 2*6 = 28 runs, but runs: 20)
+      await expect(
+        saveQuickResult({
+          tournamentId,
+          matchId,
+          userId: organizerUserId,
+          input: {
+            firstBattingTeamId: teamAId,
+            innings1: { battingTeamId: teamAId, bowlingTeamId: teamBId, runs: 60, wickets: 2, overs: "8.0" },
+            innings2: { battingTeamId: teamBId, bowlingTeamId: teamAId, runs: 50, wickets: 3, overs: "8.0" },
+            winnerTeamId: teamAId,
+            resultType: "BY_RUNS",
+            marginRuns: 10,
+            playerStats: [
+              { playerId: pA.player.id, teamId: teamAId, runs: 20, fours: 4, sixes: 2 },
+            ],
+          },
+        })
+      ).rejects.toMatchObject({ code: "INVALID_PLAYER_STATS" });
+
+      // 2. Batter runs exceeding team's innings runs (runs: 70 when innings1 is 60)
+      await expect(
+        saveQuickResult({
+          tournamentId,
+          matchId,
+          userId: organizerUserId,
+          input: {
+            firstBattingTeamId: teamAId,
+            innings1: { battingTeamId: teamAId, bowlingTeamId: teamBId, runs: 60, wickets: 2, overs: "8.0" },
+            innings2: { battingTeamId: teamBId, bowlingTeamId: teamAId, runs: 50, wickets: 3, overs: "8.0" },
+            winnerTeamId: teamAId,
+            resultType: "BY_RUNS",
+            marginRuns: 10,
+            playerStats: [
+              { playerId: pA.player.id, teamId: teamAId, runs: 70 },
+            ],
+          },
+        })
+      ).rejects.toMatchObject({ code: "BATTER_RUNS_EXCEED_INNINGS" });
+
+      // 3. Bowler wickets exceeding opposing innings total wickets
+      // pB bowls for Team B in Innings 1 (where Team A lost 2 wickets); claiming 4 wickets must fail
+      await expect(
+        saveQuickResult({
+          tournamentId,
+          matchId,
+          userId: organizerUserId,
+          input: {
+            firstBattingTeamId: teamAId,
+            innings1: { battingTeamId: teamAId, bowlingTeamId: teamBId, runs: 60, wickets: 2, overs: "8.0" },
+            innings2: { battingTeamId: teamBId, bowlingTeamId: teamAId, runs: 50, wickets: 3, overs: "8.0" },
+            winnerTeamId: teamAId,
+            resultType: "BY_RUNS",
+            marginRuns: 10,
+            playerStats: [
+              { playerId: pB.player.id, teamId: teamBId, wickets: 4, oversBowled: "2.0" },
+            ],
+          },
+        })
+      ).rejects.toMatchObject({ code: "BOWLER_WICKETS_EXCEED_INNINGS" });
+
+      // 4. Bowler runs conceded exceeding opposing innings runs (runsConceded: 75 when innings1 is 60)
+      await expect(
+        saveQuickResult({
+          tournamentId,
+          matchId,
+          userId: organizerUserId,
+          input: {
+            firstBattingTeamId: teamAId,
+            innings1: { battingTeamId: teamAId, bowlingTeamId: teamBId, runs: 60, wickets: 2, overs: "8.0" },
+            innings2: { battingTeamId: teamBId, bowlingTeamId: teamAId, runs: 50, wickets: 3, overs: "8.0" },
+            winnerTeamId: teamAId,
+            resultType: "BY_RUNS",
+            marginRuns: 10,
+            playerStats: [
+              { playerId: pB.player.id, teamId: teamBId, wickets: 1, runsConceded: 75, oversBowled: "2.0" },
+            ],
+          },
+        })
+      ).rejects.toMatchObject({ code: "BOWLER_RUNS_EXCEED_INNINGS" });
+
+      // 5. Bowler exceeding maxOversPerBowler quota (maxOversPerBowler is 2, bowler bowled 3.0)
+      await expect(
+        saveQuickResult({
+          tournamentId,
+          matchId,
+          userId: organizerUserId,
+          input: {
+            firstBattingTeamId: teamAId,
+            innings1: { battingTeamId: teamAId, bowlingTeamId: teamBId, runs: 60, wickets: 2, overs: "8.0" },
+            innings2: { battingTeamId: teamBId, bowlingTeamId: teamAId, runs: 50, wickets: 3, overs: "8.0" },
+            winnerTeamId: teamAId,
+            resultType: "BY_RUNS",
+            marginRuns: 10,
+            playerStats: [
+              { playerId: pB.player.id, teamId: teamBId, wickets: 1, oversBowled: "3.0" },
+            ],
+          },
+        })
+      ).rejects.toMatchObject({ code: "BOWLER_QUOTA_EXCEEDED" });
+    });
+
+    it("enforces super-over scores tie constraint and succeeds on valid super over", async () => {
+      // 1. Rejects SUPER_OVER when main innings runs are not equal
+      await expect(
+        saveQuickResult({
+          tournamentId,
+          matchId,
+          userId: organizerUserId,
+          input: {
+            firstBattingTeamId: teamAId,
+            innings1: { battingTeamId: teamAId, bowlingTeamId: teamBId, runs: 70, wickets: 4, overs: "8.0" },
+            innings2: { battingTeamId: teamBId, bowlingTeamId: teamAId, runs: 65, wickets: 5, overs: "8.0" },
+            winnerTeamId: teamAId,
+            resultType: "SUPER_OVER",
+          },
+        })
+      ).rejects.toMatchObject({
+        code: "SUPER_OVER_SCORES_MUST_TIE",
+        message: bn.quickResult.superOverScoresMustTie,
+      });
+
+      // 2. Succeeds when main scores are tied (70 vs 70) and winner is chosen
+      const superOverRes = await saveQuickResult({
+        tournamentId,
+        matchId,
+        userId: organizerUserId,
+        input: {
+          firstBattingTeamId: teamAId,
+          innings1: { battingTeamId: teamAId, bowlingTeamId: teamBId, runs: 70, wickets: 4, overs: "8.0" },
+          innings2: { battingTeamId: teamBId, bowlingTeamId: teamAId, runs: 70, wickets: 5, overs: "8.0" },
+          winnerTeamId: teamAId,
+          resultType: "SUPER_OVER",
+        },
+      });
+
+      expect(superOverRes.match.status).toBe(MatchStatus.COMPLETED);
+      expect(superOverRes.match.resultType).toBe(MatchResultType.SUPER_OVER);
+      expect(superOverRes.match.winnerTeamId).toBe(teamAId);
+    });
+
+    it("enforces live match overwrite guard: rejects without confirmOverwriteLive, succeeds and increments scorerEpoch with confirmation", async () => {
+      // Create a LIVE match
+      const liveMatch = await db.match.create({
+        data: {
+          tournamentId,
+          matchNo: 99,
+          roundNumber: 1,
+          roundName: "১ম রাউন্ড",
+          teamAId,
+          teamBId,
+          status: MatchStatus.LIVE,
+          scorerEpoch: 2,
+        },
+      });
+
+      // 1. Attempting quick result over LIVE match without confirmOverwriteLive is rejected with 409
+      await expect(
+        saveQuickResult({
+          tournamentId,
+          matchId: liveMatch.id,
+          userId: organizerUserId,
+          input: {
+            firstBattingTeamId: teamAId,
+            innings1: { battingTeamId: teamAId, bowlingTeamId: teamBId, runs: 60, wickets: 3, overs: "8.0" },
+            innings2: { battingTeamId: teamBId, bowlingTeamId: teamAId, runs: 45, wickets: 7, overs: "8.0" },
+            winnerTeamId: teamAId,
+            resultType: "BY_RUNS",
+            marginRuns: 15,
+          },
+        })
+      ).rejects.toMatchObject({
+        status: 409,
+        code: "MATCH_IS_LIVE_CONFIRMATION_REQUIRED",
+      });
+
+      // 2. Submitting with confirmOverwriteLive: true succeeds, completes match, and bumps scorerEpoch to 3
+      const liveSaved = await saveQuickResult({
+        tournamentId,
+        matchId: liveMatch.id,
+        userId: organizerUserId,
+        input: {
+          confirmOverwriteLive: true,
+          firstBattingTeamId: teamAId,
+          innings1: { battingTeamId: teamAId, bowlingTeamId: teamBId, runs: 60, wickets: 3, overs: "8.0" },
+          innings2: { battingTeamId: teamBId, bowlingTeamId: teamAId, runs: 45, wickets: 7, overs: "8.0" },
+          winnerTeamId: teamAId,
+          resultType: "BY_RUNS",
+          marginRuns: 15,
+        },
+      });
+
+      expect(liveSaved.match.status).toBe(MatchStatus.COMPLETED);
+      expect(liveSaved.match.winnerTeamId).toBe(teamAId);
+
+      const refreshedDbMatch = await db.match.findUnique({ where: { id: liveMatch.id } });
+      expect(refreshedDbMatch?.scorerEpoch).toBe(3); // Incremented from 2 to 3!
+    });
+  });
 });
 

@@ -199,6 +199,8 @@ export const SaveQuickResultSchema = z.object({
   tieBreakerType: z.string().optional().nullable(),
   momPlayerId: z.string().optional().nullable(),
   playerStats: z.array(PlayerStatInputSchema).default([]),
+  expectedOgVersion: banglaOptionalNullableInt(z.number().int().min(1).optional().nullable()),
+  confirmOverwriteLive: z.boolean().optional().default(false),
   inlinePlayers: z
     .array(
       InlinePlayerAddSchema.extend({

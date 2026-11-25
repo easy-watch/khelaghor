@@ -74,6 +74,7 @@ export interface InitialMatchData {
     marginRuns?: number | null;
     marginWickets?: number | null;
     momPlayerId?: string | null;
+    ogVersion?: number | null;
     innings?: unknown[];
     playerStats?: unknown[];
   };
@@ -143,6 +144,8 @@ export function QuickResultForm({
   const [squadB, setSquadB] = useState<SquadMemberItem[]>(teamB.squad || []);
 
   const isCompleted = match.status === "COMPLETED";
+  const isLive = match.status === "LIVE";
+  const [confirmOverwriteLive, setConfirmOverwriteLive] = useState<boolean>(false);
   const isDownstreamLocked = Boolean(initialData.isDownstreamLocked);
 
   const existingInnings = (match.innings as Array<{
@@ -463,6 +466,20 @@ export function QuickResultForm({
       return;
     }
 
+    if (resultType === "SUPER_OVER") {
+      const r1 = Number(fromBengaliDigits(String(inn1Runs ?? "")).trim()) || 0;
+      const r2 = Number(fromBengaliDigits(String(inn2Runs ?? "")).trim()) || 0;
+      if (r1 !== r2) {
+        setSubmitError(bn.quickResult.superOverScoresMustTie);
+        return;
+      }
+    }
+
+    if (isLive && !confirmOverwriteLive) {
+      setSubmitError(bn.quickResult.matchIsLiveWarning);
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -491,6 +508,8 @@ export function QuickResultForm({
       }
 
       const payload = {
+        expectedOgVersion: isCompleted ? match.ogVersion ?? 1 : undefined,
+        confirmOverwriteLive: isLive ? confirmOverwriteLive : undefined,
         firstBattingTeamId,
         innings1: {
           battingTeamId: firstBattingTeamId,
@@ -620,6 +639,31 @@ export function QuickResultForm({
           />
         )}
       </div>
+
+      {isLive && (
+        <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-xl text-amber-900 space-y-2">
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="size-5 text-amber-600 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <p className="text-xs font-bold text-amber-900">
+                {bn.quickResult.matchIsLiveWarning}
+              </p>
+              <p className="text-[11px] text-amber-800">
+                এই ম্যাচটিতে বর্তমানে বল-বাই-বল লাইভ স্কোরিং চলছে। কুইক রেজাল্ট সংরক্ষণ করলে লাইভ স্কোরিং বন্ধ হয়ে যাবে এবং চূড়ান্ত ফলাফল নির্ধারিত হবে।
+              </p>
+            </div>
+          </div>
+          <label className="flex items-center gap-2 pt-1 text-xs font-semibold text-amber-950 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={confirmOverwriteLive}
+              onChange={(e) => setConfirmOverwriteLive(e.target.checked)}
+              className="size-4 rounded text-amber-600"
+            />
+            <span>{bn.quickResult.confirmOverwriteLiveLabel}</span>
+          </label>
+        </div>
+      )}
 
       {isDownstreamLocked && (
         <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-xl text-amber-900 flex items-start gap-2.5">
