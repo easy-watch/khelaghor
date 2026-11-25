@@ -99,10 +99,10 @@ export function PublicHubView({ data }: PublicHubViewProps) {
   return (
     <div className="space-y-6 max-w-4xl mx-auto pb-12">
       {/* 1. Tournament Hero Banner */}
-      <div className="bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 text-white rounded-2xl p-5 sm:p-7 shadow-md relative overflow-hidden">
-        <div className="relative z-10 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-500/20">
               <Sparkles className="size-3" />
               <span>
                 {tournament.format === "GROUP_KNOCKOUT"
@@ -113,50 +113,53 @@ export function PublicHubView({ data }: PublicHubViewProps) {
               </span>
             </span>
 
-            {/* Prominent Share Button */}
-            <ShareButton
-              title={tournament.name}
-              text={`${tournament.name} — খেলাঘর লাইভ স্কোরবোর্ড ও ফলাফল`}
-              variant="compact"
-              tournamentId={tournament.id}
-              className="bg-white/10 hover:bg-white/20 text-white border border-white/20"
-            />
-          </div>
-
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              {tournament.name}
-            </h1>
-            {(tournament.venue || tournament.district) && (
-              <p className="flex items-center gap-1.5 text-xs sm:text-sm text-emerald-100/80 mt-1.5">
-                <MapPin className="size-3.5 text-emerald-400 shrink-0" />
-                <span>
-                  {[tournament.venue, tournament.upazila, tournament.district]
-                    .filter(Boolean)
-                    .join(", ")}
-                </span>
-              </p>
-            )}
-          </div>
-
-          {/* Format Badges & Date */}
-          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
             {tournament.formattedStartDate && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white/10 text-white/90">
-                <Calendar className="size-3 text-emerald-400" />
+              <span className="text-xs text-muted-foreground flex items-center gap-1">
+                <Calendar className="size-3.5 text-muted-foreground" />
                 <span>{tournament.formattedStartDate}</span>
               </span>
             )}
-            <span className="px-2.5 py-1 rounded-md bg-white/10 text-white/90">
-              {toBengaliDigits(tournament.playersPerTeam)} {bn.publicHub.playersFormat}
-            </span>
-            <span className="px-2.5 py-1 rounded-md bg-white/10 text-white/90">
-              {toBengaliDigits(tournament.oversPerInnings)} {bn.publicHub.oversFormat}
-            </span>
-            <span className="px-2.5 py-1 rounded-md bg-white/10 text-white/90">
-              {toBengaliDigits(teams.length)} {bn.fixtures.tabTeams}
-            </span>
           </div>
+
+          {/* Prominent Share Button (Subtle outline action) */}
+          <ShareButton
+            title={tournament.name}
+            text={`${tournament.name} — খেলাঘর লাইভ স্কোরবোর্ড ও ফলাফল`}
+            variant="outline"
+            tournamentId={tournament.id}
+            className="border-slate-200 dark:border-slate-800 text-foreground hover:bg-slate-50 dark:hover:bg-slate-800 min-h-[40px] px-3.5 text-xs font-semibold"
+          />
+        </div>
+
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+            {tournament.name}
+          </h1>
+          {(tournament.venue || tournament.district) && (
+            <p className="flex items-center gap-1.5 text-xs sm:text-sm text-muted-foreground mt-1.5">
+              <MapPin className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span>
+                {[tournament.venue, tournament.upazila, tournament.district]
+                  .filter(Boolean)
+                  .join(", ")}
+              </span>
+            </p>
+          )}
+        </div>
+
+        {/* Breathable metadata line without badge overcrowding */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground pt-1 border-t border-slate-100 dark:border-slate-800">
+          <span>
+            {toBengaliDigits(tournament.playersPerTeam)} {bn.publicHub.playersFormat}
+          </span>
+          <span className="text-muted-foreground/40">•</span>
+          <span>
+            {toBengaliDigits(tournament.oversPerInnings)} {bn.publicHub.oversFormat}
+          </span>
+          <span className="text-muted-foreground/40">•</span>
+          <span>
+            {toBengaliDigits(teams.length)} {bn.fixtures.tabTeams}
+          </span>
         </div>
       </div>
 
@@ -181,10 +184,10 @@ export function PublicHubView({ data }: PublicHubViewProps) {
         <button
           type="button"
           onClick={() => setMainTab("SCHEDULE")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all shrink-0 ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all shrink-0 min-h-[44px] ${
             mainTab === "SCHEDULE"
               ? "bg-emerald-600 text-white shadow-xs"
-              : "bg-muted text-muted-foreground hover:text-foreground"
+              : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold"
           }`}
         >
           <Calendar className="size-4" />
@@ -195,10 +198,10 @@ export function PublicHubView({ data }: PublicHubViewProps) {
           <button
             type="button"
             onClick={() => setMainTab("POINTS_TABLE")}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all shrink-0 ${
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all shrink-0 min-h-[44px] ${
               mainTab === "POINTS_TABLE"
                 ? "bg-emerald-600 text-white shadow-xs"
-                : "bg-muted text-muted-foreground hover:text-foreground"
+                : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold"
             }`}
           >
             <Table2 className="size-4" />
@@ -209,10 +212,10 @@ export function PublicHubView({ data }: PublicHubViewProps) {
         <button
           type="button"
           onClick={() => setMainTab("LEADERBOARDS")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all shrink-0 ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all shrink-0 min-h-[44px] ${
             mainTab === "LEADERBOARDS"
               ? "bg-emerald-600 text-white shadow-xs"
-              : "bg-muted text-muted-foreground hover:text-foreground"
+              : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold"
           }`}
         >
           <BarChart3 className="size-4" />
@@ -222,10 +225,10 @@ export function PublicHubView({ data }: PublicHubViewProps) {
         <button
           type="button"
           onClick={() => setMainTab("TEAMS")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all shrink-0 ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all shrink-0 min-h-[44px] ${
             mainTab === "TEAMS"
               ? "bg-emerald-600 text-white shadow-xs"
-              : "bg-muted text-muted-foreground hover:text-foreground"
+              : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold"
           }`}
         >
           <Users className="size-4" />
@@ -234,7 +237,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
             className={`text-xs px-1.5 py-0.2 rounded-full ${
               mainTab === "TEAMS"
                 ? "bg-emerald-700 text-white"
-                : "bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
             }`}
           >
             {toBengaliDigits(teams.length)}
@@ -322,7 +325,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
                 key={t.id}
                 type="button"
                 onClick={() => setSelectedTeam(t)}
-                className="group bg-card border border-border hover:border-emerald-500/50 hover:bg-muted/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-xl p-3.5 flex items-center gap-3 text-left w-full transition-all cursor-pointer min-h-[52px]"
+                className="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 hover:bg-slate-50 dark:hover:bg-slate-800/50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-2xl p-3.5 flex items-center gap-3 text-left w-full transition-all cursor-pointer min-h-[52px] shadow-xs"
               >
                 <div
                   className="size-9 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0 shadow-xs"
@@ -397,14 +400,14 @@ export function PublicHubView({ data }: PublicHubViewProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="squad-modal-title"
-            className="bg-card border border-border w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl flex flex-col max-h-[85vh] overflow-hidden animate-in slide-in-from-bottom-4 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl flex flex-col max-h-[85vh] overflow-hidden animate-in slide-in-from-bottom-4 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Mobile drag handle */}
             <div className="w-12 h-1.5 bg-muted-foreground/20 rounded-full mx-auto sm:hidden mt-2.5 mb-1" />
 
             {/* Modal Header */}
-            <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between gap-3">
+            <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <div
                   className="size-9 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0 shadow-xs"
@@ -435,7 +438,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
                 type="button"
                 onClick={() => setSelectedTeam(null)}
                 aria-label={bn.publicHub.closeModal}
-                className="size-10 min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
+                className="size-11 min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
               >
                 <X className="size-5" />
               </button>
@@ -551,10 +554,10 @@ function MatchCard({
   return (
     <Link
       href={`/m/${match.id}`}
-      className={`block bg-card border rounded-xl p-4 transition-all hover:border-emerald-500/50 hover:shadow-xs ${
+      className={`block bg-white dark:bg-slate-900 border rounded-2xl p-4 transition-all hover:border-emerald-500/50 hover:shadow-xs ${
         highlightToday
           ? "border-rose-400/40 bg-gradient-to-br from-rose-500/5 to-transparent"
-          : "border-border"
+          : "border-slate-200 dark:border-slate-800"
       }`}
     >
       {/* Header: Round, Match No, Ground & Time */}

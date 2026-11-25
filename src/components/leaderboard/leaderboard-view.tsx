@@ -10,6 +10,7 @@ import {
   MomEntry,
 } from "@/lib/leaderboard/leaderboard-service";
 import { Trophy, Flame, Zap, Award, Shield } from "lucide-react";
+import { InfoHint } from "@/components/ui/info-hint";
 
 interface LeaderboardViewProps {
   leaderboards: TournamentLeaderboards;
@@ -51,10 +52,10 @@ export function LeaderboardView({
         <button
           type="button"
           onClick={() => setActiveTab("RUNS")}
-          className={`flex items-center justify-between p-3 rounded-xl border text-left transition-all ${
+          className={`flex items-center justify-between p-3 rounded-2xl border text-left transition-all min-h-[48px] ${
             activeTab === "RUNS"
               ? "bg-amber-500/10 border-amber-500 text-amber-700 dark:text-amber-400 font-bold shadow-xs"
-              : "bg-card border-border hover:bg-muted/60 text-muted-foreground"
+              : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:bg-slate-50 text-muted-foreground"
           }`}
         >
           <div className="flex items-center gap-2">
@@ -69,10 +70,10 @@ export function LeaderboardView({
         <button
           type="button"
           onClick={() => setActiveTab("WICKETS")}
-          className={`flex items-center justify-between p-3 rounded-xl border text-left transition-all ${
+          className={`flex items-center justify-between p-3 rounded-2xl border text-left transition-all min-h-[48px] ${
             activeTab === "WICKETS"
               ? "bg-purple-500/10 border-purple-500 text-purple-700 dark:text-purple-400 font-bold shadow-xs"
-              : "bg-card border-border hover:bg-muted/60 text-muted-foreground"
+              : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:bg-slate-50 text-muted-foreground"
           }`}
         >
           <div className="flex items-center gap-2">
@@ -87,10 +88,10 @@ export function LeaderboardView({
         <button
           type="button"
           onClick={() => setActiveTab("SIXES")}
-          className={`flex items-center justify-between p-3 rounded-xl border text-left transition-all ${
+          className={`flex items-center justify-between p-3 rounded-2xl border text-left transition-all min-h-[48px] ${
             activeTab === "SIXES"
               ? "bg-rose-500/10 border-rose-500 text-rose-700 dark:text-rose-400 font-bold shadow-xs"
-              : "bg-card border-border hover:bg-muted/60 text-muted-foreground"
+              : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:bg-slate-50 text-muted-foreground"
           }`}
         >
           <div className="flex items-center gap-2">
@@ -105,10 +106,10 @@ export function LeaderboardView({
         <button
           type="button"
           onClick={() => setActiveTab("MOM")}
-          className={`flex items-center justify-between p-3 rounded-xl border text-left transition-all ${
+          className={`flex items-center justify-between p-3 rounded-2xl border text-left transition-all min-h-[48px] ${
             activeTab === "MOM"
               ? "bg-emerald-500/10 border-emerald-500 text-emerald-700 dark:text-emerald-400 font-bold shadow-xs"
-              : "bg-card border-border hover:bg-muted/60 text-muted-foreground"
+              : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:bg-slate-50 text-muted-foreground"
           }`}
         >
           <div className="flex items-center gap-2">
@@ -140,7 +141,7 @@ function RunsTable({ topRuns }: { topRuns: RunScorerEntry[] }) {
     <div className="space-y-4">
       {/* Top 1 Leader Spotlight */}
       {topRuns[0] && (
-        <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/30 rounded-xl p-4 flex items-center justify-between">
+        <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/30 rounded-2xl p-4 sm:p-5 flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-3">
             <div className="size-10 rounded-full bg-amber-500 text-white font-bold flex items-center justify-center text-lg shadow-sm">
               🥇
@@ -182,11 +183,11 @@ function RunsTable({ topRuns }: { topRuns: RunScorerEntry[] }) {
       )}
 
       {/* Full Leaderboard List */}
-      <div className="bg-card border border-border rounded-xl overflow-hidden divide-y divide-border">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden divide-y divide-slate-100 dark:divide-slate-800 shadow-xs">
         {topRuns.map((player) => (
           <div
             key={player.playerId}
-            className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-muted/40 transition-colors"
+            className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
           >
             <div className="flex items-center gap-3 min-w-0">
               <span
@@ -248,9 +249,13 @@ function RunsTable({ topRuns }: { topRuns: RunScorerEntry[] }) {
 
       {/* Partial Stats Footnote */}
       {topRuns.some((p) => p.hasPartialStats) && (
-        <div className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-muted/40 border border-border text-xs text-muted-foreground">
+        <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-muted-foreground">
           <span className="font-bold text-amber-500">*</span>
-          <span>{bn.leaderboard.partialFootnote}</span>
+          <span className="font-semibold text-foreground">{bn.leaderboard.partialBadge}</span>
+          <InfoHint
+            label={bn.leaderboard.partialBadge}
+            content={bn.leaderboard.partialFootnote}
+          />
         </div>
       )}
     </div>
@@ -267,7 +272,7 @@ function WicketsTable({ topWickets }: { topWickets: WicketTakerEntry[] }) {
     <div className="space-y-4">
       {/* Top 1 Leader Spotlight */}
       {topWickets[0] && (
-        <div className="bg-gradient-to-r from-purple-500/10 via-purple-500/5 to-transparent border border-purple-500/30 rounded-xl p-4 flex items-center justify-between">
+        <div className="bg-gradient-to-r from-purple-500/10 via-purple-500/5 to-transparent border border-purple-500/30 rounded-2xl p-4 sm:p-5 flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-3">
             <div className="size-10 rounded-full bg-purple-600 text-white font-bold flex items-center justify-center text-lg shadow-sm">
               🥇
@@ -309,11 +314,11 @@ function WicketsTable({ topWickets }: { topWickets: WicketTakerEntry[] }) {
       )}
 
       {/* Full Leaderboard List */}
-      <div className="bg-card border border-border rounded-xl overflow-hidden divide-y divide-border">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden divide-y divide-slate-100 dark:divide-slate-800 shadow-xs">
         {topWickets.map((player) => (
           <div
             key={player.playerId}
-            className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-muted/40 transition-colors"
+            className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
           >
             <div className="flex items-center gap-3 min-w-0">
               <span
@@ -379,9 +384,13 @@ function WicketsTable({ topWickets }: { topWickets: WicketTakerEntry[] }) {
 
       {/* Partial Stats Footnote */}
       {topWickets.some((p) => p.hasPartialStats) && (
-        <div className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-muted/40 border border-border text-xs text-muted-foreground">
+        <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-muted-foreground">
           <span className="font-bold text-amber-500">*</span>
-          <span>{bn.leaderboard.partialFootnote}</span>
+          <span className="font-semibold text-foreground">{bn.leaderboard.partialBadge}</span>
+          <InfoHint
+            label={bn.leaderboard.partialBadge}
+            content={bn.leaderboard.partialFootnote}
+          />
         </div>
       )}
     </div>
@@ -398,7 +407,7 @@ function SixesTable({ mostSixes }: { mostSixes: SixesEntry[] }) {
     <div className="space-y-4">
       {/* Top 1 Leader Spotlight */}
       {mostSixes[0] && (
-        <div className="bg-gradient-to-r from-rose-500/10 via-rose-500/5 to-transparent border border-rose-500/30 rounded-xl p-4 flex items-center justify-between">
+        <div className="bg-gradient-to-r from-rose-500/10 via-rose-500/5 to-transparent border border-rose-500/30 rounded-2xl p-4 sm:p-5 flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-3">
             <div className="size-10 rounded-full bg-rose-600 text-white font-bold flex items-center justify-center text-lg shadow-sm">
               🥇
@@ -440,11 +449,11 @@ function SixesTable({ mostSixes }: { mostSixes: SixesEntry[] }) {
       )}
 
       {/* Full Leaderboard List */}
-      <div className="bg-card border border-border rounded-xl overflow-hidden divide-y divide-border">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden divide-y divide-slate-100 dark:divide-slate-800 shadow-xs">
         {mostSixes.map((player) => (
           <div
             key={player.playerId}
-            className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-muted/40 transition-colors"
+            className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
           >
             <div className="flex items-center gap-3 min-w-0">
               <span
@@ -506,9 +515,13 @@ function SixesTable({ mostSixes }: { mostSixes: SixesEntry[] }) {
 
       {/* Partial Stats Footnote */}
       {mostSixes.some((p) => p.hasPartialStats) && (
-        <div className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-muted/40 border border-border text-xs text-muted-foreground">
+        <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-muted-foreground">
           <span className="font-bold text-amber-500">*</span>
-          <span>{bn.leaderboard.partialFootnote}</span>
+          <span className="font-semibold text-foreground">{bn.leaderboard.partialBadge}</span>
+          <InfoHint
+            label={bn.leaderboard.partialBadge}
+            content={bn.leaderboard.partialFootnote}
+          />
         </div>
       )}
     </div>
@@ -525,7 +538,7 @@ function MomTable({ mostMom }: { mostMom: MomEntry[] }) {
     <div className="space-y-4">
       {/* Top 1 Leader Spotlight */}
       {mostMom[0] && (
-        <div className="bg-gradient-to-r from-emerald-500/10 via-emerald-500/5 to-transparent border border-emerald-500/30 rounded-xl p-4 flex items-center justify-between">
+        <div className="bg-gradient-to-r from-emerald-500/10 via-emerald-500/5 to-transparent border border-emerald-500/30 rounded-2xl p-4 sm:p-5 flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-3">
             <div className="size-10 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center text-lg shadow-sm">
               🥇
@@ -567,11 +580,11 @@ function MomTable({ mostMom }: { mostMom: MomEntry[] }) {
       )}
 
       {/* Full Leaderboard List */}
-      <div className="bg-card border border-border rounded-xl overflow-hidden divide-y divide-border">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden divide-y divide-slate-100 dark:divide-slate-800 shadow-xs">
         {mostMom.map((player) => (
           <div
             key={player.playerId}
-            className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-muted/40 transition-colors"
+            className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
           >
             <div className="flex items-center gap-3 min-w-0">
               <span
@@ -637,9 +650,13 @@ function MomTable({ mostMom }: { mostMom: MomEntry[] }) {
 
       {/* Partial Stats Footnote */}
       {mostMom.some((p) => p.hasPartialStats) && (
-        <div className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-muted/40 border border-border text-xs text-muted-foreground">
+        <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-muted-foreground">
           <span className="font-bold text-amber-500">*</span>
-          <span>{bn.leaderboard.partialFootnote}</span>
+          <span className="font-semibold text-foreground">{bn.leaderboard.partialBadge}</span>
+          <InfoHint
+            label={bn.leaderboard.partialBadge}
+            content={bn.leaderboard.partialFootnote}
+          />
         </div>
       )}
     </div>

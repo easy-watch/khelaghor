@@ -24,6 +24,7 @@ import { MatchCardButton } from "@/components/cards/match-card-button";
 import { ChampionCardButton } from "@/components/cards/champion-card-button";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { InfoHint } from "@/components/ui/info-hint";
 
 interface LiveScorecardShellProps {
   initialData: PublicMatchScorecardData;
@@ -287,9 +288,9 @@ export function LiveScorecardShell({
       )}
 
       {/* 2. Match Header Hero */}
-      <div className="bg-card border border-border rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
         {/* Match Round & Metadata */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground pb-3 border-b border-border/80">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2">
             <span className="font-extrabold text-foreground">
               {bn.publicHub.matchNoPrefix} {match.formattedMatchNo}
@@ -306,6 +307,12 @@ export function LiveScorecardShell({
                 <Radio className="size-3" />
                 <span>লাইভ</span>
               </span>
+            )}
+            {isMatchLive && (
+              <InfoHint
+                label="লাইভ আপডেট তথ্য"
+                content="পেজটি খোলা থাকলে প্রতি ১২ সেকেন্ডে স্বয়ংক্রিয়ভাবে নতুন বল ও স্কোর আপডেট হবে।"
+              />
             )}
           </div>
 
@@ -498,22 +505,28 @@ export function LiveScorecardShell({
                   </strong>
                 </span>
               </div>
-              <div className="text-slate-300">
-                {bn.publicHub.needRuns}{" "}
-                <strong className="text-emerald-400 font-extrabold">
-                  {toBengaliDigits(chase.ballsRemaining)}
-                </strong>{" "}
-                {bn.publicHub.inBalls}{" "}
-                <strong className="text-white font-extrabold">
-                  {toBengaliDigits(chase.requiredRuns)}
-                </strong>{" "}
-                {bn.publicHub.runs}
+              <div className="flex items-center gap-1.5 text-slate-300">
+                <span>
+                  {bn.publicHub.needRuns}{" "}
+                  <strong className="text-emerald-400 font-extrabold">
+                    {toBengaliDigits(chase.ballsRemaining)}
+                  </strong>{" "}
+                  {bn.publicHub.inBalls}{" "}
+                  <strong className="text-white font-extrabold">
+                    {toBengaliDigits(chase.requiredRuns)}
+                  </strong>{" "}
+                  {bn.publicHub.runs}
+                </span>
                 {chase.requiredRunRate !== null && (
-                  <span className="ml-2 text-slate-400 text-[11px]">
+                  <span className="ml-1 text-slate-400 text-[11px]">
                     ({bn.publicHub.rrr}:{" "}
                     {toBengaliDigits(chase.requiredRunRate.toFixed(2))})
                   </span>
                 )}
+                <InfoHint
+                  label="টার্গেট ও রান রেট"
+                  content={`টার্গেট: ${toBengaliDigits(chase.target)} রান। প্রয়োজনীয় রান রেট (RRR): ${toBengaliDigits(chase.requiredRunRate?.toFixed(2) ?? "—")}`}
+                />
               </div>
             </div>
           )}
@@ -546,8 +559,8 @@ export function LiveScorecardShell({
 
       {/* 5. Innings 1 Breakdown */}
       {innings1 && (
-        <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-xs space-y-4 p-5">
-          <div className="flex items-center justify-between border-b border-border pb-3">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs space-y-4 p-5">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <div>
               <span className="text-xs font-semibold text-muted-foreground">
                 {bn.publicHub.innings1}
@@ -668,8 +681,8 @@ export function LiveScorecardShell({
 
       {/* 6. Innings 2 Breakdown */}
       {innings2 && (
-        <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-xs space-y-4 p-5">
-          <div className="flex items-center justify-between border-b border-border pb-3">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs space-y-4 p-5">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <div>
               <span className="text-xs font-semibold text-muted-foreground">
                 {bn.publicHub.innings2}

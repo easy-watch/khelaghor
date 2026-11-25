@@ -4,8 +4,9 @@ import React, { useState } from "react";
 import { bn } from "@/lib/i18n/bn";
 import { GroupPointsTable, TeamStanding } from "@/lib/cricket/points-table";
 import { toBengaliDigits } from "@/lib/format/bangla";
-import { Trophy, Info, Sparkles } from "lucide-react";
+import { Trophy, Sparkles } from "lucide-react";
 import { ShareCardModal } from "@/components/cards/share-card-modal";
+import { InfoHint } from "@/components/ui/info-hint";
 
 interface PointsTableViewProps {
   groups: GroupPointsTable[];
@@ -52,10 +53,10 @@ export function PointsTableView({
           <button
             type="button"
             onClick={() => setSelectedGroup("ALL")}
-            className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all shrink-0 ${
+            className={`px-3.5 py-2 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold transition-all shrink-0 ${
               selectedGroup === "ALL"
-                ? "bg-primary text-primary-foreground shadow-xs"
-                : "bg-muted/70 text-muted-foreground hover:bg-muted"
+                ? "bg-emerald-600 text-white shadow-xs font-bold"
+                : "bg-slate-100 hover:bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
             }`}
           >
             সকল গ্রুপ
@@ -65,10 +66,10 @@ export function PointsTableView({
               key={group.groupName}
               type="button"
               onClick={() => setSelectedGroup(group.groupName)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all shrink-0 ${
+              className={`px-3.5 py-2 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold transition-all shrink-0 ${
                 selectedGroup === group.groupName
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "bg-muted/70 text-muted-foreground hover:bg-muted"
+                  ? "bg-emerald-600 text-white shadow-xs font-bold"
+                  : "bg-slate-100 hover:bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
               }`}
             >
               {group.formattedGroupName}
@@ -81,21 +82,34 @@ export function PointsTableView({
       {displayedGroups.map((group) => (
         <div
           key={group.groupName}
-          className="bg-card border border-border rounded-xl overflow-hidden shadow-xs"
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs"
         >
           {/* Group Header */}
-          <div className="px-4 py-3 bg-muted/40 border-b border-border flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="size-2 rounded-full bg-emerald-500" />
-              <h3 className="font-bold text-sm sm:text-base text-foreground">
+          <div className="px-4 py-3.5 bg-slate-50/70 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="size-2 rounded-full bg-emerald-500 shrink-0" />
+              <h3 className="font-bold text-sm sm:text-base text-foreground truncate">
                 {group.formattedGroupName}
               </h3>
+              <InfoHint
+                label="এনআরআর ও টাইব্রেকার নিয়ম"
+                content={
+                  <div className="space-y-1.5 text-xs">
+                    <p className="font-semibold text-emerald-400">টাইব্রেকার ও নিয়মাবলী:</p>
+                    <p>• {bn.pointsTable.allOutRuleNotice}</p>
+                    <p>• সমান পয়েন্টে নেট রান রেট (NRR) অনুযায়ী অবস্থান নির্ধারিত হবে।</p>
+                    {showKnockoutIndicator && (
+                      <p>• প্রতিটি গ্রুপ থেকে শীর্ষ ২ দল পরবর্তী পর্বে উন্নীত হবে।</p>
+                    )}
+                  </div>
+                }
+              />
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setCardModalGroup(group)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-500/20 hover:bg-emerald-100 transition-colors min-h-[36px]"
                 title="পয়েন্টস টেবিল কার্ড ডাউনলোড বা শেয়ার করুন"
               >
                 <Sparkles className="size-3 text-emerald-600 dark:text-emerald-400" />
@@ -112,7 +126,7 @@ export function PointsTableView({
           {/* Table Container */}
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="bg-muted/20 text-muted-foreground text-[11px] uppercase tracking-wider border-b border-border font-semibold">
+              <thead className="bg-slate-50/50 dark:bg-slate-800/40 text-muted-foreground text-[11px] uppercase tracking-wider border-b border-slate-200 dark:border-slate-800 font-semibold">
                 <tr>
                   <th className="py-2.5 pl-3 pr-1 w-8 text-center">
                     {bn.pointsTable.position}
@@ -144,7 +158,7 @@ export function PointsTableView({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {group.standings.length === 0 ? (
                   <tr>
                     <td
@@ -172,18 +186,14 @@ export function PointsTableView({
           </div>
 
           {/* Group Footer Note */}
-          <div className="px-4 py-2.5 bg-muted/10 border-t border-border flex flex-wrap items-center justify-between text-[11px] text-muted-foreground gap-2">
-            <div className="flex items-center gap-1.5">
-              <Info className="size-3.5 text-muted-foreground shrink-0" />
-              <span>{bn.pointsTable.allOutRuleNotice}</span>
-            </div>
-            {showKnockoutIndicator && (
+          {showKnockoutIndicator && group.standings.length >= 2 && (
+            <div className="px-4 py-2 bg-slate-50/50 dark:bg-slate-900/30 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end text-[11px] text-muted-foreground">
               <div className="flex items-center gap-1.5">
                 <span className="size-2 rounded-full bg-emerald-500 inline-block" />
                 <span>উত্তীর্ণ জোন (শীর্ষ ২ দল)</span>
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       ))}
 

@@ -81,7 +81,7 @@ export function ShareButton({
       <button
         type="button"
         onClick={handleShare}
-        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+        className={`inline-flex min-h-[44px] items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
           copied
             ? "bg-emerald-600 text-white"
             : "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 hover:bg-emerald-100"
@@ -108,7 +108,7 @@ export function ShareButton({
       <button
         type="button"
         onClick={handleShare}
-        className={`inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-bold border border-emerald-500/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-all ${className}`}
+        className={`inline-flex min-h-[44px] items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-foreground hover:bg-slate-50 dark:hover:bg-slate-800 transition-all ${className}`}
       >
         {copied ? (
           <>
@@ -129,7 +129,7 @@ export function ShareButton({
     <button
       type="button"
       onClick={handleShare}
-      className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs hover:shadow-sm active:scale-98 transition-all ${className}`}
+      className={`inline-flex min-h-[44px] items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs hover:shadow-sm active:scale-98 transition-all ${className}`}
     >
       {copied ? (
         <>

@@ -482,7 +482,7 @@ export function ShareCardModal({
             <button
               onClick={handleDownload}
               disabled={isRendering || isDownloading}
-              className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-xs transition-colors disabled:opacity-50"
+              className="flex min-h-[44px] items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-xs transition-colors disabled:opacity-50"
             >
               {isDownloading ? (
                 <Loader2 className="size-4 animate-spin" />
@@ -496,7 +496,7 @@ export function ShareCardModal({
             <button
               onClick={() => handleShare(true)}
               disabled={isRendering}
-              className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-xs sm:text-sm shadow-xs transition-colors disabled:opacity-50"
+              className="flex min-h-[44px] items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm shadow-xs transition-colors disabled:opacity-50"
             >
               <Send className="size-4" />
               <span>{bn.cards.shareWhatsApp}</span>
@@ -506,7 +506,7 @@ export function ShareCardModal({
             <button
               onClick={() => handleShare(false)}
               disabled={isRendering}
-              className="col-span-2 sm:col-span-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-border bg-muted/50 hover:bg-muted text-foreground font-bold text-xs sm:text-sm transition-colors disabled:opacity-50"
+              className="col-span-2 sm:col-span-1 flex min-h-[44px] items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-foreground font-bold text-xs sm:text-sm transition-colors disabled:opacity-50"
             >
               <Share2 className="size-4" />
               <span>{bn.cards.shareNative}</span>
