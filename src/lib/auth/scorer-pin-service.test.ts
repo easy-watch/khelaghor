@@ -660,9 +660,46 @@ describe("Task 4.3: Scorer Staff PIN-Link & Epoch Takeover", () => {
       })
     );
     expect(lockedRes.status).toBe(429);
+
+    // Even if match-wide bucket is exhausted by untargeted sprays, a valid staffId + signed token bypasses it
+    mockAuth.mockResolvedValueOnce({ user: { id: ownerUserId } });
+    const link2Res = await scorerLinksPost(
+      new NextRequest(`http://localhost/api/tournaments/${tournamentId}/scorer-links`, {
+        method: "POST",
+        body: JSON.stringify({ label: "ব্যাকআপ স্কোরার", scopedMatchId: match1Id }),
+      }),
+      { params: Promise.resolve({ id: tournamentId }) }
+    );
+    const { staff: staff2, linkToken: token2 } = await link2Res.json();
+
+    for (let i = 0; i < 25; i++) {
+      rateLimiter.check(`scorer-pin-match:${match1Id}`, { limit: 25, windowMs: 600_000 });
+    }
+
+    const tokenBypassRes = await scorerAuthPost(
+      new NextRequest("http://localhost/api/scorer/auth", {
+        method: "POST",
+        headers: { "x-forwarded-for": "198.51.100.120" },
+        body: JSON.stringify({ matchId: match1Id, staffId: staff2.id, token: token2 }),
+      })
+    );
+    expect(tokenBypassRes.status).toBe(200);
   });
 
-  it("fails closed with 500 CONFIG_ERROR in production when SCORER_PIN_SECRET and AUTH_SECRET are missing", () => {
+  it("rejects 4-digit custom PINs and enforces >= 6 digits", async () => {
+    mockAuth.mockResolvedValueOnce({ user: { id: ownerUserId } });
+    const shortPinRes = await scorerLinksPost(
+      new NextRequest(`http://localhost/api/tournaments/${tournamentId}/scorer-links`, {
+        method: "POST",
+        body: JSON.stringify({ label: "ছোট পিন", customPin: "1234", scopedMatchId: match1Id }),
+      }),
+      { params: Promise.resolve({ id: tournamentId }) }
+    );
+    expect(shortPinRes.status).toBe(400);
+    expect((await shortPinRes.json()).code).toBe("INVALID_PIN_FORMAT");
+  });
+
+  it("fails closed with 500 CONFIG_ERROR in production when SCORER_PIN_SECRET is missing (even if AUTH_SECRET is set)", () => {
     const origNodeEnv = process.env.NODE_ENV;
     const origPin = process.env.SCORER_PIN_SECRET;
     const origAuth = process.env.AUTH_SECRET;
@@ -671,7 +708,7 @@ describe("Task 4.3: Scorer Staff PIN-Link & Epoch Takeover", () => {
     try {
       vi.stubEnv("NODE_ENV", "production");
       delete process.env.SCORER_PIN_SECRET;
-      delete process.env.AUTH_SECRET;
+      process.env.AUTH_SECRET = "some-auth-secret-that-must-not-be-reused";
       delete process.env.NEXTAUTH_SECRET;
 
       expect(() => getScorerPinSecret()).toThrowError(ScorerPinError);

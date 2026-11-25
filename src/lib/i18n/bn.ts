@@ -921,7 +921,7 @@ export const bn = {
     expiry24h: "২৪ ঘণ্টা",
     expiry48h: "৪৮ ঘণ্টা",
     expiryNone: "মেয়াদহীন (বাতিল না করা পর্যন্ত)",
-    customPinLabel: "কাস্টম পিন (ঐচ্ছিক, ৪–৮ সংখ্যা)",
+    customPinLabel: "কাস্টম পিন (ঐচ্ছিক, ৬–৮ সংখ্যা)",
     customPinPlaceholder: "খালি রাখলে স্বয়ংক্রিয় ৬ সংখ্যার পিন তৈরি হবে",
     generateBtn: "PIN-লিঙ্ক তৈরি করুন",
     generating: "তৈরি হচ্ছে...",

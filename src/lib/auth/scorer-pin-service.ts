@@ -23,15 +23,11 @@ export function getScorerPinSecret(overrideSecret?: string): string {
   if (overrideSecret) return overrideSecret;
   if (process.env.SCORER_PIN_SECRET) return process.env.SCORER_PIN_SECRET;
   if (process.env.NODE_ENV === "production") {
-    const authSecret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
-    if (!authSecret) {
-      throw new ScorerPinError(
-        "সার্ভার কনফিগারেশন ত্রুটি: SCORER_PIN_SECRET বা AUTH_SECRET সেট করা নেই",
-        500,
-        "CONFIG_ERROR"
-      );
-    }
-    return authSecret;
+    throw new ScorerPinError(
+      "সার্ভার কনফিগারেশন ত্রুটি: SCORER_PIN_SECRET সেট করা নেই",
+      500,
+      "CONFIG_ERROR"
+    );
   }
   return (
     process.env.AUTH_SECRET ||
@@ -42,7 +38,7 @@ export function getScorerPinSecret(overrideSecret?: string): string {
 
 export function normalizeScorerPin(
   rawPin: string,
-  minLength: 4 | 6 = 4
+  minLength: 4 | 6 = 6
 ): string {
   const converted = rawPin
     .trim()
