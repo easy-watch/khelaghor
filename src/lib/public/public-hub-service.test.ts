@@ -324,7 +324,7 @@ describe("Task 3.1: Zero-Login Public Hub & Match Scorecard", () => {
       const m1 = data!.todayMatches.find((m) => m.id === match1Id);
       expect(m1).toBeDefined();
       expect(m1!.momPlayer).toBeDefined();
-      expect(m1!.momPlayer!.name).toBe("কিশোর সাকিব (অনূর্ধ্ব-১৮)");
+      expect(m1!.momPlayer!.name).toBe("কিশোর");
       // Photo MUST be masked to null!
       expect(m1!.momPlayer!.photoUrl).toBeNull();
     });
@@ -424,13 +424,14 @@ describe("Task 3.1: Zero-Login Public Hub & Match Scorecard", () => {
       expect(priv!.isPublic).toBe(false);
       expect(priv!.photoUrl).toBeNull();
 
-      // 4. Team B minor player photo must be masked to null
+      // 4. Team B minor player photo must be masked to null and name masked to first name
       const teamB = data!.teams.find((t) => t.id === teamBId);
       expect(teamB).toBeDefined();
-      const minor = teamB!.squad.find((s) => s.name === "কিশোর সাকিব (অনূর্ধ্ব-১৮)");
+      const minor = teamB!.squad.find((s) => s.name === "কিশোর");
       expect(minor).toBeDefined();
-      expect(minor!.isMinor).toBe(true);
       expect(minor!.photoUrl).toBeNull();
+      expect(minor!.khelaghorId).toBeNull();
+      expect(minor).not.toHaveProperty("isMinor");
 
       // 5. Zero leakage check
       const serialized = JSON.stringify(data!.teams);
@@ -462,7 +463,8 @@ describe("Task 3.1: Zero-Login Public Hub & Match Scorecard", () => {
       expect(scorecard!.innings1!.batters[0].playerName).toBe("তামিম ইকবাল");
       expect(scorecard!.innings1!.batters[0].formattedRuns).toBe("৪৮");
       expect(scorecard!.innings1!.bowlers.length).toBe(1);
-      expect(scorecard!.innings1!.bowlers[0].playerName).toBe("কিশোর সাকিব (অনূর্ধ্ব-১৮)");
+      expect(scorecard!.innings1!.bowlers[0].playerName).toBe("কিশোর");
+      expect(scorecard!.innings1!.bowlers[0].khelaghorId).toBeNull();
       expect(scorecard!.innings1!.bowlers[0].formattedWickets).toBe("১");
 
       // Innings 2 check

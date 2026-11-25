@@ -101,15 +101,14 @@ describe("Step 3 Minimal UI Redesign - Public & Player Passport Views", () => {
     expect(content).toContain("rounded-2xl");
 
     // SAFETY RULE: Critical warnings NEVER hidden in InfoHint
-    // 1. Minor photo hidden notice
-    expect(content).toContain("passport.isMinor");
-    expect(content).toContain("u18PhotoHiddenNotice");
+    // 1. Photo hidden notice
+    expect(content).toContain("photoHiddenNotice");
 
-    // 2. Minor self-claim blocked notice
-    expect(content).toContain("minorClaimBlockedError");
-
-    // 3. Claim verification errors visible
+    // 2. Claim verification errors visible
     expect(content).toContain("claimError");
+
+    // 3. Verifies passport does NOT leak or read isMinor client-side
+    expect(content).not.toContain("passport.isMinor");
 
     // Primary button has >= 48px touch target
     expect(content).toContain("min-h-[48px]");

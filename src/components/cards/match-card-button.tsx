@@ -28,8 +28,6 @@ export interface MatchCardButtonProps {
       name: string;
       khelaghorId?: string | null;
       photoUrl?: string | null;
-      isMinor?: boolean;
-      hidePhotoPublicly?: boolean;
     } | null;
   };
   teamAScore?: string | null;
@@ -83,8 +81,6 @@ export function MatchCardButton({
               name: match.momPlayer.name,
               khelaghorId: match.momPlayer.khelaghorId,
               photoUrl: match.momPlayer.photoUrl,
-              isMinor: match.momPlayer.isMinor,
-              hidePhotoPublicly: match.momPlayer.hidePhotoPublicly,
               statsSummary: momStatsSummary || "ম্যাচজয়ী অলরাউন্ড পারফরম্যান্স",
             }
           : null,

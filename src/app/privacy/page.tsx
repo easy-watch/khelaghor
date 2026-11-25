@@ -50,7 +50,7 @@ export default function PrivacyPolicyPage() {
       <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs">
         <CardContent className="pt-6 space-y-3 text-sm text-foreground/90 leading-relaxed">
           <p>
-            খেলাঘর (<strong>Khelaghor</strong>, &quot;আমরা&quot; বা &quot;আমাদের&quot;) বাংলাদেশের তৃণমূল ক্রিকেট টুর্নামেন্ট ও খেলোয়াড়দের ডিজিটাল স্বীকৃতির মঞ্চ। আমরা ব্যবহারকারী, আয়োজক ও খেলোয়াড়দের ব্যক্তিগত গোপনীয়তা ও তথ্যের নিরাপত্তাকে সর্বোচ্চ অগ্রাধিকার দিই। এই গোপনীয়তা নীতিমালায় আমরা স্পষ্ট করেছি কীভাবে আমরা আপনার তথ্য সংগ্রহ, ব্যবহার ও সুরক্ষিত রাখি।
+            খেলাঘর (&quot;আমরা&quot; বা &quot;আমাদের&quot;) বাংলাদেশের তৃণমূল ক্রিকেট টুর্নামেন্ট ও খেলোয়াড়দের ডিজিটাল স্বীকৃতির মঞ্চ। আমরা ব্যবহারকারী, আয়োজক ও খেলোয়াড়দের ব্যক্তিগত গোপনীয়তা ও তথ্যের নিরাপত্তাকে সর্বোচ্চ অগ্রাধিকার দিই। এই গোপনীয়তা নীতিমালায় আমরা স্পষ্ট করেছি কীভাবে আমরা আপনার তথ্য সংগ্রহ, ব্যবহার ও সুরক্ষিত রাখি।
           </p>
           <p className="text-xs text-muted-foreground italic">
             This Privacy Policy explains how Khelaghor collects, uses, and safeguards information when you use our platform, including through Google OAuth, Captain Squad links, and public match views.

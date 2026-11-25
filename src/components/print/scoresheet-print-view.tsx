@@ -139,7 +139,7 @@ export function ScoresheetPrintView({ data }: ScoresheetPrintViewProps) {
           <div className="border-b-2 border-black pb-1.5 flex items-start justify-between gap-2">
             <div>
               <div className="text-[9px] uppercase tracking-wider font-bold text-slate-700 print:text-black">
-                খেলাঘর (Khelaghor) • অফিসিয়াল ম্যাচ স্কোরশিট
+                খেলাঘর • অফিসিয়াল ম্যাচ স্কোরশিট
               </div>
               <h1 className="text-base font-extrabold tracking-tight">
                 {tournament.name}

@@ -460,7 +460,7 @@ export async function addInlinePlayer({
           hidePhotoPublicly: parsed.data.isMinor ? true : false,
           khelaghorId: tempId,
           isClaimed: false,
-          isPublic: true,
+          isPublic: parsed.data.isMinor ? false : true,
         },
       });
 
@@ -1185,9 +1185,10 @@ export async function saveQuickResult({
               area: ip.area?.trim() || null,
               playingRole: ip.playingRole || "ALL_ROUNDER",
               isMinor: ip.isMinor,
+              hidePhotoPublicly: ip.isMinor ? true : false,
               khelaghorId: tempId,
               isClaimed: false,
-              isPublic: true,
+              isPublic: ip.isMinor ? false : true,
             },
           });
           const finalKhelaghorId = generateKhelaghorId(shadow.seqNo);

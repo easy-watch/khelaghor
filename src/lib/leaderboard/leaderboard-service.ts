@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { MatchStatus } from "@prisma/client";
 import { toBengaliDigits } from "@/lib/format/bangla";
+import { toPublicPlayerIdentity } from "@/lib/public/public-mappers";
 
 export class LeaderboardServiceError extends Error {
   constructor(
@@ -16,10 +17,8 @@ export class LeaderboardServiceError extends Error {
 export interface PlayerLeaderboardMeta {
   playerId: string;
   playerName: string;
-  khelaghorId: string;
+  khelaghorId: string | null;
   photoUrl: string | null;
-  isMinor: boolean;
-  hidePhotoPublicly: boolean;
   teamId: string;
   teamName: string;
   teamShortName: string;
@@ -338,18 +337,15 @@ export async function getTopRunScorers(
       ? `${item.highScore}*`
       : `${item.highScore}`;
 
+    const identity = toPublicPlayerIdentity(item.player);
+
     return {
       rank,
       formattedRank: toBengaliDigits(rank),
       playerId: item.player.id,
-      playerName: item.player.name,
-      khelaghorId: item.player.khelaghorId,
-      photoUrl:
-        item.player.isMinor || item.player.hidePhotoPublicly || !item.player.isPublic
-          ? null
-          : item.player.photoUrl,
-      isMinor: item.player.isMinor,
-      hidePhotoPublicly: item.player.hidePhotoPublicly,
+      playerName: identity.name,
+      khelaghorId: identity.khelaghorId,
+      photoUrl: identity.photoUrl,
       teamId: assignedTeam?.id ?? item.teamId,
       teamName: assignedTeam?.name ?? "অজ্ঞাত দল",
       teamShortName: assignedTeam?.shortName ?? "দল",
@@ -544,18 +540,15 @@ export async function getTopWicketTakers(
 
     const assignedTeam = playerTeamMap.get(item.player.id) || teamMap.get(item.teamId);
 
+    const identity = toPublicPlayerIdentity(item.player);
+
     return {
       rank,
       formattedRank: toBengaliDigits(rank),
       playerId: item.player.id,
-      playerName: item.player.name,
-      khelaghorId: item.player.khelaghorId,
-      photoUrl:
-        item.player.isMinor || item.player.hidePhotoPublicly || !item.player.isPublic
-          ? null
-          : item.player.photoUrl,
-      isMinor: item.player.isMinor,
-      hidePhotoPublicly: item.player.hidePhotoPublicly,
+      playerName: identity.name,
+      khelaghorId: identity.khelaghorId,
+      photoUrl: identity.photoUrl,
       teamId: assignedTeam?.id ?? item.teamId,
       teamName: assignedTeam?.name ?? "অজ্ঞাত দল",
       teamShortName: assignedTeam?.shortName ?? "দল",
@@ -709,18 +702,15 @@ export async function getMostSixesHitters(
     const rank = index + 1;
     const assignedTeam = playerTeamMap.get(item.player.id) || teamMap.get(item.teamId);
 
+    const identity = toPublicPlayerIdentity(item.player);
+
     return {
       rank,
       formattedRank: toBengaliDigits(rank),
       playerId: item.player.id,
-      playerName: item.player.name,
-      khelaghorId: item.player.khelaghorId,
-      photoUrl:
-        item.player.isMinor || item.player.hidePhotoPublicly || !item.player.isPublic
-          ? null
-          : item.player.photoUrl,
-      isMinor: item.player.isMinor,
-      hidePhotoPublicly: item.player.hidePhotoPublicly,
+      playerName: identity.name,
+      khelaghorId: identity.khelaghorId,
+      photoUrl: identity.photoUrl,
       teamId: assignedTeam?.id ?? item.teamId,
       teamName: assignedTeam?.name ?? "অজ্ঞাত দল",
       teamShortName: assignedTeam?.shortName ?? "দল",
@@ -889,18 +879,15 @@ export async function getMostManOfTheMatches(
       playerTeamMap.get(item.player.id) ||
       (item.teamId ? teamMap.get(item.teamId) : undefined);
 
+    const identity = toPublicPlayerIdentity(item.player);
+
     return {
       rank,
       formattedRank: toBengaliDigits(rank),
       playerId: item.player.id,
-      playerName: item.player.name,
-      khelaghorId: item.player.khelaghorId,
-      photoUrl:
-        item.player.isMinor || item.player.hidePhotoPublicly || !item.player.isPublic
-          ? null
-          : item.player.photoUrl,
-      isMinor: item.player.isMinor,
-      hidePhotoPublicly: item.player.hidePhotoPublicly,
+      playerName: identity.name,
+      khelaghorId: identity.khelaghorId,
+      photoUrl: identity.photoUrl,
       teamId: assignedTeam?.id ?? item.teamId ?? "",
       teamName: assignedTeam?.name ?? "অজ্ঞাত দল",
       teamShortName: assignedTeam?.shortName ?? "দল",

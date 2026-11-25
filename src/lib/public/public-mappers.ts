@@ -8,10 +8,72 @@
  *    `hidePhotoPublicly === true` MUST have `photoUrl` masked to `null`.
  */
 
+export interface RawPlayerIdentityInput {
+  name?: string | null;
+  khelaghorId?: string | null;
+  photoUrl?: string | null;
+  isMinor?: boolean | null;
+  hidePhotoPublicly?: boolean | null;
+  isPublic?: boolean | null;
+}
+
+export interface PublicPlayerIdentityDto {
+  name: string;
+  khelaghorId: string | null;
+  photoUrl: string | null;
+  isPublic: boolean;
+}
+
+/**
+ * Single choke point for player public identity & child protection.
+ *
+ * Rules:
+ * 1. isMinor is kept strictly server-side for masking decisions and is NEVER
+ *    included in any public DTO or public API JSON response.
+ * 2. If isMinor === true:
+ *    - name masked to first name only (first whitespace-delimited token)
+ *    - khelaghorId set to null
+ *    - photoUrl set to null
+ *    - isPublic set to false (non-linkable)
+ * 3. For non-minors:
+ *    - photoUrl is masked to null if !isPublic or hidePhotoPublicly is true
+ *    - isPublic is preserved as boolean (defaults to true if null/undefined)
+ */
+export function toPublicPlayerIdentity(
+  player: RawPlayerIdentityInput
+): PublicPlayerIdentityDto {
+  const isMinor = Boolean(player.isMinor);
+  const rawName = (player.name ?? "").trim();
+
+  if (isMinor) {
+    const firstName = rawName.split(/\s+/)[0] || "";
+    return {
+      name: firstName,
+      khelaghorId: null,
+      photoUrl: null,
+      isPublic: false,
+    };
+  }
+
+  const isPublic =
+    player.isPublic !== undefined && player.isPublic !== null
+      ? Boolean(player.isPublic)
+      : true;
+  const hidePhotoPublicly = Boolean(player.hidePhotoPublicly);
+  const maskPhoto = hidePhotoPublicly || !isPublic;
+
+  return {
+    name: rawName,
+    khelaghorId: player.khelaghorId ?? null,
+    photoUrl: maskPhoto ? null : player.photoUrl ?? null,
+    isPublic,
+  };
+}
+
 export interface PublicPlayerMetaDto {
   id: string;
   name: string;
-  khelaghorId: string;
+  khelaghorId: string | null;
   photoUrl: string | null;
 }
 
@@ -31,13 +93,12 @@ export interface PublicStaffDto {
 export interface PublicSquadMemberDto {
   id: string;
   name: string;
-  khelaghorId: string;
+  khelaghorId: string | null;
   role: string;
   jerseyNo: number | null;
   isCaptain: boolean;
   photoUrl: string | null;
   isPublic: boolean;
-  isMinor: boolean;
 }
 
 export interface PublicApiTournamentDto {
@@ -115,34 +176,30 @@ export interface PublicApiMatchDto {
   momPlayer: {
     id: string;
     name: string;
-    khelaghorId: string;
+    khelaghorId: string | null;
     photoUrl?: string | null;
   } | null;
 }
 
 /**
  * Maps player details to public player meta, strictly enforcing child protection
- * and masking avatar photo for minors or users with hidden photos.
+ * via toPublicPlayerIdentity.
  */
 export function toPublicPlayerMeta(player: {
   id: string;
   name: string;
-  khelaghorId: string;
+  khelaghorId?: string | null;
   photoUrl?: string | null;
   isMinor?: boolean | null;
   hidePhotoPublicly?: boolean | null;
   isPublic?: boolean | null;
 }): PublicPlayerMetaDto {
-  const isMinor = Boolean(player.isMinor);
-  const hidePhotoPublicly = Boolean(player.hidePhotoPublicly);
-  const isPublic = player.isPublic !== undefined && player.isPublic !== null ? Boolean(player.isPublic) : true;
-  const maskPhoto = isMinor || hidePhotoPublicly || !isPublic;
-
+  const identity = toPublicPlayerIdentity(player);
   return {
     id: player.id,
-    name: player.name,
-    khelaghorId: player.khelaghorId,
-    photoUrl: maskPhoto ? null : player.photoUrl ?? null,
+    name: identity.name,
+    khelaghorId: identity.khelaghorId,
+    photoUrl: identity.photoUrl,
   };
 }
 
@@ -179,8 +236,8 @@ export function sortSquadMembers<
 
 /**
  * Maps squad member to public DTO, strictly enforcing privacy:
- * - Omits phoneHmac, joinCode, userId, deletedAt
- * - photoUrl is masked to null if isMinor === true, hidePhotoPublicly === true, or isPublic === false
+ * - Omits phoneHmac, joinCode, userId, deletedAt, isMinor
+ * - Routes player identity through toPublicPlayerIdentity for child protection
  */
 export function toPublicSquadMember(member: {
   id?: string;
@@ -189,7 +246,7 @@ export function toPublicSquadMember(member: {
   player?: {
     id: string;
     name: string;
-    khelaghorId: string;
+    khelaghorId?: string | null;
     playingRole?: string | null;
     role?: string | null;
     photoUrl?: string | null;
@@ -208,21 +265,17 @@ export function toPublicSquadMember(member: {
   isPublic?: boolean | null;
 }): PublicSquadMemberDto {
   const p = member.player ?? member;
-  const isMinor = Boolean(p.isMinor);
-  const hidePhotoPublicly = Boolean(p.hidePhotoPublicly);
-  const isPublic = p.isPublic !== false;
-  const maskPhoto = isMinor || hidePhotoPublicly || !isPublic;
+  const identity = toPublicPlayerIdentity(p);
 
   return {
     id: p.id!,
-    name: p.name ?? "",
-    khelaghorId: p.khelaghorId ?? "",
+    name: identity.name,
+    khelaghorId: identity.khelaghorId,
     role: p.playingRole ?? p.role ?? "ALL_ROUNDER",
     jerseyNo: member.jerseyNo ?? null,
     isCaptain: Boolean(member.isCaptain),
-    photoUrl: maskPhoto ? null : p.photoUrl ?? null,
-    isPublic,
-    isMinor,
+    photoUrl: identity.photoUrl,
+    isPublic: identity.isPublic,
   };
 }
 
@@ -460,17 +513,15 @@ export function toPublicMatchApi(raw: {
         }
       : null,
     momPlayer: raw.momPlayer
-      ? {
-          id: raw.momPlayer.id,
-          name: raw.momPlayer.name,
-          khelaghorId: raw.momPlayer.khelaghorId,
-          photoUrl:
-            raw.momPlayer.isMinor ||
-            raw.momPlayer.hidePhotoPublicly ||
-            raw.momPlayer.isPublic === false
-              ? null
-              : raw.momPlayer.photoUrl ?? null,
-        }
+      ? (() => {
+          const identity = toPublicPlayerIdentity(raw.momPlayer);
+          return {
+            id: raw.momPlayer.id,
+            name: identity.name,
+            khelaghorId: identity.khelaghorId,
+            photoUrl: identity.photoUrl,
+          };
+        })()
       : null,
   };
 }

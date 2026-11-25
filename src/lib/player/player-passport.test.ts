@@ -288,7 +288,7 @@ describe("Task 5.4: Public Player Passport (/p/[khelaghorId]) & Shadow Claiming"
     expect(serialized).not.toContain("ড্রাফট কাপ");
   });
 
-  it("strictly redacts photoUrl when isMinor is true or hidePhotoPublicly is true", async () => {
+  it("strictly returns NOT_FOUND for minor player passport to prevent ID enumeration, and redacts photoUrl for hidePhotoPublicly", async () => {
     const minorId = generateKhelaghorId(
       Math.floor(100000 + Math.random() * 800000)
     );
@@ -318,11 +318,7 @@ describe("Task 5.4: Public Player Passport (/p/[khelaghorId]) & Shadow Claiming"
     });
 
     const minorRes = await getPublicPlayerPassport(minorId);
-    expect(minorRes.status).toBe("FOUND");
-    if (minorRes.status === "FOUND") {
-      expect(minorRes.passport.photoUrl).toBeNull();
-      expect(JSON.stringify(minorRes.passport)).not.toContain("minor-secret.webp");
-    }
+    expect(minorRes.status).toBe("NOT_FOUND");
 
     const hiddenRes = await getPublicPlayerPassport(hiddenId);
     expect(hiddenRes.status).toBe("FOUND");

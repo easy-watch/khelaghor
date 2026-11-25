@@ -151,9 +151,11 @@ function RunsTable({ topRuns }: { topRuns: RunScorerEntry[] }) {
                 <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300">
                   {bn.leaderboard.orangeCapBadge}
                 </span>
-                <span className="text-xs text-muted-foreground">
-                  {topRuns[0].khelaghorId}
-                </span>
+                {topRuns[0].khelaghorId && (
+                  <span className="text-xs text-muted-foreground">
+                    {topRuns[0].khelaghorId}
+                  </span>
+                )}
                 {topRuns[0].hasPartialStats && (
                   <span
                     className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
@@ -209,9 +211,11 @@ function RunsTable({ topRuns }: { topRuns: RunScorerEntry[] }) {
                   <span className="font-bold text-sm text-foreground truncate">
                     {player.playerName}
                   </span>
-                  <span className="text-[11px] text-muted-foreground shrink-0">
-                    {player.khelaghorId}
-                  </span>
+                  {player.khelaghorId && (
+                    <span className="text-[11px] text-muted-foreground shrink-0">
+                      {player.khelaghorId}
+                    </span>
+                  )}
                   {player.hasPartialStats && (
                     <span
                       className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
@@ -282,9 +286,11 @@ function WicketsTable({ topWickets }: { topWickets: WicketTakerEntry[] }) {
                 <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-800 dark:text-purple-300">
                   {bn.leaderboard.purpleCapBadge}
                 </span>
-                <span className="text-xs text-muted-foreground">
-                  {topWickets[0].khelaghorId}
-                </span>
+                {topWickets[0].khelaghorId && (
+                  <span className="text-xs text-muted-foreground">
+                    {topWickets[0].khelaghorId}
+                  </span>
+                )}
                 {topWickets[0].hasPartialStats && (
                   <span
                     className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
@@ -340,9 +346,11 @@ function WicketsTable({ topWickets }: { topWickets: WicketTakerEntry[] }) {
                   <span className="font-bold text-sm text-foreground truncate">
                     {player.playerName}
                   </span>
-                  <span className="text-[11px] text-muted-foreground shrink-0">
-                    {player.khelaghorId}
-                  </span>
+                  {player.khelaghorId && (
+                    <span className="text-[11px] text-muted-foreground shrink-0">
+                      {player.khelaghorId}
+                    </span>
+                  )}
                   {player.hasPartialStats && (
                     <span
                       className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
@@ -417,9 +425,11 @@ function SixesTable({ mostSixes }: { mostSixes: SixesEntry[] }) {
                 <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-800 dark:text-rose-300">
                   {bn.leaderboard.sixesBadge}
                 </span>
-                <span className="text-xs text-muted-foreground">
-                  {mostSixes[0].khelaghorId}
-                </span>
+                {mostSixes[0].khelaghorId && (
+                  <span className="text-xs text-muted-foreground">
+                    {mostSixes[0].khelaghorId}
+                  </span>
+                )}
                 {mostSixes[0].hasPartialStats && (
                   <span
                     className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
@@ -475,9 +485,11 @@ function SixesTable({ mostSixes }: { mostSixes: SixesEntry[] }) {
                   <span className="font-bold text-sm text-foreground truncate">
                     {player.playerName}
                   </span>
-                  <span className="text-[11px] text-muted-foreground shrink-0">
-                    {player.khelaghorId}
-                  </span>
+                  {player.khelaghorId && (
+                    <span className="text-[11px] text-muted-foreground shrink-0">
+                      {player.khelaghorId}
+                    </span>
+                  )}
                   {player.hasPartialStats && (
                     <span
                       className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
@@ -548,9 +560,11 @@ function MomTable({ mostMom }: { mostMom: MomEntry[] }) {
                 <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-800 dark:text-emerald-300">
                   {bn.leaderboard.momBadge}
                 </span>
-                <span className="text-xs text-muted-foreground">
-                  {mostMom[0].khelaghorId}
-                </span>
+                {mostMom[0].khelaghorId && (
+                  <span className="text-xs text-muted-foreground">
+                    {mostMom[0].khelaghorId}
+                  </span>
+                )}
                 {mostMom[0].hasPartialStats && (
                   <span
                     className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
@@ -606,9 +620,11 @@ function MomTable({ mostMom }: { mostMom: MomEntry[] }) {
                   <span className="font-bold text-sm text-foreground truncate">
                     {player.playerName}
                   </span>
-                  <span className="text-[11px] text-muted-foreground shrink-0">
-                    {player.khelaghorId}
-                  </span>
+                  {player.khelaghorId && (
+                    <span className="text-[11px] text-muted-foreground shrink-0">
+                      {player.khelaghorId}
+                    </span>
+                  )}
                   {player.hasPartialStats && (
                     <span
                       className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"

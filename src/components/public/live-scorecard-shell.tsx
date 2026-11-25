@@ -545,9 +545,11 @@ export function LiveScorecardShell({
                 <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300">
                   {bn.publicHub.momAward}
                 </span>
-                <span className="text-xs text-muted-foreground font-mono">
-                  {match.momPlayer.khelaghorId}
-                </span>
+                {match.momPlayer.khelaghorId && (
+                  <span className="text-xs text-muted-foreground font-mono">
+                    {match.momPlayer.khelaghorId}
+                  </span>
+                )}
               </div>
               <h3 className="text-base font-bold text-foreground mt-0.5">
                 {match.momPlayer.name}

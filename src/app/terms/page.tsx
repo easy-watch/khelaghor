@@ -50,7 +50,7 @@ export default function TermsOfServicePage() {
       <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs">
         <CardContent className="pt-6 space-y-3 text-sm text-foreground/90 leading-relaxed">
           <p>
-            খেলাঘর (<strong>Khelaghor</strong>) প্ল্যাটফর্ম ব্যবহারের মাধ্যমে আপনি এই শর্তাবলীতে সম্মতি জানাচ্ছেন। খেলাঘর একটি ডিজিটাল প্ল্যাটফর্ম যা বাংলাদেশের তৃণমূল ও অপেশাদার ক্রিকেট টুর্নামেন্টের ফলাফল পরিচালনা ও সামাজিক স্বীকৃতি সহজতর করতে নিবেদিত।
+            খেলাঘর প্ল্যাটফর্ম ব্যবহারের মাধ্যমে আপনি এই শর্তাবলীতে সম্মতি জানাচ্ছেন। খেলাঘর একটি ডিজিটাল প্ল্যাটফর্ম যা বাংলাদেশের তৃণমূল ও অপেশাদার ক্রিকেট টুর্নামেন্টের ফলাফল পরিচালনা ও সামাজিক স্বীকৃতি সহজতর করতে নিবেদিত।
           </p>
           <p className="text-xs text-muted-foreground italic">
             By accessing or using Khelaghor, you agree to these Terms of Service. These terms outline the responsibilities of tournament organizers, team captains, and players.

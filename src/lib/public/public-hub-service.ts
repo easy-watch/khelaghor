@@ -20,6 +20,7 @@ import {
   PublicSquadMemberDto,
   toPublicSquadMember,
   sortSquadMembers,
+  toPublicPlayerIdentity,
 } from "./public-mappers";
 
 export interface PublicTeamSummary {
@@ -51,7 +52,7 @@ export interface PublicInningsSummary {
 export interface PublicPlayerMeta {
   id: string;
   name: string;
-  khelaghorId: string;
+  khelaghorId: string | null;
   photoUrl: string | null;
 }
 
@@ -112,7 +113,7 @@ export interface PublicTournamentHubData {
 export interface PublicBatterLine {
   playerId: string;
   playerName: string;
-  khelaghorId: string;
+  khelaghorId: string | null;
   runs: number;
   formattedRuns: string;
   ballsFaced: number;
@@ -130,7 +131,7 @@ export interface PublicBatterLine {
 export interface PublicBowlerLine {
   playerId: string;
   playerName: string;
-  khelaghorId: string;
+  khelaghorId: string | null;
   ballsBowled: number;
   overs: string;
   formattedOvers: string;
@@ -206,16 +207,18 @@ function formatOvers(balls: number): string {
 function maskPlayerPhoto(player: {
   id: string;
   name: string;
-  khelaghorId: string;
-  photoUrl: string | null;
-  isMinor: boolean;
-  hidePhotoPublicly: boolean;
+  khelaghorId?: string | null;
+  photoUrl?: string | null;
+  isMinor?: boolean | null;
+  hidePhotoPublicly?: boolean | null;
+  isPublic?: boolean | null;
 }): PublicPlayerMeta {
+  const identity = toPublicPlayerIdentity(player);
   return {
     id: player.id,
-    name: player.name,
-    khelaghorId: player.khelaghorId,
-    photoUrl: player.isMinor || player.hidePhotoPublicly ? null : player.photoUrl,
+    name: identity.name,
+    khelaghorId: identity.khelaghorId,
+    photoUrl: identity.photoUrl,
   };
 }
 
@@ -362,6 +365,7 @@ export async function getPublicTournamentHub(
           photoUrl: true,
           isMinor: true,
           hidePhotoPublicly: true,
+          isPublic: true,
         },
       },
       innings: {
@@ -552,6 +556,7 @@ export async function getPublicMatchScorecard(
           photoUrl: true,
           isMinor: true,
           hidePhotoPublicly: true,
+          isPublic: true,
         },
       },
       innings: {
@@ -570,6 +575,7 @@ export async function getPublicMatchScorecard(
               photoUrl: true,
               isMinor: true,
               hidePhotoPublicly: true,
+              isPublic: true,
             },
           },
         },
@@ -652,10 +658,11 @@ export async function getPublicMatchScorecard(
         ps.ballsFaced > 0
           ? Math.round(((ps.runs / ps.ballsFaced) * 100) * 100) / 100
           : 0;
+      const identity = toPublicPlayerIdentity(ps.player);
       return {
         playerId: ps.player.id,
-        playerName: ps.player.name,
-        khelaghorId: ps.player.khelaghorId,
+        playerName: identity.name,
+        khelaghorId: identity.khelaghorId,
         runs: ps.runs,
         formattedRuns: toBengaliDigits(ps.runs),
         ballsFaced: ps.ballsFaced,
@@ -682,10 +689,11 @@ export async function getPublicMatchScorecard(
         ps.ballsBowled > 0
           ? Math.round((ps.runsConceded / (ps.ballsBowled / 6)) * 100) / 100
           : 0;
+      const identity = toPublicPlayerIdentity(ps.player);
       return {
         playerId: ps.player.id,
-        playerName: ps.player.name,
-        khelaghorId: ps.player.khelaghorId,
+        playerName: identity.name,
+        khelaghorId: identity.khelaghorId,
         ballsBowled: ps.ballsBowled,
         overs: bowlOvers,
         formattedOvers: toBengaliDigits(bowlOvers),

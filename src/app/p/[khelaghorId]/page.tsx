@@ -31,10 +31,7 @@ export async function generateMetadata({
   }
 
   const { passport } = result;
-  const ogImage =
-    passport.isMinor || passport.hidePhotoPublicly || !passport.photoUrl
-      ? "/og-fallback.webp"
-      : passport.photoUrl;
+  const ogImage = !passport.photoUrl ? "/og-fallback.webp" : passport.photoUrl;
 
   const title = `${passport.name} (${passport.khelaghorId}) — ${bn.playerPassport.pageTitle} | ${bn.app.name}`;
   const description = `${passport.name} | ম্যাচ: ${toBengaliDigits(

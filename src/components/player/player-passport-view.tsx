@@ -84,8 +84,8 @@ export function PlayerPassportView({
   const [claimError, setClaimError] = useState<string | null>(null);
   const [claimSuccess, setClaimSuccess] = useState(false);
 
-  const isPhotoHidden = passport.isMinor || passport.hidePhotoPublicly;
-  const displayPhotoUrl = isPhotoHidden ? null : passport.photoUrl;
+  const isPhotoHidden = !passport.photoUrl;
+  const displayPhotoUrl = passport.photoUrl;
 
   const roleLabel = getRoleLabel(passport.playingRole);
   const battingLabel = getBattingStyleLabel(passport.battingStyle);
@@ -114,8 +114,6 @@ export function PlayerPassportView({
       playerName: passport.name,
       khelaghorId: passport.khelaghorId,
       photoUrl: displayPhotoUrl,
-      isMinor: passport.isMinor,
-      hidePhotoPublicly: passport.hidePhotoPublicly,
       playingRole: roleLabel,
       battingStyle: battingLabel,
       bowlingStyle: bowlingLabel,
@@ -185,7 +183,6 @@ export function PlayerPassportView({
 
   const showClaimBox =
     !passport.isClaimed &&
-    !passport.isMinor &&
     !authState.userHasOtherPlayer &&
     !claimSuccess;
 
@@ -196,7 +193,7 @@ export function PlayerPassportView({
       {/* Hero Passport Card */}
       <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
-          {/* Avatar / U-18 Shield */}
+          {/* Avatar / Shield */}
           <div className="relative mx-auto flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-emerald-500/20 bg-emerald-50/50 shadow-inner dark:border-emerald-500/30 dark:bg-emerald-950/40 sm:mx-0 sm:h-28 sm:w-28">
             {displayPhotoUrl ? (
               <Image
@@ -210,11 +207,6 @@ export function PlayerPassportView({
             ) : (
               <div className="flex flex-col items-center justify-center gap-1 text-emerald-600 dark:text-emerald-400">
                 <Shield className="h-10 w-10" />
-                {passport.isMinor && (
-                  <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
-                    {bn.playerCard.u18Tag}
-                  </span>
-                )}
               </div>
             )}
           </div>
@@ -274,15 +266,11 @@ export function PlayerPassportView({
           </div>
         </div>
 
-        {/* U-18 / Hidden Photo Privacy Notice */}
+        {/* Hidden Photo Privacy Notice */}
         {isPhotoHidden && (
           <div className="mt-4 flex items-center gap-2 rounded-xl border border-amber-300/60 bg-amber-50/70 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
             <Shield className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-            <span>
-              {passport.isMinor
-                ? bn.playerPassport.u18PhotoHiddenNotice
-                : bn.playerPassport.photoHiddenNotice}
-            </span>
+            <span>{bn.playerPassport.photoHiddenNotice}</span>
           </div>
         )}
 
@@ -320,23 +308,6 @@ export function PlayerPassportView({
               <h2 className="font-bold">{bn.playerPassport.claimSuccessTitle}</h2>
               <p className="mt-0.5 text-sm opacity-90">
                 {bn.playerPassport.claimSuccessDesc}
-              </p>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Minor Child Protection Notice */}
-      {passport.isMinor && !passport.isClaimed && (
-        <section className="rounded-2xl border border-sky-500/30 bg-sky-50/70 p-4 dark:bg-sky-950/20 sm:p-5">
-          <div className="flex items-start gap-2.5">
-            <Shield className="mt-0.5 h-5 w-5 shrink-0 text-sky-600 dark:text-sky-400" />
-            <div>
-              <h2 className="text-base font-bold text-foreground">
-                {bn.playerPassport.u18ProtectedBadge}
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {bn.playerPassport.minorClaimBlockedError}
               </p>
             </div>
           </div>

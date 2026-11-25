@@ -3,6 +3,7 @@ import { bn } from "@/lib/i18n/bn";
 import { verifyPhoneHmac, hashPhoneHmac } from "@/lib/security/phone-hmac";
 import { SlidingWindowRateLimiter } from "@/lib/rate-limit";
 import { StaffRole } from "@prisma/client";
+import { toPublicPlayerIdentity } from "@/lib/public/public-mappers";
 import crypto from "crypto";
 
 export const passportLookupRateLimiter = new SlidingWindowRateLimiter();
@@ -64,8 +65,6 @@ export interface PublicPlayerPassport {
   playingRole: string;
   battingStyle: string | null;
   bowlingStyle: string | null;
-  isMinor: boolean;
-  hidePhotoPublicly: boolean;
   isClaimed: boolean;
   isAvailableForHire: boolean;
   requiresPhoneVerification: boolean;
@@ -178,7 +177,8 @@ export async function getPublicPlayerPassport(
     return { status: "NOT_FOUND" };
   }
 
-  if (!player.isPublic) {
+  const identity = toPublicPlayerIdentity(player);
+  if (!identity.isPublic) {
     return { status: "NOT_FOUND" };
   }
 
@@ -367,26 +367,20 @@ export async function getPublicPlayerPassport(
     isCaptain: sm.isCaptain,
   }));
 
-  // Strict Under-18 & privacy photo redaction
-  const safePhotoUrl =
-    player.isMinor || player.hidePhotoPublicly ? null : player.photoUrl;
-
   return {
     status: "FOUND",
     passport: {
       id: player.id,
-      khelaghorId: player.khelaghorId,
-      name: player.name,
+      khelaghorId: identity.khelaghorId ?? player.khelaghorId,
+      name: identity.name,
       username: player.username,
-      photoUrl: safePhotoUrl,
+      photoUrl: identity.photoUrl,
       district: player.district,
       upazila: player.upazila,
       area: player.area,
       playingRole: player.playingRole,
       battingStyle: player.battingStyle,
       bowlingStyle: player.bowlingStyle,
-      isMinor: player.isMinor,
-      hidePhotoPublicly: player.hidePhotoPublicly,
       isClaimed: Boolean(player.isClaimed && player.userId),
       isAvailableForHire: player.isAvailableForHire,
       requiresPhoneVerification: Boolean(player.phoneHmac),

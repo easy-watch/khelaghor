@@ -85,7 +85,7 @@ export const bn = {
     venuePlaceholder: "যেমন: মিরপুর ইনডোর সংলগ্ন মাঠ",
     districtLabel: "জেলা",
     districtPlaceholder: "যেমন: ঢাকা",
-    upazilaLabel: "উপজেলা / থানা",
+    upazilaLabel: "উপজেলা বা থানা",
     upazilaPlaceholder: "যেমন: মিরপুর",
     startDateLabel: "শুরুর তারিখ",
     formatLabel: "টুর্নামেন্ট ফরম্যাট",
@@ -154,7 +154,7 @@ export const bn = {
     selectLuckyLoserTeam: "লাকি লুজার দল নির্বাচন করুন",
     scheduleTitle: "সময় ও মাঠ নির্ধারণ",
     groundNameLabel: "মাঠের নাম",
-    groundNamePlaceholder: "যেমন: মাঠ ১ / মিরপুর ক্লাব মাঠ",
+    groundNamePlaceholder: "যেমন: মাঠ ১ বা মিরপুর ক্লাব মাঠ",
     matchTimeLabel: "ম্যাচের সময়",
     walkoverTitle: "ওয়াকওভার ফলাফল",
     walkoverAction: "ওয়াকওভার দিন",
@@ -793,7 +793,7 @@ export const bn = {
     syncAuthError: "অনুমোদন ব্যর্থ — লগইন পরীক্ষা করুন",
     syncRejectedError: "সার্ভার ইভেন্ট প্রত্যাখ্যান করেছে",
     syncBackupHint:
-      "ব্যাকআপ কপি / ডাউনলোড করে রাখুন, তারপর সমস্যা সমাধানের চেষ্টা করুন।",
+      "ব্যাকআপ কপি বা ডাউনলোড করে রাখুন, তারপর সমস্যা সমাধানের চেষ্টা করুন।",
     // H3: Stale device export
     staleExportTitle: "আপনার অসিঙ্কড বল রপ্তানি করুন",
     staleExportDesc:

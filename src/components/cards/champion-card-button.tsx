@@ -22,8 +22,6 @@ export interface ChampionCardButtonProps {
     name: string;
     awardTitle?: string;
     photoUrl?: string | null;
-    isMinor?: boolean;
-    hidePhotoPublicly?: boolean;
     statsSummary?: string;
   } | null;
   isStaff?: boolean;

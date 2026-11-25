@@ -18,6 +18,13 @@ import {
   getTournamentLeaderboards,
 } from "@/lib/leaderboard/leaderboard-service";
 import {
+  getPublicTournamentHub,
+  getPublicMatchScorecard,
+} from "./public-hub-service";
+import {
+  getPublicPlayerPassport,
+} from "@/lib/player/player-passport-service";
+import {
   handleMatchOgPresign,
   handleTournamentOgPresign,
   handleSaveMatchOgImage,
@@ -38,6 +45,8 @@ describe("High-Leverage Security & Privacy Audit (H1, H2, H3)", () => {
   let teamBId: string;
   let adultPlayerId: string;
   let minorPlayerId: string;
+  let adultKhelaghorId: string;
+  let minorKhelaghorId: string;
   let matchId: string;
 
   beforeEach(async () => {
@@ -118,6 +127,7 @@ describe("High-Leverage Security & Privacy Audit (H1, H2, H3)", () => {
       },
     });
     adultPlayerId = adultPlayer.id;
+    adultKhelaghorId = adultPlayer.khelaghorId;
 
     const minorPlayer = await db.player.create({
       data: {
@@ -132,6 +142,7 @@ describe("High-Leverage Security & Privacy Audit (H1, H2, H3)", () => {
       },
     });
     minorPlayerId = minorPlayer.id;
+    minorKhelaghorId = minorPlayer.khelaghorId;
 
     // Enroll players in team squads
     await db.squadMember.create({
@@ -165,13 +176,14 @@ describe("High-Leverage Security & Privacy Audit (H1, H2, H3)", () => {
         momPlayerId: minorPlayerId,
         status: MatchStatus.COMPLETED,
         scoringMode: "QUICK_RESULT",
+        scheduledAt: new Date(),
         ogVersion: 2,
         ogImageUrl: "https://pub-93d81a45e72a4995aaa546d1a459a40a.r2.dev/og/t/t1/m/m1-v1.webp",
       },
     });
     matchId = match.id;
 
-    // Add PlayerMatchStats so leaderboards have records
+    // Add PlayerMatchStats so leaderboards and scorecards have records
     await db.playerMatchStats.create({
       data: {
         matchId,
@@ -186,6 +198,35 @@ describe("High-Leverage Security & Privacy Audit (H1, H2, H3)", () => {
         runsConceded: 10,
         isOut: false,
         impactPoints: 75,
+      },
+    });
+
+    // Add Innings 1 (Team B batting) and Innings 2 (Team A batting, Team B bowling)
+    await db.inningsSummary.create({
+      data: {
+        matchId,
+        inningsNo: 1,
+        battingTeamId: teamBId,
+        bowlingTeamId: teamAId,
+        runs: 55,
+        wickets: 0,
+        legalBalls: 28,
+        allottedBalls: 48,
+        isCompleted: true,
+      },
+    });
+
+    await db.inningsSummary.create({
+      data: {
+        matchId,
+        inningsNo: 2,
+        battingTeamId: teamAId,
+        bowlingTeamId: teamBId,
+        runs: 40,
+        wickets: 2,
+        legalBalls: 28,
+        allottedBalls: 48,
+        isCompleted: true,
       },
     });
   });
@@ -315,7 +356,7 @@ describe("High-Leverage Security & Privacy Audit (H1, H2, H3)", () => {
       expect(adult).not.toHaveProperty("phoneHmac");
       expect(adult).not.toHaveProperty("userId");
 
-      // Minor player (photoUrl masked)
+      // Minor player (photoUrl, khelaghorId masked, name first-name-only, isMinor omitted)
       const minor = toPublicSquadMember({
         isCaptain: false,
         jerseyNo: 7,
@@ -331,7 +372,10 @@ describe("High-Leverage Security & Privacy Audit (H1, H2, H3)", () => {
         },
       });
       expect(minor.photoUrl).toBeNull();
-      expect(minor.isMinor).toBe(true);
+      expect(minor.khelaghorId).toBeNull();
+      expect(minor.name).toBe("ছোট");
+      expect(minor.isPublic).toBe(false);
+      expect(minor).not.toHaveProperty("isMinor");
 
       // Private player (isPublic === false -> photoUrl masked)
       const privatePlayer = toPublicSquadMember({
@@ -396,13 +440,15 @@ describe("High-Leverage Security & Privacy Audit (H1, H2, H3)", () => {
       expect(adult).toBeDefined();
       expect(adult!.photoUrl).toBe("https://pub-93d81a45e72a4995aaa546d1a459a40a.r2.dev/players/adult-1.webp");
 
-      // Team B minor player has photoUrl masked
+      // Team B minor player has photoUrl, khelaghorId masked, first-name-only, isMinor omitted
       const teamB = publicDto.teams.find((t) => t.id === teamBId);
       expect(teamB).toBeDefined();
       const minor = teamB!.squad.find((s) => s.id === minorPlayerId);
       expect(minor).toBeDefined();
       expect(minor!.photoUrl).toBeNull();
-      expect(minor!.isMinor).toBe(true);
+      expect(minor!.khelaghorId).toBeNull();
+      expect(minor!.name).toBe("জুনিয়র");
+      expect(minor).not.toHaveProperty("isMinor");
 
       // Zero sensitive fields anywhere
       const serialized = JSON.stringify(publicDto);
@@ -410,6 +456,159 @@ describe("High-Leverage Security & Privacy Audit (H1, H2, H3)", () => {
       expect(serialized).not.toContain("secret-player-phone-hmac");
       expect(serialized).not.toContain("hmac-secret-captain-phone");
       expect(serialized).not.toContain("deletedAt");
+    });
+
+    it("recursively deep-scans all public service and API outputs to guarantee zero forbidden key leakage and strict minor privacy", async () => {
+      function assertNoForbiddenKeys(
+        obj: unknown,
+        forbiddenKeys = ["isMinor", "phoneHmac", "joinCode", "userId", "deletedAt"],
+        path = "$"
+      ) {
+        if (obj === null || obj === undefined || typeof obj !== "object") {
+          return;
+        }
+        if (Array.isArray(obj)) {
+          obj.forEach((item, index) => {
+            assertNoForbiddenKeys(item, forbiddenKeys, `${path}[${index}]`);
+          });
+          return;
+        }
+        for (const [key, value] of Object.entries(obj)) {
+          expect(
+            forbiddenKeys.includes(key),
+            `Forbidden key "${key}" found at path ${path}.${key}`
+          ).toBe(false);
+          assertNoForbiddenKeys(value, forbiddenKeys, `${path}.${key}`);
+        }
+      }
+
+      // 1. Public Tournament Hub + Squads
+      const hubData = await getPublicTournamentHub(tournamentSlug);
+      expect(hubData).not.toBeNull();
+      const hubJson = JSON.parse(JSON.stringify(hubData));
+      assertNoForbiddenKeys(hubJson);
+
+      const teamB = hubData!.teams.find((t) => t.id === teamBId);
+      expect(teamB).toBeDefined();
+      const minorSquad = teamB!.squad.find((s) => s.id === minorPlayerId);
+      expect(minorSquad).toBeDefined();
+      expect(minorSquad!.name).toBe("জুনিয়র");
+      expect(minorSquad!.khelaghorId).toBeNull();
+      expect(minorSquad!.photoUrl).toBeNull();
+      expect(minorSquad!.isPublic).toBe(false);
+      expect(minorSquad).not.toHaveProperty("isMinor");
+
+      // Minor in hub matches (MoM)
+      const hubMatch =
+        hubData!.todayMatches.find((m) => m.id === matchId) ??
+        hubData!.rounds.flatMap((r) => r.matches).find((m) => m.id === matchId);
+      expect(hubMatch).toBeDefined();
+      expect(hubMatch!.momPlayer).toBeDefined();
+      expect(hubMatch!.momPlayer!.name).toBe("জুনিয়র");
+      expect(hubMatch!.momPlayer!.khelaghorId).toBeNull();
+      expect(hubMatch!.momPlayer!.photoUrl).toBeNull();
+      expect(hubMatch!.momPlayer).not.toHaveProperty("isMinor");
+
+      // 2. Public Match Scorecard + Lineups/Batters/Bowlers
+      const scorecardData = await getPublicMatchScorecard(matchId);
+      expect(scorecardData).not.toBeNull();
+      const scorecardJson = JSON.parse(JSON.stringify(scorecardData));
+      assertNoForbiddenKeys(scorecardJson);
+
+      expect(scorecardData!.match.momPlayer).toBeDefined();
+      expect(scorecardData!.match.momPlayer!.name).toBe("জুনিয়র");
+      expect(scorecardData!.match.momPlayer!.khelaghorId).toBeNull();
+      expect(scorecardData!.match.momPlayer!.photoUrl).toBeNull();
+      expect(scorecardData!.match.momPlayer).not.toHaveProperty("isMinor");
+
+      const minorBatter = scorecardData!.innings1?.batters.find((b) => b.playerId === minorPlayerId);
+      expect(minorBatter).toBeDefined();
+      expect(minorBatter!.playerName).toBe("জুনিয়র");
+      expect(minorBatter!.khelaghorId).toBeNull();
+      expect(minorBatter).not.toHaveProperty("isMinor");
+
+      const minorBowler = scorecardData!.innings2?.bowlers.find((b) => b.playerId === minorPlayerId);
+      expect(minorBowler).toBeDefined();
+      expect(minorBowler!.playerName).toBe("জুনিয়র");
+      expect(minorBowler!.khelaghorId).toBeNull();
+      expect(minorBowler).not.toHaveProperty("isMinor");
+
+      // 3. Public Tournament API
+      const rawTournament = await db.tournament.findUnique({
+        where: { id: tournamentId },
+        include: {
+          teams: {
+            where: { approvalStatus: "APPROVED", deletedAt: null },
+            include: {
+              squad: {
+                where: { isActive: true },
+                include: { player: true },
+              },
+            },
+          },
+          matches: true,
+        },
+      });
+      const tournamentApiDto = toPublicTournamentApi(rawTournament!);
+      const tournamentApiJson = JSON.parse(JSON.stringify(tournamentApiDto));
+      assertNoForbiddenKeys(tournamentApiJson);
+
+      const apiMinorSquad = tournamentApiDto.teams
+        .find((t) => t.id === teamBId)
+        ?.squad.find((s) => s.id === minorPlayerId);
+      expect(apiMinorSquad).toBeDefined();
+      expect(apiMinorSquad!.name).toBe("জুনিয়র");
+      expect(apiMinorSquad!.khelaghorId).toBeNull();
+      expect(apiMinorSquad!.photoUrl).toBeNull();
+      expect(apiMinorSquad).not.toHaveProperty("isMinor");
+
+      // 4. Public Match API
+      const rawMatch = await db.match.findUnique({
+        where: { id: matchId },
+        include: {
+          tournament: true,
+          teamA: true,
+          teamB: true,
+          winnerTeam: true,
+          momPlayer: true,
+        },
+      });
+      const matchApiDto = toPublicMatchApi(rawMatch!);
+      const matchApiJson = JSON.parse(JSON.stringify(matchApiDto));
+      assertNoForbiddenKeys(matchApiJson);
+
+      expect(matchApiDto.momPlayer?.name).toBe("জুনিয়র");
+      expect(matchApiDto.momPlayer?.khelaghorId).toBeNull();
+      expect(matchApiDto.momPlayer?.photoUrl).toBeNull();
+      expect(matchApiDto.momPlayer).not.toHaveProperty("isMinor");
+
+      // 5. Public Tournament Leaderboards
+      const leaderboards = await getTournamentLeaderboards(tournamentId);
+      const leaderboardsJson = JSON.parse(JSON.stringify(leaderboards));
+      assertNoForbiddenKeys(leaderboardsJson);
+
+      const topRunLeader = leaderboards.topRuns.find((p) => p.playerId === minorPlayerId);
+      expect(topRunLeader).toBeDefined();
+      expect(topRunLeader!.playerName).toBe("জুনিয়র");
+      expect(topRunLeader!.khelaghorId).toBeNull();
+      expect(topRunLeader!.photoUrl).toBeNull();
+      expect(topRunLeader).not.toHaveProperty("isMinor");
+
+      // 6. Public Player Passport
+      // Adult public passport is accessible and contains zero forbidden keys
+      const adultPassportRes = await getPublicPlayerPassport(adultKhelaghorId);
+      expect(adultPassportRes.status).toBe("FOUND");
+      if (adultPassportRes.status === "FOUND") {
+        const passportJson = JSON.parse(JSON.stringify(adultPassportRes.passport));
+        assertNoForbiddenKeys(passportJson);
+        expect(adultPassportRes.passport.name).toBe("সাকিব মাহমুদ");
+        expect(adultPassportRes.passport.khelaghorId).toBe(adultKhelaghorId);
+        expect(adultPassportRes.passport).not.toHaveProperty("isMinor");
+      }
+
+      // Default minor passport returns NOT_FOUND to prevent enumeration
+      const minorPassportRes = await getPublicPlayerPassport(minorKhelaghorId);
+      expect(minorPassportRes.status).toBe("NOT_FOUND");
     });
   });
 
@@ -426,6 +625,9 @@ describe("High-Leverage Security & Privacy Audit (H1, H2, H3)", () => {
       );
       expect(minorScorer).toBeDefined();
       expect(minorScorer?.photoUrl).toBeNull();
+      expect(minorScorer?.khelaghorId).toBeNull();
+      expect(minorScorer?.playerName).toBe("জুনিয়র");
+      expect(minorScorer).not.toHaveProperty("isMinor");
 
       // Minor player is also top wicket taker
       const minorBowler = leaderboards.topWickets.find(
@@ -433,6 +635,9 @@ describe("High-Leverage Security & Privacy Audit (H1, H2, H3)", () => {
       );
       expect(minorBowler).toBeDefined();
       expect(minorBowler?.photoUrl).toBeNull();
+      expect(minorBowler?.khelaghorId).toBeNull();
+      expect(minorBowler?.playerName).toBe("জুনিয়র");
+      expect(minorBowler).not.toHaveProperty("isMinor");
 
       // Minor player is most sixes leader
       const minorSixer = leaderboards.mostSixes.find(
@@ -440,6 +645,9 @@ describe("High-Leverage Security & Privacy Audit (H1, H2, H3)", () => {
       );
       expect(minorSixer).toBeDefined();
       expect(minorSixer?.photoUrl).toBeNull();
+      expect(minorSixer?.khelaghorId).toBeNull();
+      expect(minorSixer?.playerName).toBe("জুনিয়র");
+      expect(minorSixer).not.toHaveProperty("isMinor");
 
       // Minor player is most MOM awards leader
       const minorMom = leaderboards.mostMom.find(
@@ -447,6 +655,9 @@ describe("High-Leverage Security & Privacy Audit (H1, H2, H3)", () => {
       );
       expect(minorMom).toBeDefined();
       expect(minorMom?.photoUrl).toBeNull();
+      expect(minorMom?.khelaghorId).toBeNull();
+      expect(minorMom?.playerName).toBe("জুনিয়র");
+      expect(minorMom).not.toHaveProperty("isMinor");
     });
 
     it("extractR2KeyFromUrl extracts valid keys and prevents path traversal outside allowed namespaces", async () => {

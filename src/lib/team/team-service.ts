@@ -543,12 +543,13 @@ export async function submitCaptainSquad(
 
           // Scope isMinor updates safely: never overwrite real claimed user accounts
           if (!existingPlayer.isClaimed && !existingPlayer.userId) {
-            if (p.isMinor && (!existingPlayer.isMinor || !existingPlayer.hidePhotoPublicly)) {
+            if (p.isMinor && (!existingPlayer.isMinor || !existingPlayer.hidePhotoPublicly || existingPlayer.isPublic)) {
               await tx.player.update({
                 where: { id: existingPlayer.id },
                 data: {
                   isMinor: true,
                   hidePhotoPublicly: true,
+                  isPublic: false,
                 },
               });
             }
@@ -589,11 +590,12 @@ export async function submitCaptainSquad(
                   playingRole: p.playingRole,
                   isMinor,
                   hidePhotoPublicly: isMinor ? true : matchedMember.player.hidePhotoPublicly,
+                  isPublic: isMinor ? false : matchedMember.player.isPublic,
                 },
               });
             }
           } else {
-            // Case C: Create brand new shadow player profile
+            // Case C: Create brand new shadow player profile (Default minors to isPublic: false)
             const isMinor = Boolean(p.isMinor);
             const tempId = `TEMP-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
             const shadow = await tx.player.create({
@@ -605,7 +607,7 @@ export async function submitCaptainSquad(
                 hidePhotoPublicly: isMinor,
                 khelaghorId: tempId,
                 isClaimed: false,
-                isPublic: true,
+                isPublic: isMinor ? false : true,
               },
             });
 
@@ -865,7 +867,7 @@ export async function registerPublicTeam(
                 hidePhotoPublicly: isMinor ? true : false,
                 khelaghorId: tempId,
                 isClaimed: false,
-                isPublic: true,
+                isPublic: isMinor ? false : true,
               },
             });
 
@@ -1539,7 +1541,7 @@ export async function joinTeamAsPlayer({
         khelaghorId: tempId,
         userId: userId || null,
         isClaimed: Boolean(userId),
-        isPublic: true,
+        isPublic: isMinor ? false : true,
       },
     });
 
