@@ -70,12 +70,15 @@ describe("Step 0: bn.ts Clean Sweep & Glossary Consistency", () => {
     expect(bn.founder.eventShareTapped).toBe("শেয়ার");
   });
 
-  it("provides complete landing namespace for the production home page", () => {
+  it("provides complete landing namespace for the streamlined tournament-first home page", () => {
     expect(bn.landing).toBeDefined();
-    expect(bn.landing.heroTitle).toBeDefined();
-    expect(bn.landing.heroSubtitle).toBeDefined();
+    expect("heroTitle" in bn.landing).toBe(false);
+    expect("heroSubtitle" in bn.landing).toBe(false);
     expect(bn.landing.ctaStartTournament).toBe("টুর্নামেন্ট শুরু করুন");
     expect(bn.landing.loginLink).toBe("লগইন");
+    expect(bn.tournamentsDirectory.sectionTitle).toBe("চলমান টুর্নামেন্টসমূহ");
+    expect(bn.tournamentsDirectory.viewAllLink).toBe("সব টুর্নামেন্ট দেখুন");
+    expect(bn.tournamentsDirectory.navLink).toBe("টুর্নামেন্টসমূহ");
     expect(bn.landing.features.scoringTitle).toBe("লাইভ স্কোরিং");
     expect(bn.landing.features.lotteryTitle).toBe("ডিজিটাল লটারি ও ফিক্সচার");
     expect(bn.landing.features.cardsTitle).toBe("শেয়ারযোগ্য ম্যাচ কার্ড");

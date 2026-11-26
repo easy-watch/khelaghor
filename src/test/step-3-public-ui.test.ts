@@ -130,4 +130,34 @@ describe("Step 3 Minimal UI Redesign - Public & Player Passport Views", () => {
       expect(text).not.toContain("/");
     });
   });
+
+  it("verifies PublicTopHeader is sticky, auth-aware inside Suspense, and used on / and /tournaments", () => {
+    const headerPath = resolve(
+      process.cwd(),
+      "src/components/public/public-top-header.tsx"
+    );
+    const headerContent = readFileSync(headerPath, "utf-8");
+
+    expect(headerContent).toContain("sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200");
+    expect(headerContent).toContain("<Suspense");
+    expect(headerContent).toContain("await auth()");
+    expect(headerContent).toContain("OrganizerProfileMenu");
+    expect(headerContent).toContain("min-h-[44px]");
+    expect(headerContent).toContain('href="/tournaments"');
+    expect(headerContent).toContain('href="/organizer/login"');
+
+    const homePath = resolve(process.cwd(), "src/app/page.tsx");
+    const homeContent = readFileSync(homePath, "utf-8");
+    expect(homeContent).toContain("PublicTopHeader");
+    expect(homeContent).toContain("max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8");
+    expect(homeContent).toContain("bg-slate-50");
+    expect(homeContent).not.toContain("heroTitle");
+    expect(homeContent).not.toContain("heroSubtitle");
+    expect(homeContent).toContain("grid-cols-1 md:grid-cols-2 lg:grid-cols-3");
+
+    const dirPath = resolve(process.cwd(), "src/app/tournaments/page.tsx");
+    const dirContent = readFileSync(dirPath, "utf-8");
+    expect(dirContent).toContain("PublicTopHeader");
+    expect(dirContent).toContain("max-w-6xl");
+  });
 });

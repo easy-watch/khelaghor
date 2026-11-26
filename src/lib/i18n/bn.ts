@@ -35,8 +35,6 @@ export const bn = {
     terms: "শর্তাবলী",
   },
   landing: {
-    heroTitle: "গ্রামীণ ও পাড়া ক্রিকেটের ডিজিটাল মঞ্চ",
-    heroSubtitle: "সহজ লাইভ স্কোরিং, ডিজিটাল ড্র ও স্বয়ংক্রিয় টুর্নামেন্ট ফিক্সচার",
     ctaStartTournament: "টুর্নামেন্ট শুরু করুন",
     loginLink: "লগইন",
     features: {

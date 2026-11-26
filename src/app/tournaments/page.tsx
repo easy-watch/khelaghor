@@ -2,10 +2,11 @@ import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cacheLife } from "next/cache";
-import { Search, Trophy, ArrowLeft } from "lucide-react";
+import { Search } from "lucide-react";
 import { bn } from "@/lib/i18n/bn";
 import { getPublicOngoingTournaments } from "@/lib/public/public-hub-service";
 import { TournamentDirectoryCard } from "@/components/public/tournament-directory-card";
+import { PublicTopHeader } from "@/components/public/public-top-header";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -158,30 +159,10 @@ export default function TournamentsDirectoryPage({
   searchParams: Promise<{ q?: string; status?: string }>;
 }) {
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground antialiased selection:bg-emerald-100 selection:text-emerald-900 overflow-x-hidden">
-      {/* Minimal Top Bar */}
-      <header className="w-full border-b border-border/50 bg-background/95 backdrop-blur-xs sticky top-0 z-40">
-        <div className="mx-auto max-w-4xl px-4 h-14 flex items-center justify-between gap-2">
-          <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-600 text-white font-bold shadow-xs">
-              <Trophy className="size-4.5" />
-            </div>
-            <span className="text-lg font-bold tracking-tight text-foreground group-hover:text-emerald-700 transition-colors">
-              {bn.app.name}
-            </span>
-          </Link>
+    <div className="min-h-screen flex flex-col bg-slate-50 text-foreground antialiased selection:bg-emerald-100 selection:text-emerald-900 overflow-x-hidden">
+      <PublicTopHeader />
 
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground min-h-[44px] px-2 transition-colors"
-          >
-            <ArrowLeft className="size-4" />
-            <span>{bn.tournamentsDirectory.backToHome}</span>
-          </Link>
-        </div>
-      </header>
-
-      <main className="flex-1 mx-auto w-full max-w-4xl px-4 py-8 space-y-6">
+      <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         <div className="space-y-1.5">
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
             {bn.tournamentsDirectory.pageTitle}
