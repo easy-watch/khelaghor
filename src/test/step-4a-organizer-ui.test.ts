@@ -264,3 +264,79 @@ describe("Unified Sticky Header & OrganizerProfileMenu", () => {
     expect(organizerPageContent).toContain("OrganizerProfileMenu");
   });
 });
+
+describe("Redesigned /organizer SaaS Dashboard", () => {
+  it("enforces anti-clutter Bengali copy rules on bn.organizerDashboard", () => {
+    const entries = Object.values(bn.organizerDashboard);
+    for (const text of entries) {
+      expect(text).not.toContain("(");
+      expect(text).not.toContain("/");
+    }
+
+    expect(bn.organizerDashboard.formatKnockout).toBe("নকআউট");
+    expect(bn.organizerDashboard.formatGroupKnockout).toBe("গ্রুপ পর্ব + নকআউট");
+    expect(bn.organizerDashboard.formatSingleLeague).toBe("সিঙ্গেল লিগ");
+    expect(bn.organizerDashboard.publicHomeLink).toBe("পাবলিক হোম");
+    expect(bn.organizerDashboard.kpiTotalTournaments).toBe("মোট টুর্নামেন্ট");
+    expect(bn.organizerDashboard.kpiOngoing).toBe("চলমান");
+    expect(bn.organizerDashboard.kpiTotalTeams).toBe("মোট দল");
+  });
+
+  it("verifies unified sticky header and soft-delete-safe query in src/app/organizer/page.tsx", () => {
+    const pageContent = fs.readFileSync(
+      path.join(process.cwd(), "src/app/organizer/page.tsx"),
+      "utf-8"
+    );
+
+    // Unified sticky header
+    expect(pageContent).toContain("sticky top-0 z-30");
+    expect(pageContent).toContain("backdrop-blur");
+    expect(pageContent).toContain("border-b border-slate-200");
+    expect(pageContent).toContain("bn.app.name");
+    expect(pageContent).toContain("bn.organizerDashboard.publicHomeLink");
+    expect(pageContent).toContain("OrganizerProfileMenu");
+    expect(pageContent).toContain("min-h-[44px]");
+
+    // Removed legacy narrow card container
+    expect(pageContent).not.toContain("max-w-3xl");
+
+    // Direct query with soft-delete guards, approved teams, and live matches
+    expect(pageContent).toContain("deletedAt: null");
+    expect(pageContent).toContain('approvalStatus: "APPROVED"');
+    expect(pageContent).toContain('status: "LIVE"');
+    expect(pageContent).toContain("OrganizerDashboardClient");
+  });
+
+  it("verifies KPI strip, status filters, 2-col grid, and dynamic format labels in organizer-dashboard-client.tsx", () => {
+    const clientContent = fs.readFileSync(
+      path.join(process.cwd(), "src/app/organizer/organizer-dashboard-client.tsx"),
+      "utf-8"
+    );
+
+    expect(clientContent).toContain("max-w-6xl mx-auto");
+    expect(clientContent).toContain("grid-cols-2 sm:grid-cols-3");
+    expect(clientContent).toContain("col-span-2 sm:col-span-1");
+    expect(clientContent).toContain("grid-cols-1 md:grid-cols-2");
+    expect(clientContent).toContain("toBengaliDigits");
+    expect(clientContent).toContain("formatBanglaDate");
+    expect(clientContent).toContain("min-h-[44px]");
+
+    // Dynamic format mapping (no hardcoded bn.tournament.formatKnockout)
+    expect(clientContent).not.toContain("bn.tournament.formatKnockout");
+    expect(clientContent).toContain("bn.organizerDashboard.formatKnockout");
+    expect(clientContent).toContain("bn.organizerDashboard.formatGroupKnockout");
+    expect(clientContent).toContain("bn.organizerDashboard.formatSingleLeague");
+
+    // Status filter tabs
+    expect(clientContent).toContain("bn.organizerDashboard.filterAll");
+    expect(clientContent).toContain("bn.organizerDashboard.filterOngoing");
+    expect(clientContent).toContain("bn.organizerDashboard.filterDraft");
+    expect(clientContent).toContain("bn.organizerDashboard.filterCompleted");
+    expect(clientContent).toContain("bn.organizerDashboard.filterArchived");
+
+    // Card footer actions
+    expect(clientContent).toContain("bn.organizerHeader.publicHub");
+    expect(clientContent).toContain("bn.tournament.manageTournament");
+  });
+});
+
