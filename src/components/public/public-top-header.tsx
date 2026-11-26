@@ -1,6 +1,6 @@
 import React, { Suspense } from "react";
 import Link from "next/link";
-import { Trophy } from "lucide-react";
+import { Plus, Trophy } from "lucide-react";
 import { auth } from "@/auth";
 import { bn } from "@/lib/i18n/bn";
 import { buttonVariants } from "@/components/ui/button";
@@ -27,7 +27,7 @@ async function HeaderAuthSlot() {
       href="/organizer/login"
       className={cn(
         buttonVariants({ variant: "ghost", size: "sm" }),
-        "text-slate-700 hover:text-slate-900 text-sm font-medium px-2.5 sm:px-3 min-h-[44px]"
+        "text-slate-700 hover:text-slate-900 text-sm font-medium px-2 sm:px-3 min-h-[44px]"
       )}
     >
       {bn.landing.loginLink}
@@ -43,8 +43,8 @@ async function HeaderAuthSlot() {
 export function PublicTopHeader() {
   return (
     <header className="w-full sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
-        <Link href="/" className="flex items-center gap-2.5 group shrink-0 min-h-[44px]">
+      <div className="mx-auto max-w-6xl px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
+        <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group shrink-0 min-h-[44px]">
           <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-600 text-white font-bold shadow-xs">
             <Trophy className="size-4.5" />
           </div>
@@ -53,15 +53,24 @@ export function PublicTopHeader() {
           </span>
         </Link>
 
-        <nav className="flex items-center gap-1 sm:gap-2">
+        <nav className="flex items-center gap-1 sm:gap-2 shrink-0">
           <Link
             href="/tournaments"
             className={cn(
               buttonVariants({ variant: "ghost", size: "sm" }),
-              "text-slate-700 hover:text-slate-900 text-sm font-medium px-2.5 sm:px-3 min-h-[44px]"
+              "text-slate-700 hover:text-slate-900 text-sm font-medium px-2 sm:px-3 min-h-[44px]"
             )}
           >
             {bn.tournamentsDirectory.navLink}
+          </Link>
+
+          <Link
+            href="/organizer/tournaments/new"
+            aria-label={bn.tournament.createTournament}
+            title={bn.tournament.createTournament}
+            className="bg-emerald-600 text-white hover:bg-emerald-700 rounded-full min-h-[44px] min-w-[44px] inline-flex items-center justify-center shadow-xs transition-colors shrink-0"
+          >
+            <Plus className="size-5" aria-hidden="true" />
           </Link>
 
           <Suspense

@@ -131,7 +131,7 @@ describe("Step 3 Minimal UI Redesign - Public & Player Passport Views", () => {
     });
   });
 
-  it("verifies PublicTopHeader is sticky, auth-aware inside Suspense, and used on / and /tournaments", () => {
+  it("verifies PublicTopHeader is sticky, auth-aware inside Suspense, has + icon button, and is used on / and /tournaments", () => {
     const headerPath = resolve(
       process.cwd(),
       "src/components/public/public-top-header.tsx"
@@ -144,15 +144,24 @@ describe("Step 3 Minimal UI Redesign - Public & Player Passport Views", () => {
     expect(headerContent).toContain("OrganizerProfileMenu");
     expect(headerContent).toContain("min-h-[44px]");
     expect(headerContent).toContain('href="/tournaments"');
+    expect(headerContent).toContain('href="/organizer/tournaments/new"');
+    expect(headerContent).toContain("aria-label={bn.tournament.createTournament}");
+    expect(headerContent).toContain("title={bn.tournament.createTournament}");
+    expect(headerContent).toContain(
+      "bg-emerald-600 text-white hover:bg-emerald-700 rounded-full min-h-[44px] min-w-[44px]"
+    );
     expect(headerContent).toContain('href="/organizer/login"');
 
     const homePath = resolve(process.cwd(), "src/app/page.tsx");
     const homeContent = readFileSync(homePath, "utf-8");
     expect(homeContent).toContain("PublicTopHeader");
     expect(homeContent).toContain("max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8");
+    expect(homeContent).toContain('<h1 className="sr-only">');
     expect(homeContent).toContain("bg-slate-50");
     expect(homeContent).not.toContain("heroTitle");
     expect(homeContent).not.toContain("heroSubtitle");
+    expect(homeContent).not.toContain("ctaStartTournament");
+    expect(homeContent).not.toContain("viewAllLink");
     expect(homeContent).toContain("grid-cols-1 md:grid-cols-2 lg:grid-cols-3");
 
     const dirPath = resolve(process.cwd(), "src/app/tournaments/page.tsx");

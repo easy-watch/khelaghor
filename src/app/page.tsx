@@ -1,10 +1,8 @@
 import React, { Suspense } from "react";
 import Link from "next/link";
 import { cacheLife } from "next/cache";
-import { Activity, Shuffle, Share2, ArrowRight, Plus } from "lucide-react";
+import { Activity, Shuffle, Share2 } from "lucide-react";
 import { bn } from "@/lib/i18n/bn";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { getPublicOngoingTournaments } from "@/lib/public/public-hub-service";
 import { TournamentDirectoryCard } from "@/components/public/tournament-directory-card";
 import { PublicTopHeader } from "@/components/public/public-top-header";
@@ -44,32 +42,9 @@ export default function HomePage() {
       <main className="flex-1">
         {/* Tournament-First Ongoing Showcase */}
         <section className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-              {bn.tournamentsDirectory.sectionTitle}
-            </h1>
-
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <Link
-                href="/tournaments"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800 min-h-[44px] px-2 transition-colors"
-              >
-                <span>{bn.tournamentsDirectory.viewAllLink}</span>
-                <ArrowRight className="size-4" />
-              </Link>
-
-              <Link
-                href="/organizer"
-                className={cn(
-                  buttonVariants({ size: "sm" }),
-                  "bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm px-4 py-2 min-h-[44px] rounded-xl shadow-xs transition hover:shadow-sm active:scale-[0.99] inline-flex items-center gap-1.5"
-                )}
-              >
-                <Plus className="size-4" />
-                <span>{bn.landing.ctaStartTournament}</span>
-              </Link>
-            </div>
-          </div>
+          <h1 className="sr-only">
+            {bn.tournamentsDirectory.sectionTitle}
+          </h1>
 
           <Suspense
             fallback={
