@@ -1217,6 +1217,22 @@ export const bn = {
     quickResultBtn: "দ্রুত ফলাফল",
     viewFullScheduleBtn: "পূর্ণ সূচি দেখুন",
   },
+  organizerHeader: {
+    backToTournaments: "টুর্নামেন্টসমূহ",
+    tabFixtures: "ম্যাচ সূচি",
+    tabLiveCenter: "লাইভ কেন্দ্র",
+    tabPointsTable: "পয়েন্টস টেবিল",
+    tabTeams: "দলসমূহ",
+    tabLeaderboards: "লিডারবোর্ড",
+    tabSettings: "সেটিংস",
+    organizerBadge: "আয়োজক",
+    profileMenuLabel: "আয়োজক মেনু",
+    myTournaments: "আমার টুর্নামেন্টসমূহ",
+    newTournament: "নতুন টুর্নামেন্ট",
+    registrationForm: "নিবন্ধন ফর্ম",
+    printScoresheet: "স্কোরশিট প্রিন্ট",
+    publicHub: "পাবলিক হাব",
+  },
 } as const;
 
 export type TranslationKey = typeof bn;

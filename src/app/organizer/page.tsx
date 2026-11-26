@@ -1,9 +1,10 @@
 import React, { Suspense } from "react";
 import Link from "next/link";
-import { auth, signIn, signOut } from "@/auth";
+import { auth, signIn } from "@/auth";
 import { bn } from "@/lib/i18n/bn";
 import { toBengaliDigits, formatBanglaDate } from "@/lib/format/bangla";
 import { getOrganizerTournaments } from "@/lib/tournament/tournament-service";
+import { OrganizerProfileMenu } from "@/components/organizer/organizer-profile-menu";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +12,6 @@ import { cn } from "@/lib/utils";
 import {
   ShieldCheck,
   LogIn,
-  LogOut,
   Trophy,
   PlusCircle,
   Calendar,
@@ -74,17 +74,13 @@ async function OrganizerDashboard() {
           </div>
         </div>
 
-        <form
-          action={async () => {
-            "use server";
-            await signOut();
+        <OrganizerProfileMenu
+          user={{
+            name: session.user.name,
+            email: session.user.email,
+            image: session.user.image,
           }}
-        >
-          <Button variant="ghost" size="sm" type="submit" className="min-h-[44px] rounded-xl text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 gap-1.5 px-3">
-            <LogOut className="h-3.5 w-3.5" />
-            {bn.auth.signOut}
-          </Button>
-        </form>
+        />
       </div>
 
       {/* Primary Action Button */}
@@ -218,7 +214,7 @@ async function OrganizerDashboard() {
 
 export default function OrganizerPage() {
   return (
-    <div className="mx-auto max-w-3xl py-6 space-y-6">
+    <div className="mx-auto max-w-3xl px-4 py-6 space-y-6">
       <Card className="rounded-2xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
         <CardHeader className="text-center pb-4">
           <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">

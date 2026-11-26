@@ -18,7 +18,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   ExternalLink,
-  ChevronLeft,
   Calendar,
   MapPin,
   Share2,
@@ -125,19 +124,77 @@ async function TournamentDetail({
   const rules = tournament.rulesJson as { playersPerTeam?: number } | null;
   const playersPerTeam = rules?.playersPerTeam ?? 9;
 
-  return (
-    <div className="space-y-6">
-      {/* Breadcrumb / Back Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href="/organizer"
-          className="min-h-[44px] inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ChevronLeft className="size-4" />
-          <span>{bn.tournament.myTournaments}</span>
-        </Link>
+  const tournamentSummaryCard = (
+    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs">
+      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+        <div className="space-y-3 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge
+              variant={tournament.status === "ONGOING" ? "default" : "outline"}
+              className={
+                tournament.status === "ONGOING"
+                  ? "bg-emerald-600 text-white text-xs"
+                  : "text-slate-600 border-slate-300 dark:text-slate-400 dark:border-slate-700 text-xs"
+              }
+            >
+              {tournament.status === "ONGOING"
+                ? bn.tournament.ongoing
+                : bn.tournament.draft}
+            </Badge>
 
-        <div className="flex flex-wrap items-center gap-2">
+            <Badge
+              variant="outline"
+              className="border-emerald-200 text-emerald-800 dark:border-emerald-800 dark:text-emerald-300 text-xs"
+            >
+              {tournament.format === "GROUP_KNOCKOUT"
+                ? bn.tournament.formatGroupKnockout
+                : tournament.format === "SINGLE_LEAGUE"
+                ? bn.tournament.formatSingleLeague
+                : bn.tournament.formatKnockout}
+            </Badge>
+
+            <Badge variant="secondary" className="text-xs">
+              {tournament.pitchType === "SHORT_PITCH"
+                ? bn.tournament.shortPitchDefault
+                : tournament.pitchType === "FULL_PITCH"
+                ? bn.tournament.fullPitchDefault
+                : bn.tournament.customPitch}
+            </Badge>
+
+            {tournament.publicRegistrationOpen && (
+              <Badge className="bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 text-[10px]">
+                {bn.tournament.publicRegistration}
+              </Badge>
+            )}
+          </div>
+
+          <h1 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight break-words">
+            {tournament.name}
+          </h1>
+
+          <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+            {tournament.venue && (
+              <span className="flex items-center gap-1">
+                <MapPin className="size-3 text-emerald-600 shrink-0" />
+                <span>
+                  {tournament.venue}
+                  {tournament.upazila ? `, ${tournament.upazila}` : ""}
+                  {tournament.district ? `, ${tournament.district}` : ""}
+                </span>
+              </span>
+            )}
+
+            {tournament.startDate && (
+              <span className="flex items-center gap-1">
+                <Calendar className="size-3 text-emerald-600 shrink-0" />
+                <span>{formatBanglaDate(tournament.startDate)}</span>
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Relocated Tournament Quick Actions */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0 md:justify-end">
           {tournament.publicRegistrationOpen && (
             <Link
               href={`/register/${tournament.slug}`}
@@ -148,8 +205,8 @@ async function TournamentDetail({
                 "min-h-[44px] rounded-xl text-xs gap-1.5 border-emerald-300 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/30 font-medium px-3.5"
               )}
             >
-              <Share2 className="size-3.5 text-emerald-600" />
-              নিবন্ধন ফর্ম
+              <Share2 className="size-3.5 text-emerald-600 shrink-0" />
+              <span>{bn.organizerHeader.registrationForm}</span>
             </Link>
           )}
 
@@ -160,8 +217,8 @@ async function TournamentDetail({
               "min-h-[44px] rounded-xl text-xs gap-1.5 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium px-3.5"
             )}
           >
-            <Printer className="size-3.5 text-slate-600 dark:text-slate-400" />
-            <span>স্কোরশিট প্রিন্ট</span>
+            <Printer className="size-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
+            <span>{bn.organizerHeader.printScoresheet}</span>
           </Link>
 
           <Link
@@ -173,103 +230,45 @@ async function TournamentDetail({
               "min-h-[44px] rounded-xl text-xs gap-1.5 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium px-3.5"
             )}
           >
-            <span>পাবলিক হাব</span>
-            <ExternalLink className="size-3.5" />
+            <span>{bn.organizerHeader.publicHub}</span>
+            <ExternalLink className="size-3.5 shrink-0" />
           </Link>
         </div>
       </div>
-
-      {/* Tournament Header Card */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge
-            variant={tournament.status === "ONGOING" ? "default" : "outline"}
-            className={
-              tournament.status === "ONGOING"
-                ? "bg-emerald-600 text-white text-xs"
-                : "text-slate-600 border-slate-300 dark:text-slate-400 dark:border-slate-700 text-xs"
-            }
-          >
-            {tournament.status === "ONGOING"
-              ? bn.tournament.ongoing
-              : bn.tournament.draft}
-          </Badge>
-
-          <Badge
-            variant="outline"
-            className="border-emerald-200 text-emerald-800 dark:border-emerald-800 dark:text-emerald-300 text-xs"
-          >
-            {tournament.format === "GROUP_KNOCKOUT"
-              ? bn.tournament.formatGroupKnockout
-              : tournament.format === "SINGLE_LEAGUE"
-              ? bn.tournament.formatSingleLeague
-              : bn.tournament.formatKnockout}
-          </Badge>
-
-          <Badge variant="secondary" className="text-xs">
-            {tournament.pitchType === "SHORT_PITCH"
-              ? "শর্ট-পিচ"
-              : tournament.pitchType === "FULL_PITCH"
-              ? "ফুল-পিচ"
-              : "কাস্টম"}
-          </Badge>
-
-          {tournament.publicRegistrationOpen && (
-            <Badge className="bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 text-[10px]">
-              উন্মুক্ত নিবন্ধন চালু
-            </Badge>
-          )}
-        </div>
-
-        <h1 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight">
-          {tournament.name}
-        </h1>
-
-        <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-          {tournament.venue && (
-            <span className="flex items-center gap-1">
-              <MapPin className="size-3 text-emerald-600" />
-              {tournament.venue}
-              {tournament.upazila ? `, ${tournament.upazila}` : ""}
-              {tournament.district ? `, ${tournament.district}` : ""}
-            </span>
-          )}
-
-          {tournament.startDate && (
-            <span className="flex items-center gap-1">
-              <Calendar className="size-3 text-emerald-600" />
-              {formatBanglaDate(tournament.startDate)}
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Tournament Management Tabs (Fixtures, Groups, Teams & Leaderboards) */}
-      <TournamentManagementTabs
-        tournamentId={tournament.id}
-        tournamentName={tournament.name}
-        tournamentFormat={tournament.format}
-        playersPerTeam={playersPerTeam}
-        isOwner={authCheck.staff?.role === "OWNER"}
-        tournamentSettings={{
-          id: tournament.id,
-          name: tournament.name,
-          venue: tournament.venue,
-          district: tournament.district,
-          upazila: tournament.upazila,
-          startDate: tournament.startDate ? tournament.startDate.toISOString() : null,
-          status: tournament.status,
-          publicRegistrationOpen: tournament.publicRegistrationOpen,
-        }}
-        teams={teams}
-        initialRounds={fixturesData.rounds as unknown as RoundGroup[]}
-        advancingTeams={fixturesData.advancingTeams}
-        eliminatedTeams={fixturesData.eliminatedTeams}
-        approvedTeams={approvedTeams}
-        leaderboards={leaderboards}
-        groupsData={groupsData}
-      />
     </div>
+  );
+
+  return (
+    <TournamentManagementTabs
+      tournamentId={tournament.id}
+      tournamentName={tournament.name}
+      tournamentFormat={tournament.format}
+      playersPerTeam={playersPerTeam}
+      isOwner={authCheck.staff?.role === "OWNER"}
+      organizerUser={{
+        name: session.user.name,
+        email: session.user.email,
+        image: session.user.image,
+      }}
+      tournamentSummary={tournamentSummaryCard}
+      tournamentSettings={{
+        id: tournament.id,
+        name: tournament.name,
+        venue: tournament.venue,
+        district: tournament.district,
+        upazila: tournament.upazila,
+        startDate: tournament.startDate ? tournament.startDate.toISOString() : null,
+        status: tournament.status,
+        publicRegistrationOpen: tournament.publicRegistrationOpen,
+      }}
+      teams={teams}
+      initialRounds={fixturesData.rounds as unknown as RoundGroup[]}
+      advancingTeams={fixturesData.advancingTeams}
+      eliminatedTeams={fixturesData.eliminatedTeams}
+      approvedTeams={approvedTeams}
+      leaderboards={leaderboards}
+      groupsData={groupsData}
+    />
   );
 }
 

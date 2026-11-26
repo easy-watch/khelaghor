@@ -122,7 +122,7 @@ export default function OrganizerLoginPage({
   searchParams,
 }: OrganizerLoginPageProps) {
   return (
-    <div className="mx-auto w-full max-w-md py-4 sm:py-10">
+    <div className="mx-auto w-full max-w-md px-4 py-6 sm:py-10">
       <Card className="overflow-hidden border-emerald-200/70 shadow-md dark:border-emerald-900/60">
         <CardHeader className="space-y-2 pb-4 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">

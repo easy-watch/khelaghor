@@ -182,3 +182,82 @@ describe("Live Match Center Tab & Panel (লাইভ কেন্দ্র)", (
   });
 });
 
+describe("Unified Sticky Header & OrganizerProfileMenu", () => {
+  it("enforces anti-clutter Bengali copy rules on bn.organizerHeader", () => {
+    const entries = Object.values(bn.organizerHeader);
+    for (const text of entries) {
+      expect(text).not.toContain("(");
+      expect(text).not.toContain("/");
+    }
+
+    expect(bn.organizerHeader.backToTournaments).toBe("টুর্নামেন্টসমূহ");
+    expect(bn.organizerHeader.tabFixtures).toBe("ম্যাচ সূচি");
+    expect(bn.organizerHeader.tabTeams).toBe("দলসমূহ");
+    expect(bn.organizerHeader.tabSettings).toBe("সেটিংস");
+    expect(bn.organizerHeader.organizerBadge).toBe("আয়োজক");
+    expect(bn.organizerHeader.registrationForm).toBe("নিবন্ধন ফর্ম");
+    expect(bn.organizerHeader.printScoresheet).toBe("স্কোরশিট প্রিন্ট");
+    expect(bn.organizerHeader.publicHub).toBe("পাবলিক হাব");
+  });
+
+  it("verifies unified sticky header in tournament-management-tabs.tsx with desktop & mobile tiers", () => {
+    const tabsContent = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        "src/app/organizer/tournaments/[id]/tournament-management-tabs.tsx"
+      ),
+      "utf-8"
+    );
+    expect(tabsContent).toContain("sticky top-0 z-30");
+    expect(tabsContent).toContain("backdrop-blur");
+    expect(tabsContent).toContain("border-b border-slate-200");
+    expect(tabsContent).toContain("hidden lg:flex");
+    expect(tabsContent).toContain("lg:hidden");
+    expect(tabsContent).toContain("overflow-x-auto");
+    expect(tabsContent).toContain("OrganizerProfileMenu");
+    expect(tabsContent).toContain("bn.organizerHeader.tabFixtures");
+    expect(tabsContent).toContain("bn.organizerHeader.tabTeams");
+    expect(tabsContent).toContain("bn.organizerHeader.tabSettings");
+    expect(tabsContent).toContain("tournamentSummary");
+  });
+
+  it("verifies OrganizerProfileMenu component accessibility, links, and sign-out", () => {
+    const menuContent = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        "src/components/organizer/organizer-profile-menu.tsx"
+      ),
+      "utf-8"
+    );
+    expect(menuContent).toContain("min-h-[44px]");
+    expect(menuContent).toContain('event.key === "Escape"');
+    expect(menuContent).toContain("mousedown");
+    expect(menuContent).toContain("aria-expanded");
+    expect(menuContent).toContain('href="/organizer"');
+    expect(menuContent).toContain('href="/organizer/tournaments/new"');
+    expect(menuContent).toContain("organizerSignOutAction");
+    expect(menuContent).toContain("bn.auth.signOut");
+    expect(menuContent).toContain("bn.organizerHeader.organizerBadge");
+  });
+
+  it("verifies tournaments/[id]/page.tsx passes organizerUser and relocates quick actions into summary card", () => {
+    const pageContent = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        "src/app/organizer/tournaments/[id]/page.tsx"
+      ),
+      "utf-8"
+    );
+    expect(pageContent).toContain("organizerUser={{");
+    expect(pageContent).toContain("tournamentSummary={tournamentSummaryCard}");
+    expect(pageContent).toContain("bn.organizerHeader.registrationForm");
+    expect(pageContent).toContain("bn.organizerHeader.printScoresheet");
+    expect(pageContent).toContain("bn.organizerHeader.publicHub");
+
+    const organizerPageContent = fs.readFileSync(
+      path.join(process.cwd(), "src/app/organizer/page.tsx"),
+      "utf-8"
+    );
+    expect(organizerPageContent).toContain("OrganizerProfileMenu");
+  });
+});
