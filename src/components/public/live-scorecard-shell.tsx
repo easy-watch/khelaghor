@@ -83,17 +83,45 @@ export function LiveScorecardShell({
       return;
     }
 
-    let timerId: NodeJS.Timeout | null = null;
+    const BASE_POLL_MS = 3500;
+    const MAX_BACKOFF_MS = 30000;
+
+    let timerId: ReturnType<typeof setTimeout> | null = null;
     let isPolling = false;
     let isUnmounted = false;
+    let isStopped = false;
+    let consecutiveErrors = 0;
+
+    const clearTimer = () => {
+      if (timerId !== null) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+    };
+
+    const scheduleNext = () => {
+      clearTimer();
+      if (isUnmounted || isStopped) return;
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") {
+        return;
+      }
+      const delay =
+        consecutiveErrors > 0
+          ? Math.min(BASE_POLL_MS * Math.pow(2, consecutiveErrors), MAX_BACKOFF_MS)
+          : BASE_POLL_MS;
+      timerId = setTimeout(() => {
+        void poll();
+      }, delay);
+    };
 
     const poll = async () => {
       // Zero requests fire when tab is hidden (Page Visibility requirement)
-      if (typeof document !== "undefined" && document.hidden) {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") {
         return;
       }
-      if (isPolling) return;
+      if (isPolling || isUnmounted || isStopped) return;
       isPolling = true;
+      clearTimer();
 
       try {
         const url = `/api/public/matches/${matchId}/live?since=${lastSeqRef.current}`;
@@ -108,10 +136,12 @@ export function LiveScorecardShell({
 
         // 304 Not Modified: server state has not changed, zero payload transferred
         if (res.status === 304) {
+          consecutiveErrors = 0;
           return;
         }
 
         if (res.ok) {
+          consecutiveErrors = 0;
           const incomingEtag = res.headers.get("ETag");
           if (incomingEtag) {
             etagRef.current = incomingEtag;
@@ -139,48 +169,61 @@ export function LiveScorecardShell({
             data.status === "WALKOVER" ||
             data.status === "ABANDONED"
           ) {
-            if (timerId) clearInterval(timerId);
+            isStopped = true;
+            clearTimer();
           }
+        } else {
+          consecutiveErrors += 1;
         }
       } catch {
-        // Transient network error; silent recovery on next tick
+        // Transient network error; exponential backoff on next tick
+        consecutiveErrors += 1;
       } finally {
         isPolling = false;
+        scheduleNext();
       }
     };
 
     const handleVisibilityChange = () => {
       if (typeof document === "undefined") return;
 
-      if (document.hidden) {
+      if (document.visibilityState !== "visible") {
         // Paused immediately when backgrounded
-        if (timerId) {
-          clearInterval(timerId);
-          timerId = null;
-        }
+        clearTimer();
       } else {
-        // Tab foregrounded: trigger immediate refresh and restart 12s polling interval
+        // Tab foregrounded: trigger immediate refresh and restart 3.5s polling
         void poll();
-        if (!timerId) {
-          timerId = setInterval(poll, 12000);
-        }
       }
     };
 
-    // Start 12-second interval only if document is visible
-    if (typeof document !== "undefined" && !document.hidden) {
-      timerId = setInterval(poll, 12000);
+    const handleOnline = () => {
+      consecutiveErrors = 0;
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        void poll();
+      }
+    };
+
+    // Start 3.5-second polling only if document is visible
+    if (typeof document !== "undefined" && document.visibilityState === "visible") {
+      scheduleNext();
     }
 
     if (typeof document !== "undefined") {
       document.addEventListener("visibilitychange", handleVisibilityChange);
     }
+    if (typeof window !== "undefined") {
+      window.addEventListener("online", handleOnline);
+    }
 
     return () => {
       isUnmounted = true;
-      if (timerId) clearInterval(timerId);
+      isStopped = true;
+      clearTimer();
       if (typeof document !== "undefined") {
         document.removeEventListener("visibilitychange", handleVisibilityChange);
+      }
+      if (typeof window !== "undefined") {
+        window.removeEventListener("online", handleOnline);
       }
     };
   }, [matchId, isMatchFinished]);

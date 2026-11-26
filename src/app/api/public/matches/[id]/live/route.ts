@@ -35,10 +35,28 @@ export async function GET(
     );
   }
 
-  // CDN caching: s-maxage=2, stale-while-revalidate=10, strong ETag + 304 Not Modified
-  return createCachedResponse(data, req, {
-    sMaxAge: 2,
-    maxAge: 0,
-    staleWhileRevalidate: 10,
-  });
+  const isFinished =
+    data.status === "COMPLETED" ||
+    data.status === "WALKOVER" ||
+    data.status === "ABANDONED";
+
+  // CDN caching:
+  // - LIVE/SCHEDULED: short edge coalescing (s-maxage=2, stale-while-revalidate=3)
+  //   so 100 concurrent viewers hit 1 DB query every 2s without stale scores lingering.
+  // - COMPLETED/WALKOVER/ABANDONED: longer caching since match state is final.
+  return createCachedResponse(
+    data,
+    req,
+    isFinished
+      ? {
+          sMaxAge: 60,
+          maxAge: 10,
+          staleWhileRevalidate: 300,
+        }
+      : {
+          sMaxAge: 2,
+          maxAge: 0,
+          staleWhileRevalidate: 3,
+        }
+  );
 }

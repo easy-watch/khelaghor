@@ -93,7 +93,9 @@ describe("Task 4.4: Incremental Live Spectator Polling", () => {
     expect(res.status).toBe(200);
     const etag = res.headers.get("ETag");
     expect(etag).toBeTruthy();
-    expect(res.headers.get("Cache-Control")).toContain("public");
+    expect(res.headers.get("Cache-Control")).toBe(
+      "public, max-age=0, s-maxage=2, stale-while-revalidate=3"
+    );
 
     const data = await res.json();
     expect(data.matchId).toBe(matchId);
@@ -286,5 +288,20 @@ describe("Task 4.4: Incremental Live Spectator Polling", () => {
     // Exactly 1 request fired upon becoming visible
     expect(fetchCount).toBe(1);
   });
+
+  it("uses longer Cache-Control for COMPLETED matches", async () => {
+    await db.match.update({
+      where: { id: matchId },
+      data: { status: MatchStatus.COMPLETED },
+    });
+
+    const req = new NextRequest(`http://localhost/api/public/matches/${matchId}/live?since=0`);
+    const res = await liveGet(req, { params: Promise.resolve({ id: matchId }) });
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe(
+      "public, max-age=10, s-maxage=60, stale-while-revalidate=300"
+    );
+  }, 15000);
 });
 

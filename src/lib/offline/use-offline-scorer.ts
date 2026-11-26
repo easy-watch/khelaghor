@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   computeMatchState,
   LineupPlayer,
@@ -99,15 +99,29 @@ export function useOfflineScorer(options: UseOfflineScorerOptions) {
     [isOnline, storagePersisted, store]
   );
 
+  const isSyncingRef = useRef(false);
+  const pendingResyncRef = useRef(false);
+  const cachedLineupRef = useRef(cachedLineup);
+  const syncNowRef = useRef<(() => Promise<SyncBatchOutcome | null>) | null>(null);
+
+  useEffect(() => {
+    cachedLineupRef.current = cachedLineup;
+  }, [cachedLineup]);
+
   const syncNow = useCallback(async () => {
-    if (isSyncing) return null;
+    if (isSyncingRef.current) {
+      pendingResyncRef.current = true;
+      return null;
+    }
+    isSyncingRef.current = true;
     setIsSyncing(true);
     setSyncAttemptCount((c) => c + 1);
+    let shouldHaltResync = false;
     try {
       const outcome = await syncMatchEventsQueue(matchId, {
         store,
         // H2: Include full lineup so mid-match added players are resolved on the server
-        lineup: cachedLineup.map((p) => ({
+        lineup: cachedLineupRef.current.map((p) => ({
           playerId: p.playerId,
           teamId: p.teamId,
           playerName: p.playerName,
@@ -123,6 +137,11 @@ export function useOfflineScorer(options: UseOfflineScorerOptions) {
         setLastSyncError(outcome.message);
       } else if (outcome.status === "REJECTED") {
         setLastSyncError(outcome.message);
+        shouldHaltResync = true;
+      } else if (outcome.status === "STALE_EPOCH") {
+        setLastSyncError(null);
+        setSyncAttemptCount(0);
+        shouldHaltResync = true;
       } else {
         setLastSyncError(null);
         setSyncAttemptCount(0);
@@ -134,9 +153,23 @@ export function useOfflineScorer(options: UseOfflineScorerOptions) {
       setLastSyncError(err instanceof Error ? err.message : "Unexpected sync error");
       return null;
     } finally {
+      isSyncingRef.current = false;
       setIsSyncing(false);
+      if (shouldHaltResync) {
+        pendingResyncRef.current = false;
+      } else if (
+        pendingResyncRef.current &&
+        (typeof navigator === "undefined" || navigator.onLine)
+      ) {
+        pendingResyncRef.current = false;
+        void syncNowRef.current?.();
+      }
     }
-  }, [isSyncing, matchId, refreshFromStore, store, cachedLineup]);
+  }, [matchId, refreshFromStore, store]);
+
+  useEffect(() => {
+    syncNowRef.current = syncNow;
+  }, [syncNow]);
 
   // Initialize IndexedDB session, persistent storage, and Service Worker on mount
   useEffect(() => {
