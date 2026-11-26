@@ -22,7 +22,6 @@ import {
   Table2,
   Settings,
   Radio,
-  ChevronLeft,
 } from "lucide-react";
 import { LiveMatchCenterPanel } from "./live-match-center-panel";
 import {
@@ -231,29 +230,17 @@ export function TournamentManagementTabs({
         <div className="container mx-auto px-4">
           {/* Desktop (lg+): Single crisp row */}
           <div className="hidden lg:flex items-center justify-between gap-3 h-16">
-            {/* Left: Brand Mark + Back Link */}
-            <div className="flex items-center gap-2.5 shrink-0">
-              <Link
-                href="/organizer"
-                className="min-h-[44px] inline-flex items-center gap-2 text-sm font-extrabold text-emerald-700 dark:text-emerald-400 tracking-tight"
-              >
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white">
-                  <Trophy className="size-3.5" />
-                </span>
-                <span>{bn.app.name}</span>
-              </Link>
-              <span
-                className="h-4 w-px bg-slate-200 dark:bg-slate-700"
-                aria-hidden="true"
-              />
-              <Link
-                href="/organizer"
-                className="min-h-[44px] inline-flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
-              >
-                <ChevronLeft className="size-3.5" />
-                <span>{bn.organizerHeader.backToTournaments}</span>
-              </Link>
-            </div>
+            {/* Left: Brand Mark */}
+            <Link
+              href="/organizer"
+              aria-label={bn.organizerHeader.myTournaments}
+              className="min-h-[44px] inline-flex items-center gap-2 text-sm font-extrabold text-emerald-700 dark:text-emerald-400 tracking-tight shrink-0"
+            >
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                <Trophy className="size-3.5" />
+              </span>
+              <span>{bn.app.name}</span>
+            </Link>
 
             {/* Center: 6 Navigation Tabs */}
             <nav
@@ -269,23 +256,18 @@ export function TournamentManagementTabs({
 
           {/* Mobile (< lg, including 360px): Two clean stacked tiers */}
           <div className="lg:hidden">
-            {/* Tier 1: Brand + Back + Profile */}
+            {/* Tier 1: Brand + Profile */}
             <div className="h-14 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <Link
-                  href="/organizer"
-                  className="min-h-[44px] inline-flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white shrink-0 pr-1"
-                  aria-label={bn.organizerHeader.backToTournaments}
-                >
-                  <ChevronLeft className="size-4 shrink-0" />
-                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-600 text-white shrink-0">
-                    <Trophy className="size-3" />
-                  </span>
-                  <span className="text-sm font-extrabold text-emerald-700 dark:text-emerald-400 tracking-tight">
-                    {bn.app.name}
-                  </span>
-                </Link>
-              </div>
+              <Link
+                href="/organizer"
+                aria-label={bn.organizerHeader.myTournaments}
+                className="min-h-[44px] inline-flex items-center gap-2 text-sm font-extrabold text-emerald-700 dark:text-emerald-400 tracking-tight shrink-0"
+              >
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-600 text-white shrink-0">
+                  <Trophy className="size-3" />
+                </span>
+                <span>{bn.app.name}</span>
+              </Link>
 
               <OrganizerProfileMenu user={organizerUser} />
             </div>

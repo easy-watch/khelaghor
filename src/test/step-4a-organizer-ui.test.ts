@@ -219,6 +219,9 @@ describe("Unified Sticky Header & OrganizerProfileMenu", () => {
     expect(tabsContent).toContain("bn.organizerHeader.tabTeams");
     expect(tabsContent).toContain("bn.organizerHeader.tabSettings");
     expect(tabsContent).toContain("tournamentSummary");
+    expect(tabsContent).toContain("aria-label={bn.organizerHeader.myTournaments}");
+    expect(tabsContent).not.toContain("backToTournaments");
+    expect(tabsContent).not.toContain("ChevronLeft");
   });
 
   it("verifies OrganizerProfileMenu component accessibility, links, and sign-out", () => {
