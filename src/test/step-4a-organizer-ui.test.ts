@@ -105,3 +105,80 @@ describe("Step 4A Minimal UI Redesign - Organizer & Player Merge", () => {
     expect(wizardContent).toContain("min-h-[44px]");
   });
 });
+
+describe("Live Match Center Tab & Panel (লাইভ কেন্দ্র)", () => {
+  it("enforces anti-clutter Bengali copy rules on bn.liveCenter", () => {
+    const entries = Object.values(bn.liveCenter);
+    for (const text of entries) {
+      expect(text).not.toContain("(");
+      expect(text).not.toContain("/");
+    }
+
+    const buttonLabels = [
+      bn.liveCenter.tabTitle,
+      bn.liveCenter.openScorerBtn,
+      bn.liveCenter.liveScorecardBtn,
+      bn.liveCenter.copyLinkBtn,
+      bn.liveCenter.linkCopiedBtn,
+      bn.liveCenter.managePinBtn,
+      bn.liveCenter.quickResultBtn,
+      bn.liveCenter.viewFullScheduleBtn,
+    ];
+    for (const label of buttonLabels) {
+      const wordCount = label.trim().split(/\s+/).length;
+      expect(wordCount).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it("wires লাইভ কেন্দ্র tab with live pulse count badge into tournament-management-tabs.tsx", () => {
+    const tabsContent = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        "src/app/organizer/tournaments/[id]/tournament-management-tabs.tsx"
+      ),
+      "utf-8"
+    );
+    expect(tabsContent).toContain("bn.liveCenter.tabTitle");
+    expect(tabsContent).toContain("liveMatchCount");
+    expect(tabsContent).toContain("animate-ping");
+    expect(tabsContent).toContain("<LiveMatchCenterPanel");
+  });
+
+  it("verifies live-match-center-panel.tsx implements visibility-gated 3500ms polling, ScorerPinManager, InfoHint, and >=44px tap targets", () => {
+    const panelContent = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        "src/app/organizer/tournaments/[id]/live-match-center-panel.tsx"
+      ),
+      "utf-8"
+    );
+    expect(panelContent).toContain("3500");
+    expect(panelContent).toContain('document.visibilityState === "visible"');
+    expect(panelContent).toContain("visibilitychange");
+    expect(panelContent).toContain("/api/public/matches/");
+    expect(panelContent).toContain("toBengaliDigits");
+    expect(panelContent).toContain("InfoHint");
+    expect(panelContent).toContain("ScorerPinManager");
+    expect(panelContent).toContain("min-h-[44px]");
+    expect(panelContent).toContain("bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs");
+    expect(panelContent).toContain("/scorer/");
+    expect(panelContent).toContain("/m/");
+    expect(panelContent).toContain("/result");
+  });
+
+  it("verifies authenticated OWNER/SCORER staff can enter /scorer/[matchId] without a PIN wall", () => {
+    const scorerPageContent = fs.readFileSync(
+      path.join(process.cwd(), "src/app/scorer/[matchId]/page.tsx"),
+      "utf-8"
+    );
+    expect(scorerPageContent).toContain("resolveScorerAuth");
+
+    const scorerPinServiceContent = fs.readFileSync(
+      path.join(process.cwd(), "src/lib/auth/scorer-pin-service.ts"),
+      "utf-8"
+    );
+    expect(scorerPinServiceContent).toContain('requiredRole: "SCORER"');
+    expect(scorerPinServiceContent).toContain("verifyPinStaffForMatch");
+  });
+});
+

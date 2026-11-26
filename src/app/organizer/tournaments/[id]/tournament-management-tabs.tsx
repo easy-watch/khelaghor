@@ -11,7 +11,8 @@ import {
 } from "./fixtures-dashboard";
 import { LeaderboardView } from "@/components/leaderboard/leaderboard-view";
 import { TournamentLeaderboards } from "@/lib/leaderboard/leaderboard-service";
-import { Trophy, Users, Award, Table2, Settings } from "lucide-react";
+import { Trophy, Users, Award, Table2, Settings, Radio } from "lucide-react";
+import { LiveMatchCenterPanel } from "./live-match-center-panel";
 import {
   GroupsDashboard,
   GroupsDashboardData,
@@ -66,7 +67,7 @@ export function TournamentManagementTabs({
 
   // If there are matches already created, default to fixtures tab, else teams
   const [activeTab, setActiveTab] = useState<
-    "FIXTURES" | "POINTS_TABLE" | "TEAMS" | "LEADERBOARDS" | "SETTINGS"
+    "LIVE" | "FIXTURES" | "POINTS_TABLE" | "TEAMS" | "LEADERBOARDS" | "SETTINGS"
   >(
     isGroupFormat && groupsData && groupsData.groups.length > 0
       ? "POINTS_TABLE"
@@ -75,10 +76,11 @@ export function TournamentManagementTabs({
       : "TEAMS"
   );
 
-  const totalMatches = initialRounds.reduce(
-    (acc: number, r: { matches: FixtureMatch[] }) => acc + r.matches.length,
-    0
-  );
+  const allMatches = initialRounds.flatMap((r) => r.matches);
+  const totalMatches = allMatches.length;
+  const liveMatchCount = allMatches.filter(
+    (m) => m.status === "LIVE" && !m.isBye && m.teamA && m.teamB
+  ).length;
 
   return (
     <div className="space-y-6">
@@ -104,6 +106,42 @@ export function TournamentManagementTabs({
           >
             {toBengaliDigits(totalMatches)}
           </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("LIVE")}
+          className={`min-h-[44px] shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
+            activeTab === "LIVE"
+              ? "bg-emerald-600 text-white font-bold shadow-xs"
+              : "bg-slate-100 text-slate-700 hover:text-slate-900 hover:bg-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+          }`}
+        >
+          <Radio className="size-4" />
+          <span>{bn.liveCenter.tabTitle}</span>
+          {liveMatchCount > 0 && (
+            <span
+              className={`inline-flex items-center gap-1.5 text-xs px-2 py-0.5 rounded-full font-bold ${
+                activeTab === "LIVE"
+                  ? "bg-emerald-700 text-white"
+                  : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+              }`}
+            >
+              <span className="relative flex h-2 w-2">
+                <span
+                  className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                    activeTab === "LIVE" ? "bg-white" : "bg-emerald-500"
+                  }`}
+                />
+                <span
+                  className={`relative inline-flex rounded-full h-2 w-2 ${
+                    activeTab === "LIVE" ? "bg-white" : "bg-emerald-600"
+                  }`}
+                />
+              </span>
+              {toBengaliDigits(liveMatchCount)}
+            </span>
+          )}
         </button>
 
         {isGroupFormat && (
@@ -173,7 +211,16 @@ export function TournamentManagementTabs({
       </div>
 
       {/* Tab Panels */}
-      {activeTab === "FIXTURES" ? (
+      {activeTab === "LIVE" ? (
+        <LiveMatchCenterPanel
+          tournamentId={tournamentId}
+          tournamentName={tournamentName}
+          isOwner={isOwner}
+          isActive={activeTab === "LIVE"}
+          matches={allMatches}
+          onSwitchToFixtures={() => setActiveTab("FIXTURES")}
+        />
+      ) : activeTab === "FIXTURES" ? (
         <FixturesDashboard
           tournamentId={tournamentId}
           tournamentName={tournamentName}

@@ -1195,6 +1195,28 @@ export const bn = {
     notFoundTitle: "পৃষ্ঠাটি খুঁজে পাওয়া যায়নি",
     notFoundDesc: "আপনি যে লিঙ্কটি খুঁজছেন তা সরিয়ে ফেলা হয়েছে বা বর্তমানে পাওয়া যাচ্ছে না।",
   },
+  liveCenter: {
+    tabTitle: "লাইভ কেন্দ্র",
+    activeLiveTitle: "চলমান লাইভ ম্যাচ",
+    noLiveTitle: "এখন কোনো ম্যাচ লাইভ নেই",
+    noLiveDesc: "নিচের প্রস্তুত ম্যাচ থেকে স্কোরিং শুরু করুন অথবা পূর্ণ সূচি দেখুন।",
+    openScorerBtn: "স্কোরার খুলুন",
+    liveScorecardBtn: "লাইভ স্কোরকার্ড",
+    copyLinkBtn: "লিঙ্ক কপি",
+    linkCopiedBtn: "কপি হয়েছে",
+    liveBadge: "লাইভ",
+    recentBallsLabel: "সাম্প্রতিক বল",
+    oversShort: "ওভার",
+    pwaSectionTitle: "স্কোরার পিন ও অফলাইন অ্যাক্সেস",
+    pwaSectionDesc: "মাঠের স্কোরাররা পিন বা লিঙ্ক দিয়ে অফলাইনেই বল-বাই-বল স্কোরিং করতে পারবেন।",
+    managePinBtn: "স্কোরার পিন",
+    pwaHintLabel: "অফলাইন স্কোরার অ্যাপ ব্যবহারের নিয়ম",
+    pwaHintText: "অ্যান্ড্রয়েড ক্রোমে স্কোরার লিঙ্কটি খুলে ব্রাউজার মেনু থেকে হোম স্ক্রিনে যোগ করুন। এতে ইন্টারনেট ছাড়াই পুরো ম্যাচ স্কোরিং করা যাবে।",
+    readyMatchesTitle: "শুরুর জন্য প্রস্তুত ম্যাচ",
+    noReadyMatches: "শুরুর জন্য কোনো প্রস্তুত ম্যাচ নেই।",
+    quickResultBtn: "দ্রুত ফলাফল",
+    viewFullScheduleBtn: "পূর্ণ সূচি দেখুন",
+  },
 } as const;
 
 export type TranslationKey = typeof bn;

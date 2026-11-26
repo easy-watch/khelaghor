@@ -45,10 +45,20 @@ export interface FixtureTeam {
   themeColor?: string | null;
   joinCode?: string;
   registrationOrder?: number | null;
+  groupName?: string | null;
   isEliminated: boolean;
   _count?: {
     squad: number;
   };
+}
+
+export interface FixtureInningsSummary {
+  inningsNo: number;
+  battingTeamId: string;
+  runs: number;
+  wickets: number;
+  legalBalls: number;
+  isCompleted: boolean;
 }
 
 export interface FixtureMatch {
@@ -66,6 +76,7 @@ export interface FixtureMatch {
   teamA?: FixtureTeam | null;
   teamB?: FixtureTeam | null;
   winnerTeam?: { id: string; name: string; shortName: string } | null;
+  innings?: FixtureInningsSummary[];
 }
 
 export interface RoundGroup {

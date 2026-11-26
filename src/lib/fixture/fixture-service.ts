@@ -1030,6 +1030,7 @@ export async function getTournamentFixtures({
           themeColor: true,
           joinCode: true,
           registrationOrder: true,
+          groupName: true,
           isEliminated: true,
           _count: {
             select: { squad: true },
@@ -1044,6 +1045,7 @@ export async function getTournamentFixtures({
           themeColor: true,
           joinCode: true,
           registrationOrder: true,
+          groupName: true,
           isEliminated: true,
           _count: {
             select: { squad: true },
@@ -1055,6 +1057,17 @@ export async function getTournamentFixtures({
           id: true,
           name: true,
           shortName: true,
+        },
+      },
+      innings: {
+        orderBy: { inningsNo: "asc" },
+        select: {
+          inningsNo: true,
+          battingTeamId: true,
+          runs: true,
+          wickets: true,
+          legalBalls: true,
+          isCompleted: true,
         },
       },
     },
