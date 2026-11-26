@@ -20,6 +20,7 @@ import {
 import {
   getPublicTournamentHub,
   getPublicMatchScorecard,
+  getPublicOngoingTournaments,
 } from "./public-hub-service";
 import {
   getPublicPlayerPassport,
@@ -811,6 +812,41 @@ describe("High-Leverage Security & Privacy Audit (H1, H2, H3)", () => {
       if (res.success) {
         expect(res.ogImageUrl).toBe(bannerUrl);
       }
+    });
+
+    it("getPublicOngoingTournaments returns strictly whitelisted public keys and zero PII/staff hashes", async () => {
+      const results = await getPublicOngoingTournaments({
+        query: "নিরাপত্তা প্রিমিয়ার লীগ ২০২৬",
+        limit: 50,
+      });
+      const found = results.find((t) => t.id === tournamentId);
+      expect(found).toBeDefined();
+
+      const allowedKeys = new Set([
+        "id",
+        "slug",
+        "name",
+        "format",
+        "status",
+        "district",
+        "upazila",
+        "groundName",
+        "startDate",
+        "teamCount",
+        "liveMatchCount",
+      ]);
+
+      expect(Object.keys(found!).sort()).toEqual([...allowedKeys].sort());
+
+      const serialized = JSON.stringify(results);
+      expect(serialized).not.toContain("organizerId");
+      expect(serialized).not.toContain("scorerPinHash");
+      expect(serialized).not.toContain("pinTokenHash");
+      expect(serialized).not.toContain("joinCode");
+      expect(serialized).not.toContain("captainPhoneHmac");
+      expect(serialized).not.toContain("phoneHmac");
+      expect(serialized).not.toContain("deletedAt");
+      expect(serialized).not.toContain(organizerUserId);
     });
   });
 });

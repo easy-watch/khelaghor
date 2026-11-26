@@ -10,6 +10,7 @@ import { generateKhelaghorId } from "@/lib/security/khelaghor-id";
 import {
   getPublicTournamentHub,
   getPublicMatchScorecard,
+  getPublicOngoingTournaments,
 } from "./public-hub-service";
 
 describe("Task 3.1: Zero-Login Public Hub & Match Scorecard", () => {
@@ -476,4 +477,135 @@ describe("Task 3.1: Zero-Login Public Hub & Match Scorecard", () => {
       expect(scorecard!.match.momPlayer!.photoUrl).toBeNull();
     });
   });
+
+  describe("4. Public Ongoing Tournaments Directory Query", () => {
+    it("excludes DRAFT, ARCHIVED, and soft-deleted tournaments and sorts live-match tournaments first", async () => {
+      const testTag = `dirtag-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+      // Create ARCHIVED tournament (must be excluded)
+      const archivedT = await db.tournament.create({
+        data: {
+          name: `সংরক্ষিত টুর্নামেন্ট ${testTag}`,
+          slug: `archived-dir-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          organizerId: organizerUserId,
+          status: TournamentStatus.ARCHIVED,
+          rulesJson: { schemaVersion: 1, playersPerTeam: 9, oversPerInnings: 8, ballsPerOver: 6 },
+        },
+      });
+
+      // Create COMPLETED tournament (excluded by default ONGOING, included when status="COMPLETED")
+      const completedT = await db.tournament.create({
+        data: {
+          name: `সমাপ্ত কাপ ২০২৬ ${testTag}`,
+          slug: `completed-dir-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          organizerId: organizerUserId,
+          district: "সিলেট",
+          status: TournamentStatus.COMPLETED,
+          rulesJson: { schemaVersion: 1, playersPerTeam: 9, oversPerInnings: 8, ballsPerOver: 6 },
+        },
+      });
+
+      // Create soft-deleted ONGOING tournament (must be excluded)
+      const deletedT = await db.tournament.create({
+        data: {
+          name: `মুছে ফেলা টুর্নামেন্ট ${testTag}`,
+          slug: `deleted-dir-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          organizerId: organizerUserId,
+          status: TournamentStatus.ONGOING,
+          deletedAt: new Date(),
+          rulesJson: { schemaVersion: 1, playersPerTeam: 9, oversPerInnings: 8, ballsPerOver: 6 },
+        },
+      });
+
+      // Create another ONGOING tournament with newer startDate but 0 LIVE matches
+      const newerNoLiveT = await db.tournament.create({
+        data: {
+          name: `চট্টগ্রাম নাইট কাপ ${testTag}`,
+          slug: `ctg-night-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          organizerId: organizerUserId,
+          district: "চট্টগ্রাম",
+          upazila: "পাহাড়তলী",
+          venue: "সাগরিকা মাঠ",
+          startDate: new Date(Date.now() + 86400000),
+          status: TournamentStatus.ONGOING,
+          rulesJson: { schemaVersion: 1, playersPerTeam: 9, oversPerInnings: 8, ballsPerOver: 6 },
+        },
+      });
+
+      // Create an ONGOING tournament with older startDate but 1 LIVE match (should sort FIRST!)
+      const liveT = await db.tournament.create({
+        data: {
+          name: `রাজশাহী লাইভ কাপ ${testTag}`,
+          slug: `raj-live-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          organizerId: organizerUserId,
+          district: "রাজশাহী",
+          startDate: new Date(Date.now() - 86400000 * 5),
+          status: TournamentStatus.ONGOING,
+          rulesJson: { schemaVersion: 1, playersPerTeam: 9, oversPerInnings: 8, ballsPerOver: 6 },
+        },
+      });
+
+      await db.match.create({
+        data: {
+          tournamentId: liveT.id,
+          matchNo: 1,
+          roundNumber: 1,
+          roundName: "১ম রাউন্ড",
+          status: MatchStatus.LIVE,
+        },
+      });
+
+      // Soft-deleted LIVE match must NOT count
+      await db.match.create({
+        data: {
+          tournamentId: newerNoLiveT.id,
+          matchNo: 1,
+          roundNumber: 1,
+          roundName: "১ম রাউন্ড",
+          status: MatchStatus.LIVE,
+          deletedAt: new Date(),
+        },
+      });
+
+      const ongoingList = await getPublicOngoingTournaments({ query: testTag, limit: 50 });
+      const ids = ongoingList.map((t) => t.id);
+
+      expect(ids).not.toContain(archivedT.id);
+      expect(ids).not.toContain(completedT.id);
+      expect(ids).not.toContain(deletedT.id);
+      expect(ids).toContain(liveT.id);
+      expect(ids).toContain(newerNoLiveT.id);
+
+      // Live tournament must appear before non-live newer tournament
+      expect(ids.indexOf(liveT.id)).toBeLessThan(ids.indexOf(newerNoLiveT.id));
+
+      const liveItem = ongoingList.find((t) => t.id === liveT.id)!;
+      expect(liveItem.liveMatchCount).toBe(1);
+
+      const noLiveItem = ongoingList.find((t) => t.id === newerNoLiveT.id)!;
+      expect(noLiveItem.liveMatchCount).toBe(0);
+      expect(noLiveItem.groundName).toBe("সাগরিকা মাঠ");
+
+      // Ongoing tournament from beforeEach has 2 APPROVED teams and 1 PENDING team
+      const ongoingHubList = await getPublicOngoingTournaments({ query: ongoingTournamentSlug, limit: 50 });
+      const ongoingItem = ongoingHubList.find((t) => t.id === ongoingTournamentId);
+      // Note: query matches name/district/upazila/venue, so search by name
+      const byNameList = await getPublicOngoingTournaments({ query: "বিজয় গোল্ড কাপ ২০২৬", limit: 100 });
+      const foundOngoing = byNameList.find((t) => t.id === ongoingTournamentId);
+      expect(foundOngoing).toBeDefined();
+      expect(foundOngoing!.teamCount).toBe(2);
+      void ongoingItem;
+
+      // Query filter works
+      const ctgSearch = await getPublicOngoingTournaments({ query: `চট্টগ্রাম নাইট কাপ ${testTag}` });
+      expect(ctgSearch.some((t) => t.id === newerNoLiveT.id)).toBe(true);
+      expect(ctgSearch.some((t) => t.id === liveT.id)).toBe(false);
+
+      // Completed tab returns completed tournament
+      const completedList = await getPublicOngoingTournaments({ status: "COMPLETED", query: testTag });
+      expect(completedList.some((t) => t.id === completedT.id)).toBe(true);
+      expect(completedList.some((t) => t.id === liveT.id)).toBe(false);
+    });
+  });
 });
+

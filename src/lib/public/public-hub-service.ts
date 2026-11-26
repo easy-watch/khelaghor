@@ -1,5 +1,11 @@
 import { db } from "@/lib/db";
-import { MatchStatus, TournamentStatus } from "@prisma/client";
+import {
+  MatchStatus,
+  Prisma,
+  TeamApprovalStatus,
+  TournamentFormat,
+  TournamentStatus,
+} from "@prisma/client";
 import {
   toBengaliDigits,
   formatBanglaDate,
@@ -1053,4 +1059,147 @@ export async function getPublicLiveMatchState({
     currentBowler,
   };
 }
+
+export interface PublicOngoingTournamentItem {
+  id: string;
+  slug: string;
+  name: string;
+  format: TournamentFormat;
+  status: TournamentStatus;
+  district: string | null;
+  upazila: string | null;
+  groundName: string | null;
+  startDate: string | null;
+  teamCount: number;
+  liveMatchCount: number;
+}
+
+export interface GetPublicOngoingTournamentsOptions {
+  limit?: number;
+  query?: string;
+  district?: string;
+  status?: "ONGOING" | "COMPLETED";
+}
+
+/**
+ * Fetches publicly visible tournaments (ONGOING by default, optionally COMPLETED).
+ * Strictly excludes DRAFT, ARCHIVED, and soft-deleted records, and never selects
+ * organizer/staff PII. Sorts tournaments with active LIVE matches first, then
+ * newest startDate / createdAt descending.
+ */
+export async function getPublicOngoingTournaments(
+  options: GetPublicOngoingTournamentsOptions = {}
+): Promise<PublicOngoingTournamentItem[]> {
+  const allowedStatus: TournamentStatus =
+    options.status === "COMPLETED"
+      ? TournamentStatus.COMPLETED
+      : TournamentStatus.ONGOING;
+
+  const trimmedQuery = options.query?.trim();
+  const trimmedDistrict = options.district?.trim();
+  const limit =
+    typeof options.limit === "number" && Number.isFinite(options.limit) && options.limit > 0
+      ? Math.min(Math.floor(options.limit), 100)
+      : 50;
+
+  const where: Prisma.TournamentWhereInput = {
+    deletedAt: null,
+    status: allowedStatus,
+    ...(trimmedDistrict
+      ? {
+          district: {
+            contains: trimmedDistrict,
+            mode: "insensitive",
+          },
+        }
+      : {}),
+    ...(trimmedQuery
+      ? {
+          OR: [
+            { name: { contains: trimmedQuery, mode: "insensitive" } },
+            { district: { contains: trimmedQuery, mode: "insensitive" } },
+            { upazila: { contains: trimmedQuery, mode: "insensitive" } },
+            { venue: { contains: trimmedQuery, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
+
+  const selectFields = {
+    id: true,
+    slug: true,
+    name: true,
+    format: true,
+    status: true,
+    district: true,
+    upazila: true,
+    venue: true,
+    startDate: true,
+    createdAt: true,
+    _count: {
+      select: {
+        teams: {
+          where: {
+            deletedAt: null,
+            approvalStatus: TeamApprovalStatus.APPROVED,
+          },
+        },
+        matches: {
+          where: {
+            deletedAt: null,
+            status: MatchStatus.LIVE,
+          },
+        },
+      },
+    },
+  } satisfies Prisma.TournamentSelect;
+
+  const liveWhere: Prisma.TournamentWhereInput = {
+    ...where,
+    matches: {
+      some: {
+        deletedAt: null,
+        status: MatchStatus.LIVE,
+      },
+    },
+  };
+
+  const liveRows = await db.tournament.findMany({
+    where: liveWhere,
+    select: selectFields,
+    orderBy: [{ startDate: "desc" }, { createdAt: "desc" }],
+    take: limit,
+  });
+
+  const remainingLimit = limit - liveRows.length;
+  const nonLiveRows =
+    remainingLimit > 0
+      ? await db.tournament.findMany({
+          where: {
+            ...where,
+            ...(liveRows.length > 0
+              ? { id: { notIn: liveRows.map((r) => r.id) } }
+              : {}),
+          },
+          select: selectFields,
+          orderBy: [{ startDate: "desc" }, { createdAt: "desc" }],
+          take: remainingLimit,
+        })
+      : [];
+
+  return [...liveRows, ...nonLiveRows].map((t) => ({
+    id: t.id,
+    slug: t.slug,
+    name: t.name,
+    format: t.format,
+    status: t.status,
+    district: t.district ?? null,
+    upazila: t.upazila ?? null,
+    groundName: t.venue ?? null,
+    startDate: t.startDate ? t.startDate.toISOString() : null,
+    teamCount: t._count.teams,
+    liveMatchCount: t._count.matches,
+  }));
+}
+
 

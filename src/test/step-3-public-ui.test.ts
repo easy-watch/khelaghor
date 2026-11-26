@@ -123,4 +123,11 @@ describe("Step 3 Minimal UI Redesign - Public & Player Passport Views", () => {
 
     expect(content).toContain("min-h-[44px]");
   });
+
+  it("enforces clean Bengali copy without English parentheticals or slash dual-labels in tournamentsDirectory", () => {
+    Object.values(bn.tournamentsDirectory).forEach((text) => {
+      expect(text).not.toMatch(/\([A-Za-z\s]+\)/);
+      expect(text).not.toContain("/");
+    });
+  });
 });
