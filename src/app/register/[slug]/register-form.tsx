@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { bn } from "@/lib/i18n/bn";
-import { toBengaliDigits } from "@/lib/format/bangla";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
+import { formatDigits } from "@/lib/i18n/config";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +32,8 @@ interface RegisterFormProps {
 }
 
 export function RegisterForm({ tournament }: RegisterFormProps) {
+  const dict = useDict();
+  const locale = useLocale();
   const maxPlayers = tournament.playersPerTeam || 9;
 
   const [teamName, setTeamName] = useState("");
@@ -74,24 +76,24 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
     setErrorMsg(null);
 
     if (!teamName.trim() || teamName.trim().length < 2) {
-      setErrorMsg("দলের নাম কমপক্ষে ২ অক্ষরের হতে হবে");
+      setErrorMsg(dict.registration.teamNameMinError);
       return;
     }
 
     if (!captainName.trim() || captainName.trim().length < 2) {
-      setErrorMsg(bn.registration.captainNameLabel + " আবশ্যক");
+      setErrorMsg(dict.registration.captainNameRequiredError);
       return;
     }
 
     const validPhonePattern = /^(\+?880|0)?1[3-9]\d{8}$/;
     if (!validPhonePattern.test(captainPhone.trim())) {
-      setErrorMsg("সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 017xxxxxxxx)");
+      setErrorMsg(dict.registration.invalidPhoneError);
       return;
     }
 
     const validPlayers = players.filter((p) => p.name.trim().length > 0);
     if (validPlayers.length === 0) {
-      setErrorMsg(bn.squad.enterPlayerName);
+      setErrorMsg(dict.squad.enterPlayerName);
       return;
     }
 
@@ -119,13 +121,13 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || bn.common.error);
+        throw new Error(data.error || dict.common.error);
       }
 
       setSubmitted(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : bn.common.error;
+      const msg = err instanceof Error ? err.message : dict.common.error;
       setErrorMsg(msg);
     } finally {
       setIsSubmitting(false);
@@ -141,10 +143,10 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
             <Clock className="size-6" />
           </div>
           <h3 className="font-bold text-base text-foreground">
-            {bn.registration.registrationClosed}
+            {dict.registration.registrationClosed}
           </h3>
           <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
-            টুর্নামেন্ট কমিটি উন্মুক্ত নিবন্ধন বন্ধ রেখেছে। যোগাযোগের জন্য আয়োজকদের সাথে যোগাযোগ করুন।
+            {dict.registration.registrationClosedDesc}
           </p>
         </CardContent>
       </Card>
@@ -162,18 +164,18 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
 
           <div className="space-y-1.5">
             <h2 className="text-lg font-bold text-foreground">
-              {bn.registration.regSuccessPendingTitle}
+              {dict.registration.regSuccessPendingTitle}
             </h2>
             <p className="text-xs text-muted-foreground leading-relaxed max-w-md mx-auto">
-              {bn.registration.regSuccessPendingDesc}
+              {dict.registration.regSuccessPendingDesc}
             </p>
           </div>
 
           <div className="rounded-xl border border-border bg-slate-50 dark:bg-slate-800/50 p-3.5 text-xs text-foreground max-w-sm mx-auto space-y-1">
             <p className="font-bold text-emerald-700 dark:text-emerald-400">
-              দল: {teamName}
+              {dict.registration.teamSummaryPrefix} {teamName}
             </p>
-            <p className="text-muted-foreground">অধিনায়ক: {captainName}</p>
+            <p className="text-muted-foreground">{dict.registration.captainSummaryPrefix} {captainName}</p>
           </div>
         </CardContent>
       </Card>
@@ -188,14 +190,14 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Badge variant="outline" className="border-emerald-200 text-emerald-800 dark:border-emerald-800 dark:text-emerald-300 text-xs">
-                {bn.tournament.formatKnockout}
+                {dict.tournament.formatKnockout}
               </Badge>
               <Badge variant="secondary" className="text-xs">
                 {tournament.pitchType === "SHORT_PITCH"
-                  ? "শর্ট-পিচ"
+                  ? dict.tournament.shortPitchDefault
                   : tournament.pitchType === "FULL_PITCH"
-                  ? "ফুল-পিচ"
-                  : "কাস্টম"}
+                  ? dict.tournament.fullPitchDefault
+                  : dict.tournament.customPitch}
               </Badge>
             </div>
             {tournament.venue && (
@@ -213,7 +215,7 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
         <div className="rounded-2xl border border-rose-300 bg-rose-50 dark:bg-rose-950/30 dark:border-rose-900 p-4 text-xs text-rose-900 dark:text-rose-200 flex items-start gap-2">
           <AlertCircle className="size-4 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
           <div>
-            <h4 className="font-bold">{bn.common.error}</h4>
+            <h4 className="font-bold">{dict.common.error}</h4>
             <p className="mt-0.5">{errorMsg}</p>
           </div>
         </div>
@@ -224,17 +226,17 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
         <CardContent className="p-4 space-y-3">
           <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
             <User className="size-3.5 text-emerald-600" />
-            <span>দলের তথ্য ও অধিনায়ক</span>
+            <span>{dict.registration.teamAndCaptainTitle}</span>
           </h3>
 
           <div>
             <label className="block text-xs font-semibold text-foreground mb-1.5">
-              {bn.registration.teamNameLabel} *
+              {dict.registration.teamNameLabel} *
             </label>
             <input
               type="text"
               required
-              placeholder={bn.registration.teamNamePlaceholder}
+              placeholder={dict.registration.teamNamePlaceholder}
               value={teamName}
               onChange={(e) => setTeamName(e.target.value)}
               className="w-full h-11 px-3 rounded-xl border border-input bg-background text-sm text-foreground font-medium placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
@@ -244,12 +246,12 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-foreground mb-1.5">
-                {bn.registration.captainNameLabel} *
+                {dict.registration.captainNameLabel} *
               </label>
               <input
                 type="text"
                 required
-                placeholder={bn.registration.captainNamePlaceholder}
+                placeholder={dict.registration.captainNamePlaceholder}
                 value={captainName}
                 onChange={(e) => setCaptainName(e.target.value)}
                 className="w-full h-11 px-3 rounded-xl border border-input bg-background text-sm text-foreground font-medium placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
@@ -259,12 +261,12 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
             <div>
               <label className="block text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1">
                 <Phone className="size-3 text-muted-foreground" />
-                <span>{bn.registration.captainPhoneLabel} *</span>
+                <span>{dict.registration.captainPhoneLabel} *</span>
               </label>
               <input
                 type="tel"
                 required
-                placeholder={bn.registration.captainPhonePlaceholder}
+                placeholder={dict.registration.captainPhonePlaceholder}
                 value={captainPhone}
                 onChange={(e) => setCaptainPhone(e.target.value)}
                 className="w-full h-11 px-3 rounded-xl border border-input bg-background text-sm text-foreground font-mono placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
@@ -281,16 +283,16 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
             <div className="flex items-center gap-1.5">
               <ShieldCheck className="size-4 text-emerald-600" />
               <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                {bn.registration.playersSectionTitle}
+                {dict.registration.playersSectionTitle}
               </h3>
               <InfoHint
-                content="অনুমোদন পাওয়ার পর অধিনায়কের গোপন স্কোয়াড লিঙ্ক থেকে খেলোয়াড় তালিকা যে কোনো সময় পরিবর্তন বা সংযোজন করা যাবে।"
-                label="স্কোয়াড সম্পাদন তথ্য"
+                content={dict.registration.squadEditHintContent}
+                label={dict.registration.squadEditHintLabel}
                 side="top"
               />
             </div>
             <span className="text-xs font-semibold text-muted-foreground">
-              {toBengaliDigits(players.length)} / {toBengaliDigits(maxPlayers)} জন
+              {formatDigits(players.length, locale)} / {formatDigits(maxPlayers, locale)} {dict.registration.playersCountUnit}
             </span>
           </div>
 
@@ -301,12 +303,12 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
                 className="flex items-center gap-2 p-2 rounded-xl border border-border bg-slate-50/50 dark:bg-slate-900/40"
               >
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                  {toBengaliDigits(idx + 1)}
+                  {formatDigits(idx + 1, locale)}
                 </span>
 
                 <input
                   type="text"
-                  placeholder={idx === 0 ? "অধিনায়কের নাম" : bn.squad.enterPlayerName}
+                  placeholder={idx === 0 ? dict.registration.captainPlaceholder : dict.squad.enterPlayerName}
                   value={p.name}
                   onChange={(e) => handlePlayerChange(idx, "name", e.target.value)}
                   className="flex-1 h-11 px-3 rounded-xl border border-input bg-background text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
@@ -314,7 +316,7 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
 
                 <input
                   type="text"
-                  placeholder="এলাকা"
+                  placeholder={dict.registration.areaPlaceholder}
                   value={p.area}
                   onChange={(e) => handlePlayerChange(idx, "area", e.target.value)}
                   className="w-24 sm:w-32 h-11 px-2.5 rounded-xl border border-input bg-background text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
@@ -325,8 +327,8 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
                     type="button"
                     onClick={() => handleRemovePlayer(idx)}
                     className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-slate-400 hover:text-rose-600 rounded-xl transition-colors cursor-pointer"
-                    title={bn.squad.removePlayer}
-                    aria-label={bn.squad.removePlayer}
+                    title={dict.squad.removePlayer}
+                    aria-label={dict.squad.removePlayer}
                   >
                     <Trash2 className="size-4" />
                   </button>
@@ -343,7 +345,7 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
               className="w-full h-11 text-xs font-semibold gap-1.5 border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 hover:bg-emerald-50/50 text-slate-700 dark:text-slate-300 rounded-xl cursor-pointer"
             >
               <Plus className="size-4" />
-              <span>{bn.squad.addPlayer}</span>
+              <span>{dict.squad.addPlayer}</span>
             </Button>
           )}
         </CardContent>
@@ -355,7 +357,7 @@ export function RegisterForm({ tournament }: RegisterFormProps) {
         disabled={isSubmitting}
         className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm h-12 rounded-xl shadow-xs cursor-pointer"
       >
-        <span>{isSubmitting ? bn.registration.submitting : bn.registration.submitRegistration}</span>
+        <span>{isSubmitting ? dict.registration.submitting : dict.registration.submitRegistration}</span>
       </Button>
     </form>
   );

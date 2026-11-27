@@ -17,8 +17,8 @@ import type {
   TossDecision,
   WicketType,
 } from "@/lib/cricket/scoring-reducer";
-import { bn } from "@/lib/i18n/bn";
-import { toBengaliDigits } from "@/lib/format/bangla";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
+import { formatDigits } from "@/lib/i18n/config";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -39,6 +39,7 @@ function InlineQuickAddBox({
   isOnline,
   onPlayerAdded,
 }: InlineQuickAddBoxProps) {
+  const dict = useDict();
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -61,7 +62,7 @@ function InlineQuickAddBox({
       );
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || bn.common.error);
+        throw new Error(data.error || dict.common.error);
       }
       const sm = data.squadMember;
       await onPlayerAdded({
@@ -72,7 +73,7 @@ function InlineQuickAddBox({
       });
       setName("");
     } catch (e) {
-      setErr(e instanceof Error ? e.message : bn.common.error);
+      setErr(e instanceof Error ? e.message : dict.common.error);
     } finally {
       setSaving(false);
     }
@@ -81,13 +82,13 @@ function InlineQuickAddBox({
   return (
     <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-2.5 space-y-2">
       <div className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
-        {teamName} — {bn.quickResult.inlineAddTitle}
+        {teamName} — {dict.quickResult.inlineAddTitle}
       </div>
       <div className="flex gap-2">
         <Input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder={bn.scorer.quickAddPlayerPlaceholder}
+          placeholder={dict.scorer.quickAddPlayerPlaceholder}
           className="min-h-[48px] bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 rounded-xl"
         />
         <Button
@@ -97,7 +98,7 @@ function InlineQuickAddBox({
           className="min-h-[48px] min-w-[84px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold gap-1 shrink-0 rounded-xl"
         >
           <UserPlus className="size-4" />
-          <span>{bn.scorer.quickAddPlayerBtn}</span>
+          <span>{dict.scorer.quickAddPlayerBtn}</span>
         </Button>
       </div>
       {err && <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">{err}</p>}
@@ -154,6 +155,8 @@ export function OpeningLineupModal({
   onConfirm,
   onClose,
 }: OpeningLineupModalProps) {
+  const dict = useDict();
+  const locale = useLocale();
   const [tossWonByTeamId, setTossWonByTeamId] = useState<string>(teamAId);
   const [tossDecision, setTossDecision] = useState<TossDecision>("BAT");
   const [allottedOvers, setAllottedOvers] = useState<string>(
@@ -223,11 +226,11 @@ export function OpeningLineupModal({
     setErrorMsg(null);
 
     if (!strikerId || !nonStrikerId || !bowlerId) {
-      setErrorMsg(bn.scorer.missingLineupSelection);
+      setErrorMsg(dict.scorer.missingLineupSelection);
       return;
     }
     if (strikerId === nonStrikerId) {
-      setErrorMsg(bn.scorer.sameBatterError);
+      setErrorMsg(dict.scorer.sameBatterError);
       return;
     }
 
@@ -262,10 +265,10 @@ export function OpeningLineupModal({
         <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
           <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
             {mode === "MATCH_START"
-              ? bn.scorer.tossModalTitle
+              ? dict.scorer.tossModalTitle
               : mode === "SUPER_OVER"
-                ? bn.scorer.superOverModalTitle
-                : `${toBengaliDigits(inningsNo)} ${bn.scorer.inningsModalTitle}`}
+                ? dict.scorer.superOverModalTitle
+                : `${formatDigits(inningsNo, locale)} ${dict.scorer.inningsModalTitle}`}
           </h3>
           <Button
             type="button"
@@ -289,7 +292,7 @@ export function OpeningLineupModal({
             <div className="space-y-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 p-3">
               <div className="space-y-1.5">
                 <label className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
-                  {bn.scorer.tossWinnerLabel}
+                  {dict.scorer.tossWinnerLabel}
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {[
@@ -319,13 +322,13 @@ export function OpeningLineupModal({
 
               <div className="space-y-1.5">
                 <label className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
-                  {bn.scorer.tossDecisionLabel}
+                  {dict.scorer.tossDecisionLabel}
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {(
                     [
-                      { key: "BAT", label: bn.scorer.decisionBat },
-                      { key: "BOWL", label: bn.scorer.decisionBowl },
+                      { key: "BAT", label: dict.scorer.decisionBat },
+                      { key: "BOWL", label: dict.scorer.decisionBowl },
                     ] as const
                   ).map((d) => (
                     <button
@@ -355,11 +358,11 @@ export function OpeningLineupModal({
             <div className="space-y-1">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
-                  {bn.scorer.allottedOversLabel}
+                  {dict.scorer.allottedOversLabel}
                 </label>
                 <InfoHint
-                  content="বৃষ্টি বিঘ্নিত বা সংক্ষিপ্ত ম্যাচের ক্ষেত্রে ইনিংসের সর্বোচ্চ ওভার পরিবর্তন করা যাবে।"
-                  label="সংক্ষিপ্ত ম্যাচ সংক্রান্ত তথ্য"
+                  content={dict.scorer.shortenedMatchHintContent}
+                  label={dict.scorer.shortenedMatchHintLabel}
                 />
               </div>
               <Input
@@ -375,25 +378,25 @@ export function OpeningLineupModal({
 
           <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/60 dark:bg-emerald-950/20 p-3 space-y-3">
             <div className="text-xs font-extrabold text-emerald-900 dark:text-emerald-300">
-              {bn.scorer.battingLabel}: {battingTeamName}
+              {dict.scorer.battingLabel}: {battingTeamName}
             </div>
 
             {battingPlayers.length < 2 && (
               <p className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-                {bn.scorer.noPlayersInTeamHint}
+                {dict.scorer.noPlayersInTeamHint}
               </p>
             )}
 
             <div className="space-y-2">
               <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
-                {bn.scorer.openingStrikerLabel}
+                {dict.scorer.openingStrikerLabel}
               </label>
               <select
                 value={strikerId}
                 onChange={(e) => setStrikerId(e.target.value)}
                 className="w-full min-h-[48px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm font-bold text-slate-900 dark:text-slate-100"
               >
-                <option value="">{bn.scorer.choosePlayerPlaceholder}</option>
+                <option value="">{dict.scorer.choosePlayerPlaceholder}</option>
                 {battingPlayers.map((p) => (
                   <option key={p.playerId} value={p.playerId}>
                     {p.playerName || p.playerId}
@@ -404,14 +407,14 @@ export function OpeningLineupModal({
 
             <div className="space-y-2">
               <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
-                {bn.scorer.openingNonStrikerLabel}
+                {dict.scorer.openingNonStrikerLabel}
               </label>
               <select
                 value={nonStrikerId}
                 onChange={(e) => setNonStrikerId(e.target.value)}
                 className="w-full min-h-[48px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm font-bold text-slate-900 dark:text-slate-100"
               >
-                <option value="">{bn.scorer.choosePlayerPlaceholder}</option>
+                <option value="">{dict.scorer.choosePlayerPlaceholder}</option>
                 {battingPlayers
                   .filter((p) => p.playerId !== strikerId)
                   .map((p) => (
@@ -433,19 +436,19 @@ export function OpeningLineupModal({
 
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-3 space-y-3">
             <div className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
-              {bn.scorer.bowlingLabel}: {bowlingTeamName}
+              {dict.scorer.bowlingLabel}: {bowlingTeamName}
             </div>
 
             <div className="space-y-2">
               <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
-                {bn.scorer.openingBowlerLabel}
+                {dict.scorer.openingBowlerLabel}
               </label>
               <select
                 value={bowlerId}
                 onChange={(e) => setBowlerId(e.target.value)}
                 className="w-full min-h-[48px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm font-bold text-slate-900 dark:text-slate-100"
               >
-                <option value="">{bn.scorer.choosePlayerPlaceholder}</option>
+                <option value="">{dict.scorer.choosePlayerPlaceholder}</option>
                 {bowlingPlayers.map((p) => (
                   <option key={p.playerId} value={p.playerId}>
                     {p.playerName || p.playerId}
@@ -468,7 +471,7 @@ export function OpeningLineupModal({
             disabled={submitting}
             className="w-full min-h-[48px] bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold rounded-xl shadow-xs"
           >
-            {submitting ? bn.common.loading : bn.scorer.startPlayBtn}
+            {submitting ? dict.common.loading : dict.scorer.startPlayBtn}
           </Button>
         </form>
       </div>
@@ -479,16 +482,6 @@ export function OpeningLineupModal({
 // ============================================================================
 // 2. Wicket Modal (+ optional BATTER_IN chaining)
 // ============================================================================
-
-const WICKET_LABELS: Record<WicketType, string> = {
-  BOWLED: bn.scorer.wicketBowled,
-  CAUGHT: bn.scorer.wicketCaught,
-  RUN_OUT: bn.scorer.wicketRunOut,
-  STUMPED: bn.scorer.wicketStumped,
-  LBW: bn.scorer.wicketLbw,
-  HIT_WICKET: bn.scorer.wicketHitWicket,
-  OTHER: bn.scorer.wicketOther,
-};
 
 function getAllowedWicketTypes(extraType: ExtraType): WicketType[] {
   if (extraType === "WIDE") {
@@ -541,6 +534,17 @@ export function WicketModal({
   onConfirm,
   onClose,
 }: WicketModalProps) {
+  const dict = useDict();
+  const locale = useLocale();
+  const wicketLabels: Record<WicketType, string> = {
+    BOWLED: dict.scorer.wicketBowled,
+    CAUGHT: dict.scorer.wicketCaught,
+    RUN_OUT: dict.scorer.wicketRunOut,
+    STUMPED: dict.scorer.wicketStumped,
+    LBW: dict.scorer.wicketLbw,
+    HIT_WICKET: dict.scorer.wicketHitWicket,
+    OTHER: dict.scorer.wicketOther,
+  };
   const currentStrikerId = innings.currentStrikerId || "";
   const [extraType, setExtraType] = useState<ExtraType>("NONE");
   const allowedWickets = useMemo(() => getAllowedWicketTypes(extraType), [extraType]);
@@ -655,7 +659,7 @@ export function WicketModal({
       <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 w-full max-w-lg rounded-t-2xl sm:rounded-2xl border-t sm:border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4 max-h-[92vh] overflow-y-auto shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
           <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-            {bn.scorer.wicketModalTitle}
+            {dict.scorer.wicketModalTitle}
           </h3>
           <Button
             type="button"
@@ -671,16 +675,16 @@ export function WicketModal({
           {/* Delivery Type */}
           <div className="space-y-1.5">
             <label className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
-              {bn.scorer.deliveryTypeLabel}
+              {dict.scorer.deliveryTypeLabel}
             </label>
             <div className="grid grid-cols-3 gap-2">
               {(
                 [
-                  { key: "NONE", label: bn.scorer.deliveryNormal },
-                  { key: "WIDE", label: bn.scorer.deliveryWide },
-                  { key: "NO_BALL", label: bn.scorer.deliveryNoBall },
-                  { key: "BYE", label: bn.scorer.deliveryBye },
-                  { key: "LEG_BYE", label: bn.scorer.deliveryLegBye },
+                  { key: "NONE", label: dict.scorer.deliveryNormal },
+                  { key: "WIDE", label: dict.scorer.deliveryWide },
+                  { key: "NO_BALL", label: dict.scorer.deliveryNoBall },
+                  { key: "BYE", label: dict.scorer.deliveryBye },
+                  { key: "LEG_BYE", label: dict.scorer.deliveryLegBye },
                 ] as const
               ).map((d) => (
                 <button
@@ -702,7 +706,7 @@ export function WicketModal({
           {/* Wicket Type */}
           <div className="space-y-1.5">
             <label className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
-              {bn.scorer.wicketTypeLabel}
+              {dict.scorer.wicketTypeLabel}
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {allowedWickets.map((wt) => (
@@ -716,7 +720,7 @@ export function WicketModal({
                       : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:border-slate-300"
                   }`}
                 >
-                  {WICKET_LABELS[wt]}
+                  {wicketLabels[wt]}
                 </button>
               ))}
             </div>
@@ -726,7 +730,7 @@ export function WicketModal({
           {canPickOutPlayer && (
             <div className="space-y-1.5">
               <label className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
-                {bn.scorer.outBatterLabel}
+                {dict.scorer.outBatterLabel}
               </label>
               <div className="grid grid-cols-2 gap-2">
                 {[strikerBatter, nonStrikerBatter]
@@ -754,14 +758,14 @@ export function WicketModal({
           {needsFielder && (
             <div className="space-y-1.5">
               <label className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
-                {bn.scorer.fielderLabel}
+                {dict.scorer.fielderLabel}
               </label>
               <select
                 value={fielderId}
                 onChange={(e) => setFielderId(e.target.value)}
                 className="w-full min-h-[48px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm font-bold text-slate-900 dark:text-slate-100"
               >
-                <option value="">{bn.scorer.choosePlayerPlaceholder}</option>
+                <option value="">{dict.scorer.choosePlayerPlaceholder}</option>
                 {bowlingPlayers.map((p) => (
                   <option key={p.playerId} value={p.playerId}>
                     {p.playerName || p.playerId}
@@ -775,7 +779,7 @@ export function WicketModal({
           {wicketType === "RUN_OUT" && (
             <div className="space-y-2">
               <label className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
-                {bn.scorer.runsRanLabel}
+                {dict.scorer.runsRanLabel}
               </label>
               <div className="grid grid-cols-4 gap-2">
                 {[0, 1, 2, 3].map((r) => (
@@ -789,7 +793,7 @@ export function WicketModal({
                         : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                     }`}
                   >
-                    {toBengaliDigits(r)}
+                    {formatDigits(r, locale)}
                   </button>
                 ))}
               </div>
@@ -802,12 +806,12 @@ export function WicketModal({
                     className="size-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                   />
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                    {bn.scorer.crossedOnWicketLabel}
+                    {dict.scorer.crossedOnWicketLabel}
                   </span>
                 </label>
                 <InfoHint
-                  content="রান আউটের বল ডেলিভারির সময় বা থ্রো করার পূর্বে ব্যাটাররা ক্রিজে পরস্পরকে অতিক্রম (cross) করলে এটি নির্বাচন করুন।"
-                  label="প্রান্ত বদল সংক্রান্ত তথ্য"
+                  content={dict.scorer.crossedEndsHintContent}
+                  label={dict.scorer.crossedEndsHintLabel}
                 />
               </div>
             </div>
@@ -817,14 +821,14 @@ export function WicketModal({
           {needsNextBatterPicker && (
             <div className="space-y-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 p-3">
               <label className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
-                {bn.scorer.nextBatterOptionalLabel}
+                {dict.scorer.nextBatterOptionalLabel}
               </label>
               <select
                 value={nextBatterId}
                 onChange={(e) => setNextBatterId(e.target.value)}
                 className="w-full min-h-[48px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm font-bold text-slate-900 dark:text-slate-100"
               >
-                <option value="">{bn.scorer.skipNextBatter}</option>
+                <option value="">{dict.scorer.skipNextBatter}</option>
                 {availableNextBatters.map((p) => {
                   const isHurt = innings.battingCard.some(
                     (b) => b.playerId === p.playerId && b.isRetiredHurt
@@ -832,7 +836,7 @@ export function WicketModal({
                   return (
                     <option key={p.playerId} value={p.playerId}>
                       {p.playerName || p.playerId}
-                      {isHurt ? ` (${bn.scorer.retiredHurtReturnTag})` : ""}
+                      {isHurt ? ` (${dict.scorer.retiredHurtReturnTag})` : ""}
                     </option>
                   );
                 })}
@@ -845,7 +849,7 @@ export function WicketModal({
             disabled={submitting}
             className="w-full min-h-[48px] bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold rounded-xl shadow-xs"
           >
-            {submitting ? bn.common.loading : bn.scorer.confirmWicketBtn}
+            {submitting ? dict.common.loading : dict.scorer.confirmWicketBtn}
           </Button>
         </form>
       </div>
@@ -870,6 +874,8 @@ export function BowlerChangeModal({
   onSelectBowler: (bowlerId: string) => Promise<void>;
   onClose: () => void;
 }) {
+  const dict = useDict();
+  const locale = useLocale();
   const maxBallsPerBowler =
     (innings.isSuperOver ? 1 : rules.maxOversPerBowler) * rules.ballsPerOver;
   const bowlingPlayers = useMemo(
@@ -882,7 +888,7 @@ export function BowlerChangeModal({
       <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 w-full max-w-lg rounded-t-2xl sm:rounded-2xl border-t sm:border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4 max-h-[85vh] overflow-y-auto shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
           <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-            {bn.scorer.bowlerModalTitle}
+            {dict.scorer.bowlerModalTitle}
           </h3>
           <Button
             type="button"
@@ -925,21 +931,21 @@ export function BowlerChangeModal({
                     {p.playerName || p.playerId}
                   </div>
                   <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    {toBengaliDigits(stats?.oversFormatted ?? "0.0")}{" "}
-                    {bn.scorer.oversProgressSuffix} •{" "}
-                    {toBengaliDigits(stats?.runsConceded ?? 0)}{" "}
-                    {bn.scorer.runsWord} • {toBengaliDigits(stats?.wickets ?? 0)}{" "}
-                    {bn.quickResult.wicketsTaken}
+                    {formatDigits(stats?.oversFormatted ?? "0.0", locale)}{" "}
+                    {dict.scorer.oversProgressSuffix} •{" "}
+                    {formatDigits(stats?.runsConceded ?? 0, locale)}{" "}
+                    {dict.scorer.runsWord} • {formatDigits(stats?.wickets ?? 0, locale)}{" "}
+                    {dict.quickResult.wicketsTaken}
                   </div>
                 </div>
 
                 {quotaReached ? (
                   <Badge className="bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 text-[10px] border-amber-200 dark:border-amber-800">
-                    {bn.scorer.bowlerQuotaExceededTag}
+                    {dict.scorer.bowlerQuotaExceededTag}
                   </Badge>
                 ) : consecutiveBlocked ? (
                   <Badge className="bg-rose-100 dark:bg-rose-950/60 text-rose-900 dark:text-rose-200 text-[10px] border-rose-200 dark:border-rose-800">
-                    {bn.scorer.consecutiveOverBlockedTag}
+                    {dict.scorer.consecutiveOverBlockedTag}
                   </Badge>
                 ) : (
                   <Check className="size-4 text-emerald-600 shrink-0" />
@@ -968,6 +974,7 @@ export function BatterInModal({
   onSelectBatter: (batterId: string) => Promise<void>;
   onClose: () => void;
 }) {
+  const dict = useDict();
   const available = useMemo(() => {
     const blockedIds = new Set<string>();
     for (const b of innings.battingCard) {
@@ -983,7 +990,7 @@ export function BatterInModal({
       <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 w-full max-w-lg rounded-t-2xl sm:rounded-2xl border-t sm:border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4 max-h-[85vh] overflow-y-auto shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
           <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-            {bn.scorer.batterInModalTitle}
+            {dict.scorer.batterInModalTitle}
           </h3>
           <Button
             type="button"
@@ -1012,7 +1019,7 @@ export function BatterInModal({
                 </span>
                 {existing?.isRetiredHurt && (
                   <Badge className="bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 text-[10px] border-amber-200 dark:border-amber-800">
-                    {bn.scorer.retiredHurtReturnTag}
+                    {dict.scorer.retiredHurtReturnTag}
                   </Badge>
                 )}
               </button>
@@ -1043,6 +1050,7 @@ export function RetiredModal({
   }) => Promise<void>;
   onClose: () => void;
 }) {
+  const dict = useDict();
   const creaseOrHurt = useMemo(() => {
     return innings.battingCard.filter(
       (b) => b.isAtCrease || (b.isRetiredHurt && !b.isOut)
@@ -1086,7 +1094,7 @@ export function RetiredModal({
       <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 w-full max-w-lg rounded-t-2xl sm:rounded-2xl border-t sm:border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4 max-h-[85vh] overflow-y-auto shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
           <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-            {bn.scorer.retiredModalTitle}
+            {dict.scorer.retiredModalTitle}
           </h3>
           <Button
             type="button"
@@ -1101,7 +1109,7 @@ export function RetiredModal({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <label className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
-              {bn.scorer.retiredOutgoingLabel}
+              {dict.scorer.retiredOutgoingLabel}
             </label>
             <div className="grid grid-cols-1 gap-2">
               {creaseOrHurt.map((b) => (
@@ -1121,7 +1129,7 @@ export function RetiredModal({
                   </span>
                   {b.isRetiredHurt && (
                     <Badge className="bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 text-[10px]">
-                      {bn.scorer.retiredHurtReturnTag}
+                      {dict.scorer.retiredHurtReturnTag}
                     </Badge>
                   )}
                 </button>
@@ -1132,11 +1140,11 @@ export function RetiredModal({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <label className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
-                {bn.scorer.retiredReasonLabel}
+                {dict.scorer.retiredReasonLabel}
               </label>
               <InfoHint
-                content="আঘাতজনিত (Hurt) কারণে রিটায়ার করলে পরবর্তীতে পুনরায় ব্যাটিংয়ে নামা সম্ভব। স্বেচ্ছায় রিটায়ার্ড হলে আউট গণ্য হবে।"
-                label="রিটায়ার্ড সংক্রান্ত নিয়ম"
+                content={dict.scorer.retiredHintContent}
+                label={dict.scorer.retiredHintLabel}
               />
             </div>
             <div className="grid grid-cols-1 gap-2">
@@ -1149,7 +1157,7 @@ export function RetiredModal({
                     : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                 }`}
               >
-                {bn.scorer.retiredHurtLabel}
+                {dict.scorer.retiredHurtLabel}
               </button>
               <button
                 type="button"
@@ -1160,7 +1168,7 @@ export function RetiredModal({
                     : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                 }`}
               >
-                {bn.scorer.retiredOutLabel}
+                {dict.scorer.retiredOutLabel}
               </button>
             </div>
           </div>
@@ -1168,14 +1176,14 @@ export function RetiredModal({
           {availableIncoming.length > 0 && (
             <div className="space-y-1.5">
               <label className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
-                {bn.scorer.retiredIncomingLabel}
+                {dict.scorer.retiredIncomingLabel}
               </label>
               <select
                 value={incomingPlayerId}
                 onChange={(e) => setIncomingPlayerId(e.target.value)}
                 className="w-full min-h-[48px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm font-bold text-slate-900 dark:text-slate-100"
               >
-                <option value="">{bn.scorer.skipNextBatter}</option>
+                <option value="">{dict.scorer.skipNextBatter}</option>
                 {availableIncoming.map((p) => (
                   <option key={p.playerId} value={p.playerId}>
                     {p.playerName || p.playerId}
@@ -1190,7 +1198,7 @@ export function RetiredModal({
             disabled={submitting || !outgoingPlayerId}
             className="w-full min-h-[48px] bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold rounded-xl shadow-xs"
           >
-            {submitting ? bn.common.loading : bn.scorer.confirmRetiredBtn}
+            {submitting ? dict.common.loading : dict.scorer.confirmRetiredBtn}
           </Button>
         </form>
       </div>
@@ -1218,6 +1226,8 @@ export function ExtrasModal({
   }) => Promise<void>;
   onClose: () => void;
 }) {
+  const dict = useDict();
+  const locale = useLocale();
   const [byeKind, setByeKind] = useState<"BYE" | "LEG_BYE">("BYE");
   const [runsOffBat, setRunsOffBat] = useState<number>(0);
   const [runsRan, setRunsRan] = useState<number>(
@@ -1262,14 +1272,14 @@ export function ExtrasModal({
           <div className="flex items-center gap-2">
             <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
               {initialKind === "WIDE"
-                ? bn.scorer.wideModalTitle
+                ? dict.scorer.wideModalTitle
                 : initialKind === "NO_BALL"
-                  ? bn.scorer.noBallModalTitle
-                  : bn.scorer.byeLegByeModalTitle}
+                  ? dict.scorer.noBallModalTitle
+                  : dict.scorer.byeLegByeModalTitle}
             </h3>
             <InfoHint
-              content="ওয়াইড বা নো-বল হলে অতিরিক্ত রানের সাথে দৌড়ে নেওয়া রান যোগ করা যায়।"
-              label="অতিরিক্ত রান নিয়ম"
+              content={dict.scorer.extrasHintContent}
+              label={dict.scorer.extrasHintLabel}
             />
           </div>
           <Button
@@ -1293,7 +1303,7 @@ export function ExtrasModal({
                   : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
               }`}
             >
-              {bn.scorer.extraTypeToggleBye}
+              {dict.scorer.extraTypeToggleBye}
             </button>
             <button
               type="button"
@@ -1304,7 +1314,7 @@ export function ExtrasModal({
                   : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
               }`}
             >
-              {bn.scorer.extraTypeToggleLegBye}
+              {dict.scorer.extraTypeToggleLegBye}
             </button>
           </div>
         )}
@@ -1312,7 +1322,7 @@ export function ExtrasModal({
         {initialKind === "NO_BALL" && (
           <div className="space-y-1.5">
             <label className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
-              {bn.scorer.runsOffBatLabel}
+              {dict.scorer.runsOffBatLabel}
             </label>
             <div className="grid grid-cols-6 gap-2">
               {[0, 1, 2, 3, 4, 6].map((r) => (
@@ -1329,7 +1339,7 @@ export function ExtrasModal({
                       : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                   }`}
                 >
-                  {toBengaliDigits(r)}
+                  {formatDigits(r, locale)}
                 </button>
               ))}
             </div>
@@ -1338,7 +1348,7 @@ export function ExtrasModal({
 
         <div className="space-y-1.5">
           <label className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
-            {bn.scorer.extraRunsRanLabel}
+            {dict.scorer.extraRunsRanLabel}
           </label>
           <div className="grid grid-cols-5 gap-2">
             {(initialKind === "BYE_OR_LEGBYE" ? [1, 2, 3, 4] : [0, 1, 2, 3, 4]).map(
@@ -1353,7 +1363,7 @@ export function ExtrasModal({
                       : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                   }`}
                 >
-                  {toBengaliDigits(r)}
+                  {formatDigits(r, locale)}
                 </button>
               )
             )}
@@ -1366,7 +1376,7 @@ export function ExtrasModal({
           onClick={handleConfirm}
           className="w-full min-h-[48px] bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold rounded-xl shadow-xs"
         >
-          {submitting ? bn.common.loading : bn.scorer.confirmExtraBtn}
+          {submitting ? dict.common.loading : dict.scorer.confirmExtraBtn}
         </Button>
       </div>
     </div>
@@ -1388,6 +1398,7 @@ export function TakeoverConfirmModal({
   onConfirm: () => Promise<void>;
   onClose: () => void;
 }) {
+  const dict = useDict();
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4">
       <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-xl">
@@ -1397,10 +1408,10 @@ export function TakeoverConfirmModal({
           </div>
           <div className="space-y-1">
             <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-              {bn.scorer.takeoverConfirmTitle}
+              {dict.scorer.takeoverConfirmTitle}
             </h3>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              {bn.scorer.takeoverConfirmDesc}
+              {dict.scorer.takeoverConfirmDesc}
             </p>
           </div>
         </div>
@@ -1419,7 +1430,7 @@ export function TakeoverConfirmModal({
             onClick={onClose}
             className="min-h-[48px] border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold rounded-xl"
           >
-            {bn.common.cancel}
+            {dict.common.cancel}
           </Button>
           <Button
             type="button"
@@ -1427,7 +1438,7 @@ export function TakeoverConfirmModal({
             onClick={onConfirm}
             className="min-h-[48px] bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl shadow-xs"
           >
-            {submitting ? bn.common.loading : bn.scorer.takeoverConfirmBtn}
+            {submitting ? dict.common.loading : dict.scorer.takeoverConfirmBtn}
           </Button>
         </div>
       </div>

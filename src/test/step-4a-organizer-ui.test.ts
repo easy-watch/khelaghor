@@ -79,7 +79,7 @@ describe("Step 4A Minimal UI Redesign - Organizer & Player Merge", () => {
       "utf-8"
     );
     expect(teamsContent).toContain("member.player.isMinor");
-    expect(teamsContent).toContain("bn.squad.isMinor");
+    expect(teamsContent).toContain("dict.squad.isMinor");
   });
 
   it("verifies mobile-first >=44px tap targets across organizer views", () => {
@@ -138,7 +138,7 @@ describe("Live Match Center Tab & Panel (লাইভ কেন্দ্র)", (
       ),
       "utf-8"
     );
-    expect(tabsContent).toContain("bn.liveCenter.tabTitle");
+    expect(tabsContent).toContain("dict.liveCenter.tabTitle");
     expect(tabsContent).toContain("liveMatchCount");
     expect(tabsContent).toContain("animate-ping");
     expect(tabsContent).toContain("<LiveMatchCenterPanel");
@@ -156,7 +156,7 @@ describe("Live Match Center Tab & Panel (লাইভ কেন্দ্র)", (
     expect(panelContent).toContain('document.visibilityState === "visible"');
     expect(panelContent).toContain("visibilitychange");
     expect(panelContent).toContain("/api/public/matches/");
-    expect(panelContent).toContain("toBengaliDigits");
+    expect(panelContent).toContain("formatDigits");
     expect(panelContent).toContain("InfoHint");
     expect(panelContent).toContain("ScorerPinManager");
     expect(panelContent).toContain("min-h-[44px]");
@@ -215,11 +215,11 @@ describe("Unified Sticky Header & OrganizerProfileMenu", () => {
     expect(tabsContent).toContain("lg:hidden");
     expect(tabsContent).toContain("overflow-x-auto");
     expect(tabsContent).toContain("OrganizerProfileMenu");
-    expect(tabsContent).toContain("bn.organizerHeader.tabFixtures");
-    expect(tabsContent).toContain("bn.organizerHeader.tabTeams");
-    expect(tabsContent).toContain("bn.organizerHeader.tabSettings");
+    expect(tabsContent).toContain("dict.organizerHeader.tabFixtures");
+    expect(tabsContent).toContain("dict.organizerHeader.tabTeams");
+    expect(tabsContent).toContain("dict.organizerHeader.tabSettings");
     expect(tabsContent).toContain("tournamentSummary");
-    expect(tabsContent).toContain("aria-label={bn.organizerHeader.myTournaments}");
+    expect(tabsContent).toContain("aria-label={dict.organizerHeader.myTournaments}");
     expect(tabsContent).not.toContain("backToTournaments");
     expect(tabsContent).not.toContain("ChevronLeft");
   });
@@ -239,8 +239,8 @@ describe("Unified Sticky Header & OrganizerProfileMenu", () => {
     expect(menuContent).toContain('href="/organizer"');
     expect(menuContent).toContain('href="/organizer/tournaments/new"');
     expect(menuContent).toContain("organizerSignOutAction");
-    expect(menuContent).toContain("bn.auth.signOut");
-    expect(menuContent).toContain("bn.organizerHeader.organizerBadge");
+    expect(menuContent).toContain("dict.auth.signOut");
+    expect(menuContent).toContain("dict.organizerHeader.organizerBadge");
   });
 
   it("verifies tournaments/[id]/page.tsx passes organizerUser and relocates quick actions into summary card", () => {
@@ -253,9 +253,9 @@ describe("Unified Sticky Header & OrganizerProfileMenu", () => {
     );
     expect(pageContent).toContain("organizerUser={{");
     expect(pageContent).toContain("tournamentSummary={tournamentSummaryCard}");
-    expect(pageContent).toContain("bn.organizerHeader.registrationForm");
-    expect(pageContent).toContain("bn.organizerHeader.printScoresheet");
-    expect(pageContent).toContain("bn.organizerHeader.publicHub");
+    expect(pageContent).toContain("dict.organizerHeader.registrationForm");
+    expect(pageContent).toContain("dict.organizerHeader.printScoresheet");
+    expect(pageContent).toContain("dict.organizerHeader.publicHub");
 
     const organizerPageContent = fs.readFileSync(
       path.join(process.cwd(), "src/app/organizer/page.tsx"),
@@ -292,8 +292,8 @@ describe("Redesigned /organizer SaaS Dashboard", () => {
     expect(pageContent).toContain("sticky top-0 z-30");
     expect(pageContent).toContain("backdrop-blur");
     expect(pageContent).toContain("border-b border-slate-200");
-    expect(pageContent).toContain("bn.app.name");
-    expect(pageContent).toContain("bn.organizerDashboard.publicHomeLink");
+    expect(pageContent).toContain("dict.app.name");
+    expect(pageContent).toContain("dict.organizerDashboard.publicHomeLink");
     expect(pageContent).toContain("OrganizerProfileMenu");
     expect(pageContent).toContain("min-h-[44px]");
 
@@ -317,26 +317,26 @@ describe("Redesigned /organizer SaaS Dashboard", () => {
     expect(clientContent).toContain("grid-cols-2 sm:grid-cols-3");
     expect(clientContent).toContain("col-span-2 sm:col-span-1");
     expect(clientContent).toContain("grid-cols-1 md:grid-cols-2");
-    expect(clientContent).toContain("toBengaliDigits");
-    expect(clientContent).toContain("formatBanglaDate");
+    expect(clientContent).toContain("formatDigits");
+    expect(clientContent).toContain("formatLocalizedDate");
     expect(clientContent).toContain("min-h-[44px]");
 
-    // Dynamic format mapping (no hardcoded bn.tournament.formatKnockout)
-    expect(clientContent).not.toContain("bn.tournament.formatKnockout");
-    expect(clientContent).toContain("bn.organizerDashboard.formatKnockout");
-    expect(clientContent).toContain("bn.organizerDashboard.formatGroupKnockout");
-    expect(clientContent).toContain("bn.organizerDashboard.formatSingleLeague");
+    // Dynamic format mapping (no hardcoded dict.tournament.formatKnockout)
+    expect(clientContent).not.toContain("dict.tournament.formatKnockout");
+    expect(clientContent).toContain("dict.organizerDashboard.formatKnockout");
+    expect(clientContent).toContain("dict.organizerDashboard.formatGroupKnockout");
+    expect(clientContent).toContain("dict.organizerDashboard.formatSingleLeague");
 
     // Status filter tabs
-    expect(clientContent).toContain("bn.organizerDashboard.filterAll");
-    expect(clientContent).toContain("bn.organizerDashboard.filterOngoing");
-    expect(clientContent).toContain("bn.organizerDashboard.filterDraft");
-    expect(clientContent).toContain("bn.organizerDashboard.filterCompleted");
-    expect(clientContent).toContain("bn.organizerDashboard.filterArchived");
+    expect(clientContent).toContain("dict.organizerDashboard.filterAll");
+    expect(clientContent).toContain("dict.organizerDashboard.filterOngoing");
+    expect(clientContent).toContain("dict.organizerDashboard.filterDraft");
+    expect(clientContent).toContain("dict.organizerDashboard.filterCompleted");
+    expect(clientContent).toContain("dict.organizerDashboard.filterArchived");
 
     // Card footer actions
-    expect(clientContent).toContain("bn.organizerHeader.publicHub");
-    expect(clientContent).toContain("bn.tournament.manageTournament");
+    expect(clientContent).toContain("dict.organizerHeader.publicHub");
+    expect(clientContent).toContain("dict.tournament.manageTournament");
   });
 });
 

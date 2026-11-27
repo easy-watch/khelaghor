@@ -13,8 +13,8 @@ import {
   Clock,
   Lock,
 } from "lucide-react";
-import { bn } from "@/lib/i18n/bn";
-import { formatBanglaDateTime, toBengaliDigits } from "@/lib/format/bangla";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
+import { formatDigits, formatLocalizedDateTime } from "@/lib/i18n/config";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -78,6 +78,8 @@ export function ScorerPinManager({
   defaultMatchId = null,
   onClose,
 }: ScorerPinManagerProps) {
+  const dict = useDict();
+  const locale = useLocale();
   const [fetchState, dispatch] = useReducer(fetchReducer, { status: "idle" });
 
   const links: ScorerPinLinkItem[] =
@@ -107,7 +109,7 @@ export function ScorerPinManager({
     try {
       const res = await fetch(`/api/tournaments/${tournamentId}/scorer-links`);
       const data = (await res.json()) as { links?: ScorerPinLinkItem[]; error?: string };
-      if (!res.ok) throw new Error(data.error ?? bn.common.error);
+      if (!res.ok) throw new Error(data.error ?? dict.common.error);
       const fetchedAt = Date.now();
       const enriched = (data.links ?? []).map((item) => ({
         ...item,
@@ -115,9 +117,9 @@ export function ScorerPinManager({
       }));
       dispatch({ type: "ok", links: enriched });
     } catch (err) {
-      dispatch({ type: "err", message: err instanceof Error ? err.message : bn.common.error });
+      dispatch({ type: "err", message: err instanceof Error ? err.message : dict.common.error });
     }
-  }, [tournamentId]);
+  }, [tournamentId, dict.common.error]);
 
   useEffect(() => {
     void fetchLinks();
@@ -144,7 +146,7 @@ export function ScorerPinManager({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || bn.common.error);
+        throw new Error(data.error || dict.common.error);
       }
 
       setCreatedSecret({
@@ -157,7 +159,7 @@ export function ScorerPinManager({
       setCustomPin("");
       await fetchLinks();
     } catch (err) {
-      setMutationError(err instanceof Error ? err.message : bn.common.error);
+      setMutationError(err instanceof Error ? err.message : dict.common.error);
     } finally {
       setCreating(false);
     }
@@ -173,11 +175,11 @@ export function ScorerPinManager({
       );
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || bn.common.error);
+        throw new Error(data.error || dict.common.error);
       }
       await fetchLinks();
     } catch (err) {
-      setMutationError(err instanceof Error ? err.message : bn.common.error);
+      setMutationError(err instanceof Error ? err.message : dict.common.error);
     } finally {
       setRevokingId(null);
     }
@@ -192,7 +194,7 @@ export function ScorerPinManager({
       ? `${origin}/scorer/${targetMatchId}?token=${encodeURIComponent(createdSecret.linkToken)}`
       : `${origin}/scorer/<MATCH_ID>?token=${encodeURIComponent(createdSecret.linkToken)}`;
 
-    return `${tournamentName} — ${createdSecret.staff.label}\n${bn.scorerPin.pinCodeLabel} ${createdSecret.pin}\n${url}`;
+    return `${tournamentName} — ${createdSecret.staff.label}\n${dict.scorerPin.pinCodeLabel} ${createdSecret.pin}\n${url}`;
   };
 
   const handleCopySecret = async () => {
@@ -227,13 +229,13 @@ export function ScorerPinManager({
           <div className="space-y-1">
             <h3 className="text-base sm:text-lg font-extrabold flex items-center gap-2 text-slate-900 dark:text-slate-100">
               <KeyRound className="size-5 text-emerald-600 shrink-0" />
-              <span>{bn.scorerPin.managerTitle}</span>
+              <span>{dict.scorerPin.managerTitle}</span>
               <InfoHint
-                label="স্কোরার পিন ও লিঙ্ক তথ্য"
-                content="ম্যাজিক লিঙ্ক সরাসরি ব্রাউজারে সেশন খুলে দেয়, আর ৬-সংখ্যার পিন দিয়ে যেকোনো ফোনে সহজে লগইন করা যায়।"
+                label={dict.scorerPin.managerHintLabel}
+                content={dict.scorerPin.managerHintContent}
               />
             </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400">{bn.scorerPin.managerDesc}</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400">{dict.scorerPin.managerDesc}</p>
           </div>
           <Button
             type="button"
@@ -258,18 +260,18 @@ export function ScorerPinManager({
           <div className="rounded-xl border-2 border-emerald-500/80 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-extrabold text-emerald-950 dark:text-emerald-100">
-                {bn.scorerPin.createdSuccessTitle}
+                {dict.scorerPin.createdSuccessTitle}
               </span>
               <Badge className="bg-emerald-600 text-white text-xs">
                 {createdSecret.staff.label}
               </Badge>
             </div>
             <p className="text-xs text-amber-900 dark:text-amber-200 bg-amber-100/80 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 rounded-lg px-2.5 py-1.5 font-medium">
-              {bn.scorerPin.createdOnceWarning}
+              {dict.scorerPin.createdOnceWarning}
             </p>
             <div className="rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 p-3 flex items-center justify-between gap-3">
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                {bn.scorerPin.pinCodeLabel}
+                {dict.scorerPin.pinCodeLabel}
               </span>
               <span className="text-2xl font-black tracking-widest text-slate-900 dark:text-slate-100 font-mono">
                 {createdSecret.pin}
@@ -287,7 +289,7 @@ export function ScorerPinManager({
                 ) : (
                   <Copy className="size-4" />
                 )}
-                <span>{copiedSecret ? bn.scorerPin.copiedSuccess : bn.scorerPin.copyPinLinkBtn}</span>
+                <span>{copiedSecret ? dict.scorerPin.copiedSuccess : dict.scorerPin.copyPinLinkBtn}</span>
               </Button>
               <Button
                 type="button"
@@ -296,7 +298,7 @@ export function ScorerPinManager({
                 className="min-h-[44px] flex-1 border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-xs font-bold gap-1.5 rounded-xl transition-colors"
               >
                 <Share2 className="size-4 text-emerald-600 dark:text-emerald-400" />
-                <span>{bn.scorerPin.shareWhatsAppBtn}</span>
+                <span>{dict.scorerPin.shareWhatsAppBtn}</span>
               </Button>
             </div>
           </div>
@@ -306,12 +308,12 @@ export function ScorerPinManager({
         <form onSubmit={handleCreate} className="space-y-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 p-4">
           <div className="space-y-1">
             <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
-              {bn.scorerPin.labelInput}
+              {dict.scorerPin.labelInput}
             </label>
             <Input
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              placeholder={bn.scorerPin.labelPlaceholder}
+              placeholder={dict.scorerPin.labelPlaceholder}
               required
               maxLength={60}
               className="min-h-[44px] bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
@@ -322,11 +324,11 @@ export function ScorerPinManager({
             <div className="space-y-1">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                  {bn.scorerPin.scopeLabel}
+                  {dict.scorerPin.scopeLabel}
                 </label>
                 <InfoHint
-                  label="অ্যাক্সেস সীমা সংক্রান্ত তথ্য"
-                  content="স্কোরার পুরো টুর্নামেন্টের সব ম্যাচে স্কোর করবেন নাকি শুধুমাত্র একটি নির্দিষ্ট ম্যাচে প্রবেশ করতে পারবেন তা নির্বাচন করুন।"
+                  label={dict.scorerPin.scopeHintLabel}
+                  content={dict.scorerPin.scopeHintContent}
                 />
               </div>
               <select
@@ -334,10 +336,10 @@ export function ScorerPinManager({
                 onChange={(e) => setScopedMatchId(e.target.value)}
                 className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-semibold text-slate-900 dark:text-slate-100"
               >
-                <option value="">{bn.scorerPin.scopeAllMatches}</option>
+                <option value="">{dict.scorerPin.scopeAllMatches}</option>
                 {matches.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {bn.fixtures.matchNumber} {toBengaliDigits(m.matchNo)} ({m.teamAName} vs{" "}
+                    {dict.fixtures.matchNumber} {formatDigits(m.matchNo, locale)} ({m.teamAName} vs{" "}
                     {m.teamBName})
                   </option>
                 ))}
@@ -346,18 +348,18 @@ export function ScorerPinManager({
 
             <div className="space-y-1">
               <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                {bn.scorerPin.expiryLabel}
+                {dict.scorerPin.expiryLabel}
               </label>
               <select
                 value={expiresInHours}
                 onChange={(e) => setExpiresInHours(e.target.value)}
                 className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-semibold text-slate-900 dark:text-slate-100"
               >
-                <option value="6">{bn.scorerPin.expiry6h}</option>
-                <option value="12">{bn.scorerPin.expiry12h}</option>
-                <option value="24">{bn.scorerPin.expiry24h}</option>
-                <option value="48">{bn.scorerPin.expiry48h}</option>
-                <option value="">{bn.scorerPin.expiryNone}</option>
+                <option value="6">{dict.scorerPin.expiry6h}</option>
+                <option value="12">{dict.scorerPin.expiry12h}</option>
+                <option value="24">{dict.scorerPin.expiry24h}</option>
+                <option value="48">{dict.scorerPin.expiry48h}</option>
+                <option value="">{dict.scorerPin.expiryNone}</option>
               </select>
             </div>
           </div>
@@ -365,17 +367,17 @@ export function ScorerPinManager({
           <div className="space-y-1">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                {bn.scorerPin.customPinLabel}
+                {dict.scorerPin.customPinLabel}
               </label>
               <InfoHint
-                label="কাস্টম পিন তথ্য"
-                content="খালি রাখলে স্বয়ংক্রিয়ভাবে ৬ সংখ্যার পিন তৈরি হবে। চাইলে ৬–৮ সংখ্যার নিজস্ব পিনও দিতে পারেন।"
+                label={dict.scorerPin.customPinHintLabel}
+                content={dict.scorerPin.customPinHintContent}
               />
             </div>
             <Input
               value={customPin}
               onChange={(e) => setCustomPin(e.target.value)}
-              placeholder={bn.scorerPin.customPinPlaceholder}
+              placeholder={dict.scorerPin.customPinPlaceholder}
               inputMode="numeric"
               maxLength={8}
               className="min-h-[44px] bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
@@ -388,23 +390,23 @@ export function ScorerPinManager({
             className="w-full min-h-[48px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2 rounded-xl shadow-xs transition-colors"
           >
             <PlusCircle className="size-4" />
-            {creating ? bn.scorerPin.generating : bn.scorerPin.generateBtn}
+            {creating ? dict.scorerPin.generating : dict.scorerPin.generateBtn}
           </Button>
         </form>
 
         {/* Active & Revoked PIN-Links List */}
         <div className="space-y-2">
           <h4 className="text-xs font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wide">
-            {bn.scorerPin.activeLinksTitle}
+            {dict.scorerPin.activeLinksTitle}
           </h4>
 
           {loading ? (
             <div className="py-4 text-center text-xs text-slate-500">
-              {bn.common.loading}
+              {dict.common.loading}
             </div>
           ) : links.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 py-5 text-center text-xs text-slate-500">
-              {bn.scorerPin.noLinksYet}
+              {dict.scorerPin.noLinksYet}
             </div>
           ) : (
             <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
@@ -426,15 +428,15 @@ export function ScorerPinManager({
                         </span>
                         {!item.isActive ? (
                           <Badge className="bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px]">
-                            {bn.scorerPin.statusRevoked}
+                            {dict.scorerPin.statusRevoked}
                           </Badge>
                         ) : isExpired ? (
                           <Badge className="bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 text-[10px]">
-                            {bn.scorerPin.statusExpired}
+                            {dict.scorerPin.statusExpired}
                           </Badge>
                         ) : (
                           <Badge className="bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800 text-[10px]">
-                            {bn.scorerPin.statusActive}
+                            {dict.scorerPin.statusActive}
                           </Badge>
                         )}
                       </div>
@@ -443,14 +445,14 @@ export function ScorerPinManager({
                         <span className="inline-flex items-center gap-1">
                           <Lock className="size-3 text-slate-400" />
                           {scopedMatch
-                            ? `${bn.scorerPin.scopeMatchPrefix} ${bn.fixtures.matchNumber} ${toBengaliDigits(scopedMatch.matchNo)}`
-                            : bn.scorerPin.scopeAllMatches}
+                            ? `${dict.scorerPin.scopeMatchPrefix} ${dict.fixtures.matchNumber} ${formatDigits(scopedMatch.matchNo, locale)}`
+                            : dict.scorerPin.scopeAllMatches}
                         </span>
                         {item.pinExpiresAt && (
                           <span className="inline-flex items-center gap-1">
                             <Clock className="size-3 text-slate-400" />
-                            {bn.scorerPin.expiresAtPrefix}{" "}
-                            {formatBanglaDateTime(item.pinExpiresAt)}
+                            {dict.scorerPin.expiresAtPrefix}{" "}
+                            {formatLocalizedDateTime(item.pinExpiresAt, locale)}
                           </span>
                         )}
                       </div>
@@ -468,8 +470,8 @@ export function ScorerPinManager({
                         <Trash2 className="size-3.5" />
                         <span>
                           {revokingId === item.id
-                            ? bn.scorerPin.revoking
-                            : bn.scorerPin.revokeBtn}
+                            ? dict.scorerPin.revoking
+                            : dict.scorerPin.revokeBtn}
                         </span>
                       </Button>
                     )}

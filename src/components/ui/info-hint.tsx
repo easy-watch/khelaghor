@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Popover } from "@base-ui/react/popover";
 import { Info } from "lucide-react";
+import { useDict } from "@/components/i18n/locale-provider";
 
 export interface InfoHintProps {
   /**
@@ -12,7 +13,6 @@ export interface InfoHintProps {
   content: React.ReactNode;
   /**
    * Accessible aria-label for screen readers.
-   * Default: "অতিরিক্ত তথ্য"
    */
   label?: string;
   /**
@@ -44,16 +44,19 @@ export interface InfoHintProps {
  */
 export function InfoHint({
   content,
-  label = "অতিরিক্ত তথ্য",
+  label,
   className = "",
   side = "top",
   align = "center",
 }: InfoHintProps) {
+  const dict = useDict();
+  const resolvedLabel = label ?? dict.common.infoHintLabel;
+
   return (
     <Popover.Root>
       <Popover.Trigger
         type="button"
-        aria-label={label}
+        aria-label={resolvedLabel}
         className={`inline-flex items-center justify-center p-2 min-w-[44px] min-h-[44px] -m-2 text-muted-foreground hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-full transition-colors cursor-pointer select-none ${className}`}
       >
         <Info className="w-3.5 h-3.5 shrink-0 opacity-80 hover:opacity-100" aria-hidden="true" />

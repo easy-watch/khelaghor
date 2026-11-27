@@ -29,8 +29,8 @@ describe("Step 5A: Field Scorer Experience Minimal UI Redesign", () => {
   describe("1. Strict Anti-Clutter & Outdoor Readability", () => {
     it("enforces brand name খেলাঘর only in Field Scorer UI and avoids English branding", () => {
       expect(bn.app.name).toBe("খেলাঘর");
-      expect(loginContent).toContain("bn.app.name");
-      expect(shellContent).toContain("bn.app.name");
+      expect(loginContent).toContain("dict.app.name");
+      expect(shellContent).toContain("dict.app.name");
     });
 
     it("verifies concise Bengali labels (<= 3 words) with no '/' dual-actions or English parentheticals", () => {
@@ -140,16 +140,16 @@ describe("Step 5A: Field Scorer Experience Minimal UI Redesign", () => {
 
     it("uses InfoHint for optional instructions (magic link vs pin, storage/sync, backup, rules)", () => {
       // PIN Manager: magic link vs pin explanation
-      expect(pinManagerContent).toContain("ম্যাজিক লিঙ্ক সরাসরি ব্রাউজারে সেশন খুলে দেয়");
+      expect(pinManagerContent).toContain("dict.scorerPin.managerHintContent");
       // Scorer Offline Shell: backup section description in InfoHint
-      expect(shellContent).toContain("bn.offline.backupSectionDesc");
+      expect(shellContent).toContain("dict.offline.backupSectionDesc");
       // Scorer Offline Shell: sync/storage explanation
-      expect(shellContent).toContain("স্টোরেজ ও সিঙ্ক সংক্রান্ত তথ্য");
+      expect(shellContent).toContain("dict.scorer.storageSyncHintLabel");
       // Scorer Modals: allotted overs & wicket crossing explanation
-      expect(modalsContent).toContain("সংক্ষিপ্ত ম্যাচ সংক্রান্ত তথ্য");
-      expect(modalsContent).toContain("প্রান্ত বদল সংক্রান্ত তথ্য");
-      expect(modalsContent).toContain("রিটায়ার্ড সংক্রান্ত নিয়ম");
-      expect(modalsContent).toContain("অতিরিক্ত রান নিয়ম");
+      expect(modalsContent).toContain("dict.scorer.shortenedMatchHintLabel");
+      expect(modalsContent).toContain("dict.scorer.crossedEndsHintLabel");
+      expect(modalsContent).toContain("dict.scorer.retiredHintLabel");
+      expect(modalsContent).toContain("dict.scorer.extrasHintLabel");
     });
   });
 

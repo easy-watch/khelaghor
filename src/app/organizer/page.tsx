@@ -2,7 +2,9 @@ import React, { Suspense } from "react";
 import Link from "next/link";
 import { auth, signIn } from "@/auth";
 import { db } from "@/lib/db";
-import { bn } from "@/lib/i18n/bn";
+import { bn, type Dictionary } from "@/lib/i18n/bn";
+import { getDictionary } from "@/lib/i18n/config";
+import { getServerLocale } from "@/lib/i18n/server";
 import { OrganizerProfileMenu } from "@/components/organizer/organizer-profile-menu";
 import { LanguageToggle } from "@/components/i18n/language-toggle";
 import {
@@ -14,25 +16,27 @@ import { LogIn, Trophy, Home } from "lucide-react";
 
 function OrganizerTopHeader({
   user,
+  dict,
 }: {
   user?: {
     name?: string | null;
     email?: string | null;
     image?: string | null;
   } | null;
+  dict: Dictionary;
 }) {
   return (
     <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
         <Link
           href="/organizer"
-          aria-label={bn.organizerHeader.myTournaments}
+          aria-label={dict.organizerHeader.myTournaments}
           className="min-h-[44px] inline-flex items-center gap-2 text-sm font-extrabold text-emerald-700 dark:text-emerald-400 tracking-tight shrink-0"
         >
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white shrink-0">
             <Trophy className="size-3.5" />
           </span>
-          <span>{bn.app.name}</span>
+          <span>{dict.app.name}</span>
         </Link>
 
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
@@ -41,7 +45,7 @@ function OrganizerTopHeader({
             className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 px-2.5 sm:px-3 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 transition-colors"
           >
             <Home className="size-3.5 text-slate-500 shrink-0" />
-            <span className="hidden sm:inline">{bn.organizerDashboard.publicHomeLink}</span>
+            <span className="hidden sm:inline">{dict.organizerDashboard.publicHomeLink}</span>
           </Link>
 
           <LanguageToggle />
@@ -54,12 +58,13 @@ function OrganizerTopHeader({
 }
 
 async function OrganizerDashboardContent() {
-  const session = await auth();
+  const [session, locale] = await Promise.all([auth(), getServerLocale()]);
+  const dict = getDictionary(locale);
 
   if (!session?.user?.id) {
     return (
       <>
-        <OrganizerTopHeader />
+        <OrganizerTopHeader dict={dict} />
         <div className="max-w-md mx-auto px-4 py-12">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs text-center space-y-5">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
@@ -67,10 +72,10 @@ async function OrganizerDashboardContent() {
             </div>
             <div className="space-y-1.5">
               <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                {bn.auth.organizerPanel}
+                {dict.auth.organizerPanel}
               </h1>
               <p className="text-sm text-slate-600 dark:text-slate-400">
-                {bn.organizerDashboard.signInPrompt}
+                {dict.organizerDashboard.signInPrompt}
               </p>
             </div>
             <form
@@ -84,7 +89,7 @@ async function OrganizerDashboardContent() {
                 className="w-full min-h-[44px] rounded-xl gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold"
               >
                 <LogIn className="h-4 w-4" />
-                {bn.auth.signInWithGoogle}
+                {dict.auth.signInWithGoogle}
               </Button>
             </form>
           </div>
@@ -153,6 +158,7 @@ async function OrganizerDashboardContent() {
   return (
     <>
       <OrganizerTopHeader
+        dict={dict}
         user={{
           name: session.user.name,
           email: session.user.email,

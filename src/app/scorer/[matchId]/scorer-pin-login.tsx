@@ -4,8 +4,9 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { KeyRound, ShieldCheck, AlertCircle, LogIn } from "lucide-react";
-import { bn } from "@/lib/i18n/bn";
-import { toBengaliDigits } from "@/lib/format/bangla";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
+import { LanguageToggle } from "@/components/i18n/language-toggle";
+import { formatDigits } from "@/lib/i18n/config";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -31,6 +32,8 @@ export function ScorerPinLoginCard({
   initialStaffId = null,
 }: ScorerPinLoginCardProps) {
   const router = useRouter();
+  const dict = useDict();
+  const locale = useLocale();
   const [pin, setPin] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -53,11 +56,11 @@ export function ScorerPinLoginCard({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || bn.scorerPin.invalidPinError);
+        throw new Error(data.error || dict.scorerPin.invalidPinError);
       }
       router.refresh();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : bn.scorerPin.invalidPinError);
+      setErrorMsg(err instanceof Error ? err.message : dict.scorerPin.invalidPinError);
     } finally {
       setSubmitting(false);
     }
@@ -83,14 +86,17 @@ export function ScorerPinLoginCard({
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-6 flex items-center justify-center overflow-x-hidden font-sans">
       <div className="w-full max-w-md space-y-4">
+        <div className="flex justify-end">
+          <LanguageToggle />
+        </div>
         {/* Match Context Card */}
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-1.5">
           <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-            {bn.app.name} • {tournamentName} • {roundName} • {bn.fixtures.matchNumber}{" "}
-            {toBengaliDigits(matchNo)}
+            {dict.app.name} • {tournamentName} • {roundName} • {dict.fixtures.matchNumber}{" "}
+            {formatDigits(matchNo, locale)}
           </div>
           <h1 className="text-lg font-extrabold text-slate-900 dark:text-slate-100 leading-snug">
-            {teamAName} {bn.match.vs} {teamBName}
+            {teamAName} {dict.match.vs} {teamBName}
           </h1>
         </div>
 
@@ -102,10 +108,10 @@ export function ScorerPinLoginCard({
             </div>
             <div className="space-y-1 min-w-0">
               <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-                {bn.scorerPin.loginTitle}
+                {dict.scorerPin.loginTitle}
               </h2>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                {bn.scorerPin.loginSubtitle}
+                {dict.scorerPin.loginSubtitle}
               </p>
             </div>
           </div>
@@ -121,10 +127,10 @@ export function ScorerPinLoginCard({
             <div className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 space-y-3">
               <div className="flex items-center gap-2 text-emerald-900 dark:text-emerald-100 font-extrabold text-sm">
                 <ShieldCheck className="size-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span>{bn.scorerPin.tokenDetectedTitle}</span>
+                <span>{dict.scorerPin.tokenDetectedTitle}</span>
               </div>
               <p className="text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed">
-                {bn.scorerPin.tokenDetectedDesc}
+                {dict.scorerPin.tokenDetectedDesc}
               </p>
               <Button
                 type="button"
@@ -132,7 +138,7 @@ export function ScorerPinLoginCard({
                 onClick={handleTokenSubmit}
                 className="w-full min-h-[48px] bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-xs transition-colors"
               >
-                {submitting ? bn.scorerPin.verifying : bn.scorerPin.enterWithTokenBtn}
+                {submitting ? dict.scorerPin.verifying : dict.scorerPin.enterWithTokenBtn}
               </Button>
             </div>
           )}
@@ -141,7 +147,7 @@ export function ScorerPinLoginCard({
             <div className="relative flex items-center py-1">
               <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
               <span className="shrink mx-3 text-[11px] font-bold text-slate-500">
-                {bn.scorerPin.orDivider}
+                {dict.scorerPin.orDivider}
               </span>
               <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
             </div>
@@ -153,13 +159,13 @@ export function ScorerPinLoginCard({
                 htmlFor="scorer-pin-input"
                 className="block text-xs font-bold text-slate-800 dark:text-slate-200"
               >
-                {bn.scorerPin.pinInputLabel}
+                {dict.scorerPin.pinInputLabel}
               </label>
               <Input
                 id="scorer-pin-input"
                 value={pin}
                 onChange={(e) => setPin(e.target.value)}
-                placeholder={bn.scorerPin.pinInputPlaceholder}
+                placeholder={dict.scorerPin.pinInputPlaceholder}
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 maxLength={8}
@@ -172,7 +178,7 @@ export function ScorerPinLoginCard({
               disabled={submitting || pin.trim().length < 4}
               className="w-full min-h-[48px] bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-xs transition-colors"
             >
-              {submitting ? bn.scorerPin.verifying : bn.scorerPin.verifyPinBtn}
+              {submitting ? dict.scorerPin.verifying : dict.scorerPin.verifyPinBtn}
             </Button>
           </form>
 
@@ -182,7 +188,7 @@ export function ScorerPinLoginCard({
               className="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
             >
               <LogIn className="size-4 text-slate-500" />
-              <span>{bn.scorerPin.organizerLoginLink}</span>
+              <span>{dict.scorerPin.organizerLoginLink}</span>
             </Link>
           </div>
         </div>

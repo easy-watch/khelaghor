@@ -3,8 +3,9 @@
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { bn } from "@/lib/i18n/bn";
-import { toBengaliDigits, fromBengaliDigits, formatWinMargin, WinType } from "@/lib/format/bangla";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
+import { formatDigits, formatWinMarginLocalized } from "@/lib/i18n/config";
+import { fromBengaliDigits, type WinType } from "@/lib/format/bangla";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { InfoHint } from "@/components/ui/info-hint";
@@ -117,6 +118,8 @@ export function QuickResultForm({
   initialData: InitialMatchData;
 }) {
   const router = useRouter();
+  const dict = useDict();
+  const locale = useLocale();
   const { match, rules } = initialData;
 
   const teamA = useMemo(
@@ -371,7 +374,7 @@ export function QuickResultForm({
   // Handle inline player creation
   const handleCreateInlinePlayer = async () => {
     if (!inlineName.trim()) {
-      setInlineError("খেলোয়াড়ের নাম আবশ্যক");
+      setInlineError(dict.quickResult.playerNameRequired);
       return;
     }
 
@@ -415,7 +418,7 @@ export function QuickResultForm({
       setInlineArea("");
       setShowInlineAddModal(false);
     } catch (err: unknown) {
-      setInlineError(err instanceof Error ? err.message : "সমস্যা হয়েছে");
+      setInlineError(err instanceof Error ? err.message : dict.common.error);
     } finally {
       setIsAddingPlayer(false);
     }
@@ -438,12 +441,15 @@ export function QuickResultForm({
         ? marginWickets
         : undefined;
 
-    return formatWinMargin({
-      type: winType,
-      winnerName,
-      margin,
-    });
-  }, [winnerTeamId, resultType, marginRuns, marginWickets, teamA, teamB, teamAId, teamBId]);
+    return formatWinMarginLocalized(
+      {
+        type: winType,
+        winnerName,
+        margin,
+      },
+      locale
+    );
+  }, [winnerTeamId, resultType, marginRuns, marginWickets, teamA, teamB, teamAId, teamBId, locale]);
 
   // Submit Quick Result
   const handleSubmit = async () => {
@@ -451,18 +457,14 @@ export function QuickResultForm({
 
     if (!winnerTeamId) {
       if (resultType === "TIE") {
-        setSubmitError(
-          "নকআউট ম্যাচে টাই হলে সুপার ওভার বা টাইব্রেকার বিজয়ী দল নির্বাচন করুন।"
-        );
+        setSubmitError(dict.quickResult.knockoutTieSelectWinner);
         return;
       }
       if (resultType === "ABANDONED") {
-        setSubmitError(
-          "নকআউট ম্যাচে পরিত্যক্ত হলে টস বা কমিটির সিদ্ধান্তের বিজয়ী দল নির্বাচন করুন।"
-        );
+        setSubmitError(dict.quickResult.knockoutAbandonedSelectWinner);
         return;
       }
-      setSubmitError(bn.quickResult.selectWinnerNotice);
+      setSubmitError(dict.quickResult.selectWinnerNotice);
       return;
     }
 
@@ -470,13 +472,13 @@ export function QuickResultForm({
       const r1 = Number(fromBengaliDigits(String(inn1Runs ?? "")).trim()) || 0;
       const r2 = Number(fromBengaliDigits(String(inn2Runs ?? "")).trim()) || 0;
       if (r1 !== r2) {
-        setSubmitError(bn.quickResult.superOverScoresMustTie);
+        setSubmitError(dict.quickResult.superOverScoresMustTie);
         return;
       }
     }
 
     if (isLive && !confirmOverwriteLive) {
-      setSubmitError(bn.quickResult.matchIsLiveWarning);
+      setSubmitError(dict.quickResult.matchIsLiveWarning);
       return;
     }
 
@@ -496,13 +498,13 @@ export function QuickResultForm({
       const inn2OversNorm = normOversStr(inn2Overs, defaultOvers);
       const inn1OversCheck = parseAndValidateOvers(inn1OversNorm, ballsPerOver);
       if (!inn1OversCheck.valid) {
-        setSubmitError(inn1OversCheck.error || "১ম ইনিংসের ওভার সঠিক নয়");
+        setSubmitError(inn1OversCheck.error || dict.quickResult.inn1OversInvalid);
         setIsSubmitting(false);
         return;
       }
       const inn2OversCheck = parseAndValidateOvers(inn2OversNorm, ballsPerOver);
       if (!inn2OversCheck.valid) {
-        setSubmitError(inn2OversCheck.error || "২য় ইনিংসের ওভার সঠিক নয়");
+        setSubmitError(inn2OversCheck.error || dict.quickResult.inn2OversInvalid);
         setIsSubmitting(false);
         return;
       }
@@ -567,7 +569,7 @@ export function QuickResultForm({
       router.push(`/organizer/tournaments/${tournamentId}`);
       router.refresh();
     } catch (err: unknown) {
-      setSubmitError(err instanceof Error ? err.message : bn.common.error);
+      setSubmitError(err instanceof Error ? err.message : dict.common.error);
     } finally {
       setIsSubmitting(false);
     }
@@ -582,7 +584,7 @@ export function QuickResultForm({
           className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 font-medium min-h-[44px] -my-2 py-2 cursor-pointer transition-colors"
         >
           <ChevronLeft className="size-4" />
-          <span>{bn.common.back}</span>
+          <span>{dict.common.back}</span>
         </Link>
         <div className="flex items-center gap-2">
           <Link
@@ -593,10 +595,10 @@ export function QuickResultForm({
             )}
           >
             <Printer className="size-3.5" />
-            <span>স্কোরশিট</span>
+            <span>{dict.fixtures.scoresheetShort}</span>
           </Link>
           <Badge variant="outline" className="text-xs bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 py-1 px-2.5 rounded-full">
-            {match.roundName} • ম্যাচ {toBengaliDigits(match.matchNo)}
+            {match.roundName} • {dict.fixtures.matchNumber} {formatDigits(match.matchNo, locale)}
           </Badge>
         </div>
       </div>
@@ -605,10 +607,10 @@ export function QuickResultForm({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-foreground">
-            {isCompleted ? bn.quickResult.editTitle : bn.quickResult.title}
+            {isCompleted ? dict.quickResult.editTitle : dict.quickResult.title}
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            {isCompleted ? bn.quickResult.editSubtitle : bn.quickResult.subtitle}
+            {isCompleted ? dict.quickResult.editSubtitle : dict.quickResult.subtitle}
           </p>
         </div>
         {isCompleted && (
@@ -633,8 +635,16 @@ export function QuickResultForm({
                   : null,
               resultText: resultTextPreview,
             }}
-            teamAScore={`${inn1Overs} ওভারে ${toBengaliDigits(inn1Runs)}/${toBengaliDigits(inn1Wickets)}`}
-            teamBScore={`${inn2Overs} ওভারে ${toBengaliDigits(inn2Runs)}/${toBengaliDigits(inn2Wickets)}`}
+            teamAScore={dict.quickResult.oversScoreSummary(
+              formatDigits(inn1Overs, locale),
+              formatDigits(inn1Runs, locale),
+              formatDigits(inn1Wickets, locale)
+            )}
+            teamBScore={dict.quickResult.oversScoreSummary(
+              formatDigits(inn2Overs, locale),
+              formatDigits(inn2Runs, locale),
+              formatDigits(inn2Wickets, locale)
+            )}
             isStaff={true}
             variant="outline"
             className="min-h-[44px] h-9 text-xs px-3 rounded-xl border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -648,10 +658,10 @@ export function QuickResultForm({
           <AlertCircle className="size-5 text-amber-600 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
-              ফলাফল সংশোধন সতর্কতা
+              {dict.quickResult.editTitle}
             </p>
             <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
-              {bn.quickResult.editRecalculationWarning}
+              {dict.quickResult.editRecalculationWarning}
             </p>
           </div>
         </div>
@@ -663,10 +673,10 @@ export function QuickResultForm({
             <AlertCircle className="size-5 text-amber-600 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
-                {bn.quickResult.matchIsLiveWarning}
+                {dict.quickResult.matchIsLiveWarning}
               </p>
               <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
-                এই ম্যাচটিতে বর্তমানে বল-বাই-বল লাইভ স্কোরিং চলছে। কুইক রেজাল্ট সংরক্ষণ করলে লাইভ স্কোরিং বন্ধ হয়ে যাবে এবং চূড়ান্ত ফলাফল নির্ধারিত হবে।
+                {dict.quickResult.liveOverrideNotice}
               </p>
             </div>
           </div>
@@ -677,7 +687,7 @@ export function QuickResultForm({
               onChange={(e) => setConfirmOverwriteLive(e.target.checked)}
               className="size-4 rounded text-amber-600 cursor-pointer"
             />
-            <span>{bn.quickResult.confirmOverwriteLiveLabel}</span>
+            <span>{dict.quickResult.confirmOverwriteLiveLabel}</span>
           </label>
         </div>
       )}
@@ -687,10 +697,10 @@ export function QuickResultForm({
           <ShieldAlert className="size-5 text-amber-600 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
-              {bn.quickResult.downstreamMatchStartedShort}
+              {dict.quickResult.downstreamMatchStartedShort}
             </p>
             <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
-              {bn.quickResult.downstreamMatchStarted}
+              {dict.quickResult.downstreamMatchStarted}
             </p>
           </div>
         </div>
@@ -718,7 +728,10 @@ export function QuickResultForm({
               </span>
             </div>
             <p className="text-[11px] text-muted-foreground">
-              স্কোয়াড: {toBengaliDigits(squadA.length)}/{toBengaliDigits(maxSquadCap)} জন
+              {dict.quickResult.squadCountSummary(
+                formatDigits(squadA.length, locale),
+                formatDigits(maxSquadCap, locale)
+              )}
             </p>
           </div>
 
@@ -734,7 +747,10 @@ export function QuickResultForm({
               </span>
             </div>
             <p className="text-[11px] text-muted-foreground">
-              স্কোয়াড: {toBengaliDigits(squadB.length)}/{toBengaliDigits(maxSquadCap)} জন
+              {dict.quickResult.squadCountSummary(
+                formatDigits(squadB.length, locale),
+                formatDigits(maxSquadCap, locale)
+              )}
             </p>
           </div>
         </div>
@@ -742,7 +758,7 @@ export function QuickResultForm({
         {/* Batting Order Selector */}
         <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
           <label className="block text-xs font-semibold text-foreground mb-2">
-            {bn.quickResult.firstBattingLabel}
+            {dict.quickResult.firstBattingLabel}
           </label>
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -782,14 +798,14 @@ export function QuickResultForm({
               {team1.name}
             </span>
             <Badge variant="outline" className="text-[10px] bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 shrink-0">
-              ১ম ইনিংস
+              {dict.quickResult.innings1Short}
             </Badge>
           </div>
 
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
             <div>
               <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                {bn.quickResult.runs}
+                {dict.quickResult.runs}
               </label>
               <input
                 type="number"
@@ -806,7 +822,7 @@ export function QuickResultForm({
 
             <div>
               <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                {bn.quickResult.wickets}
+                {dict.quickResult.wickets}
               </label>
               <input
                 type="number"
@@ -825,9 +841,9 @@ export function QuickResultForm({
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-[11px] font-medium text-muted-foreground">
-                  {bn.quickResult.overs}
+                  {dict.quickResult.overs}
                 </label>
-                <InfoHint content={bn.quickResult.oversFormatHint} label="ওভার সংক্রান্ত নিয়ম" />
+                <InfoHint content={dict.quickResult.oversFormatHint} label={dict.quickResult.oversHintLabel} />
               </div>
               <input
                 type="text"
@@ -842,13 +858,13 @@ export function QuickResultForm({
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80">
             <div className="flex items-center justify-between mb-1">
               <label className="text-[11px] text-muted-foreground">
-                {bn.quickResult.allottedOvers}
+                {dict.quickResult.allottedOvers}
               </label>
-              <InfoHint content={bn.quickResult.allottedOversHint} label="কমানো ওভার সংক্রান্ত তথ্য" />
+              <InfoHint content={dict.quickResult.allottedOversHint} label={dict.quickResult.allottedOversHintLabel} />
             </div>
             <input
               type="text"
-              placeholder={bn.quickResult.allottedOversPlaceholder}
+              placeholder={dict.quickResult.allottedOversPlaceholder}
               value={inn1AllottedOvers}
               onChange={(e) => setInn1AllottedOvers(e.target.value)}
               className="w-full text-xs px-3 min-h-[44px] border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500"
@@ -863,14 +879,14 @@ export function QuickResultForm({
               {team2.name}
             </span>
             <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold shrink-0">
-              টার্গেট: {toBengaliDigits(inn1Runs + 1)} রান
+              {dict.quickResult.targetRunsSummary(formatDigits(inn1Runs + 1, locale))}
             </div>
           </div>
 
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
             <div>
               <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                {bn.quickResult.runs}
+                {dict.quickResult.runs}
               </label>
               <input
                 type="number"
@@ -887,7 +903,7 @@ export function QuickResultForm({
 
             <div>
               <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                {bn.quickResult.wickets}
+                {dict.quickResult.wickets}
               </label>
               <input
                 type="number"
@@ -906,9 +922,9 @@ export function QuickResultForm({
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-[11px] font-medium text-muted-foreground">
-                  {bn.quickResult.overs}
+                  {dict.quickResult.overs}
                 </label>
-                <InfoHint content={bn.quickResult.oversFormatHint} label="ওভার সংক্রান্ত নিয়ম" />
+                <InfoHint content={dict.quickResult.oversFormatHint} label={dict.quickResult.oversHintLabel} />
               </div>
               <input
                 type="text"
@@ -923,13 +939,13 @@ export function QuickResultForm({
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80">
             <div className="flex items-center justify-between mb-1">
               <label className="text-[11px] text-muted-foreground">
-                {bn.quickResult.allottedOvers}
+                {dict.quickResult.allottedOvers}
               </label>
-              <InfoHint content={bn.quickResult.allottedOversHint} label="কমানো ওভার সংক্রান্ত তথ্য" />
+              <InfoHint content={dict.quickResult.allottedOversHint} label={dict.quickResult.allottedOversHintLabel} />
             </div>
             <input
               type="text"
-              placeholder={bn.quickResult.allottedOversPlaceholder}
+              placeholder={dict.quickResult.allottedOversPlaceholder}
               value={inn2AllottedOvers}
               onChange={(e) => setInn2AllottedOvers(e.target.value)}
               className="w-full text-xs px-3 min-h-[44px] border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500"
@@ -942,10 +958,10 @@ export function QuickResultForm({
       <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
           <span className="text-xs sm:text-sm font-bold text-foreground">
-            {bn.quickResult.winnerLabel} ও ফলাফল
+            {dict.quickResult.winnerAndResultTitle}
           </span>
           <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 text-[10px]">
-            ফলাফল
+            {dict.quickResult.resultHeading}
           </Badge>
         </div>
 
@@ -953,11 +969,11 @@ export function QuickResultForm({
         <div>
           <div className="flex items-center justify-between mb-2">
             <label className="text-xs font-semibold text-foreground">
-              {bn.quickResult.winnerLabel}
+              {dict.quickResult.winnerLabel}
             </label>
             {isDownstreamLocked && (
               <Badge variant="outline" className="text-[10px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800">
-                {bn.quickResult.downstreamLockedNotice}
+                {dict.quickResult.downstreamLockedNotice}
               </Badge>
             )}
           </div>
@@ -1012,28 +1028,28 @@ export function QuickResultForm({
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-xs font-medium text-muted-foreground">
-                {bn.quickResult.resultTypeLabel}
+                {dict.quickResult.resultTypeLabel}
               </label>
-              <InfoHint content={bn.quickResult.resultTypeRulesHint} label="ফলাফলের ধরন সংক্রান্ত নিয়ম" />
+              <InfoHint content={dict.quickResult.resultTypeRulesHint} label={dict.quickResult.resultTypeHintLabel} />
             </div>
             <select
               value={resultType}
               onChange={(e) => setResultType(e.target.value as MatchResultTypeValue)}
               className="w-full text-xs px-3 min-h-[44px] border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
             >
-              <option value="BY_RUNS">{bn.quickResult.typeByRuns}</option>
-              <option value="BY_WICKETS">{bn.quickResult.typeByWickets}</option>
-              <option value="SUPER_OVER">{bn.quickResult.typeSuperOver}</option>
-              <option value="TIE">{bn.quickResult.typeTie}</option>
-              <option value="WALKOVER">{bn.quickResult.typeWalkover}</option>
-              <option value="ABANDONED">{bn.quickResult.typeAbandoned}</option>
+              <option value="BY_RUNS">{dict.quickResult.typeByRuns}</option>
+              <option value="BY_WICKETS">{dict.quickResult.typeByWickets}</option>
+              <option value="SUPER_OVER">{dict.quickResult.typeSuperOver}</option>
+              <option value="TIE">{dict.quickResult.typeTie}</option>
+              <option value="WALKOVER">{dict.quickResult.typeWalkover}</option>
+              <option value="ABANDONED">{dict.quickResult.typeAbandoned}</option>
             </select>
           </div>
 
           {resultType === "BY_RUNS" && (
             <div>
               <label className="text-xs font-medium text-muted-foreground block mb-1.5">
-                {bn.quickResult.marginRunsLabel}
+                {dict.quickResult.marginRunsLabel}
               </label>
               <input
                 type="number"
@@ -1048,7 +1064,7 @@ export function QuickResultForm({
           {resultType === "BY_WICKETS" && (
             <div>
               <label className="text-xs font-medium text-muted-foreground block mb-1.5">
-                {bn.quickResult.marginWicketsLabel}
+                {dict.quickResult.marginWicketsLabel}
               </label>
               <input
                 type="number"
@@ -1064,7 +1080,7 @@ export function QuickResultForm({
         {/* Win Margin Preview Banner */}
         {resultTextPreview && (
           <div className="p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-center text-xs font-bold text-emerald-800 dark:text-emerald-300">
-            ফলাফল: {resultTextPreview}
+            {dict.quickResult.resultPreviewLabel} {resultTextPreview}
           </div>
         )}
       </div>
@@ -1074,9 +1090,9 @@ export function QuickResultForm({
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
           <div className="flex items-center gap-1.5">
             <span className="text-xs sm:text-sm font-bold text-foreground">
-              {bn.quickResult.topPerformersTitle}
+              {dict.quickResult.topPerformersTitle}
             </span>
-            <InfoHint content={bn.quickResult.partialStatsHint} label="পারফর্মার সংক্রান্ত নিয়ম" />
+            <InfoHint content={dict.quickResult.partialStatsHint} label={dict.quickResult.performerHintLabel} />
           </div>
           <Button
             type="button"
@@ -1089,7 +1105,7 @@ export function QuickResultForm({
             className="text-xs min-h-[44px] h-9 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 gap-1.5 rounded-xl cursor-pointer"
           >
             <UserPlus className="size-3.5" />
-            <span>{bn.quickResult.inlineAddBtn}</span>
+            <span>{dict.quickResult.inlineAddBtn}</span>
           </Button>
         </div>
 
@@ -1102,7 +1118,7 @@ export function QuickResultForm({
             </span>
             {squadA.length === 0 ? (
               <div className="text-[11px] text-amber-700 dark:text-amber-400">
-                খেলোয়াড় নেই। উপরের বাটনে খেলোয়াড় যোগ করুন।
+                {dict.quickResult.noPlayersAddPrompt}
               </div>
             ) : (
               <select
@@ -1113,7 +1129,7 @@ export function QuickResultForm({
                 }}
                 className="w-full text-xs px-2.5 min-h-[44px] border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
               >
-                <option value="">+ খেলোয়াড় নির্বাচন করুন</option>
+                <option value="">+ {dict.quickResult.selectPlayer}</option>
                 {squadA.map((s) => (
                   <option key={s.player.id} value={s.player.id}>
                     {s.player.name} ({s.player.khelaghorId})
@@ -1130,7 +1146,7 @@ export function QuickResultForm({
             </span>
             {squadB.length === 0 ? (
               <div className="text-[11px] text-amber-700 dark:text-amber-400">
-                খেলোয়াড় নেই। উপরের বাটনে খেলোয়াড় যোগ করুন।
+                {dict.quickResult.noPlayersAddPrompt}
               </div>
             ) : (
               <select
@@ -1141,7 +1157,7 @@ export function QuickResultForm({
                 }}
                 className="w-full text-xs px-2.5 min-h-[44px] border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
               >
-                <option value="">+ খেলোয়াড় নির্বাচন করুন</option>
+                <option value="">+ {dict.quickResult.selectPlayer}</option>
                 {squadB.map((s) => (
                   <option key={s.player.id} value={s.player.id}>
                     {s.player.name} ({s.player.khelaghorId})
@@ -1155,7 +1171,7 @@ export function QuickResultForm({
         {/* Added Performers List */}
         {performers.length === 0 ? (
           <div className="text-center py-6 text-xs text-muted-foreground border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
-            কোনো পারফর্মার যোগ করা হয়নি। ম্যান অব দ্য ম্যাচ ও টুর্নামেন্ট তালিকার জন্য সেরা খেলোয়াড় নির্বাচন করুন।
+            {dict.quickResult.noPerformersYet}
           </div>
         ) : (
           <div className="space-y-3">
@@ -1183,14 +1199,14 @@ export function QuickResultForm({
                       className="text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 min-h-[44px] h-9 px-2 text-xs cursor-pointer"
                     >
                       <Trash2 className="size-3.5 mr-1" />
-                      <span>বাদ দিন</span>
+                      <span>{dict.quickResult.removePerformerBtn}</span>
                     </Button>
                   </div>
 
                   {/* Batting inputs */}
                   <div className="grid grid-cols-4 gap-1.5 sm:gap-2 text-xs">
                     <div>
-                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">রান</span>
+                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">{dict.quickResult.runsScored}</span>
                       <input
                         type="number"
                         min="0"
@@ -1202,7 +1218,7 @@ export function QuickResultForm({
                       />
                     </div>
                     <div>
-                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">বল</span>
+                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">{dict.quickResult.ballsFaced}</span>
                       <input
                         type="number"
                         min="0"
@@ -1214,7 +1230,7 @@ export function QuickResultForm({
                       />
                     </div>
                     <div>
-                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">৪</span>
+                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">{dict.quickResult.fours}</span>
                       <input
                         type="number"
                         min="0"
@@ -1226,7 +1242,7 @@ export function QuickResultForm({
                       />
                     </div>
                     <div>
-                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">৬</span>
+                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">{dict.quickResult.sixes}</span>
                       <input
                         type="number"
                         min="0"
@@ -1242,7 +1258,7 @@ export function QuickResultForm({
                   {/* Bowling & Fielding inputs */}
                   <div className="grid grid-cols-4 gap-1.5 sm:gap-2 text-xs pt-2 border-t border-slate-100 dark:border-slate-800">
                     <div>
-                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">ওভার</span>
+                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">{dict.quickResult.oversBowled}</span>
                       <input
                         type="text"
                         value={p.oversBowled}
@@ -1253,7 +1269,7 @@ export function QuickResultForm({
                       />
                     </div>
                     <div>
-                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">রান খরচ</span>
+                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">{dict.quickResult.runsConceded}</span>
                       <input
                         type="number"
                         min="0"
@@ -1269,7 +1285,7 @@ export function QuickResultForm({
                       />
                     </div>
                     <div>
-                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">উইকেট</span>
+                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">{dict.quickResult.wicketsTaken}</span>
                       <input
                         type="number"
                         min="0"
@@ -1281,7 +1297,7 @@ export function QuickResultForm({
                       />
                     </div>
                     <div>
-                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">ক্যাচ</span>
+                      <span className="text-[10px] font-medium text-muted-foreground block mb-1 text-center">{dict.quickResult.catches}</span>
                       <input
                         type="number"
                         min="0"
@@ -1306,13 +1322,13 @@ export function QuickResultForm({
           <div className="flex items-center gap-1.5">
             <Trophy className="size-4 text-emerald-600" />
             <span className="text-xs sm:text-sm font-bold text-foreground">
-              {bn.quickResult.momSectionTitle}
+              {dict.quickResult.momSectionTitle}
             </span>
-            <InfoHint content={bn.quickResult.momAutoSuggestHint} label="ম্যান অব দ্য ম্যাচ তথ্য" />
+            <InfoHint content={dict.quickResult.momAutoSuggestHint} label={dict.quickResult.momHintLabel} />
           </div>
           <Badge className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 text-[10px] flex items-center gap-1">
             <Sparkles className="size-3" />
-            <span>{bn.quickResult.momAutoSuggestBadge}</span>
+            <span>{dict.quickResult.momAutoSuggestBadge}</span>
           </Badge>
         </div>
 
@@ -1337,7 +1353,7 @@ export function QuickResultForm({
                       {sug.playerName}
                     </span>
                     <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 bg-emerald-50/50 dark:bg-emerald-950/50 shrink-0">
-                      {toBengaliDigits(sug.impactPoints)} পয়েন্ট
+                      {formatDigits(sug.impactPoints, locale)} {dict.quickResult.pointsUnit}
                     </Badge>
                   </div>
                   <p className="text-[11px] text-muted-foreground mt-1 truncate">
@@ -1354,21 +1370,21 @@ export function QuickResultForm({
           </div>
         ) : (
           <div className="text-xs text-muted-foreground italic py-1">
-            পারফর্মার যোগ করলে সেরা ৩ জনের পয়েন্ট অনুযায়ী প্রস্তাবনা প্রদর্শিত হবে।
+            {dict.quickResult.momEmptyHint}
           </div>
         )}
 
         {/* Manual MoM Select Dropdown */}
         <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
           <label className="text-xs font-medium text-muted-foreground block mb-1.5">
-            বা অন্য যেকোনো খেলোয়াড় নির্বাচন করুন:
+            {dict.quickResult.momManualPrompt}
           </label>
           <select
             value={selectedMomId}
             onChange={(e) => setSelectedMomId(e.target.value)}
             className="w-full text-xs px-3 min-h-[44px] border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
           >
-            <option value="">-- ম্যান অব দ্য ম্যাচ বেছে নিন --</option>
+            <option value="">{dict.quickResult.momSelectPlaceholder}</option>
             {allSquadPlayers.map((player) => (
               <option key={player.id} value={player.id}>
                 {player.name} ({player.teamName} - {player.khelaghorId})
@@ -1382,10 +1398,10 @@ export function QuickResultForm({
       <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 space-y-1">
         <div className="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200">
           <ShieldAlert className="size-4 text-emerald-600 shrink-0" />
-          <span>টুর্নামেন্ট নীতি</span>
+          <span>{dict.quickResult.tournamentRulesTitle}</span>
         </div>
         <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-          {bn.quickResult.squadLockedNotice}
+          {dict.quickResult.squadLockedNotice}
         </p>
       </div>
 
@@ -1399,10 +1415,10 @@ export function QuickResultForm({
         <Trophy className="size-4" />
         <span>
           {isSubmitting
-            ? bn.quickResult.saving
+            ? dict.quickResult.saving
             : isCompleted
-            ? bn.quickResult.updateResultBtn
-            : bn.quickResult.saveResultBtn}
+            ? dict.quickResult.updateResultBtn
+            : dict.quickResult.saveResultBtn}
         </span>
       </Button>
 
@@ -1413,10 +1429,10 @@ export function QuickResultForm({
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <div>
                 <h3 className="text-base font-bold text-foreground">
-                  {bn.quickResult.inlineAddTitle}
+                  {dict.quickResult.inlineAddTitle}
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  অনুপস্থিত বা নতুন খেলোয়াড় স্কোয়াডে যোগ করুন
+                  {dict.quickResult.inlineAddModalDesc}
                 </p>
               </div>
               <Button
@@ -1439,7 +1455,7 @@ export function QuickResultForm({
             <div className="space-y-3">
               <div>
                 <label className="text-xs font-semibold text-foreground block mb-1.5">
-                  কোন দলের খেলোয়াড়?
+                  {dict.quickResult.whichTeamLabel}
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -1469,11 +1485,11 @@ export function QuickResultForm({
 
               <div>
                 <label className="text-xs font-semibold text-foreground block mb-1">
-                  খেলোয়াড়ের নাম *
+                  {dict.quickResult.playerNameStarLabel}
                 </label>
                 <input
                   type="text"
-                  placeholder={bn.quickResult.inlinePlayerNamePlaceholder}
+                  placeholder={dict.quickResult.inlinePlayerNamePlaceholder}
                   value={inlineName}
                   onChange={(e) => setInlineName(e.target.value)}
                   className="w-full text-xs px-3 min-h-[44px] border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500"
@@ -1482,11 +1498,11 @@ export function QuickResultForm({
 
               <div>
                 <label className="text-xs font-medium text-muted-foreground block mb-1">
-                  এলাকা বা গ্রাম
+                  {dict.quickResult.inlinePlayerAreaPlaceholder}
                 </label>
                 <input
                   type="text"
-                  placeholder={bn.quickResult.inlinePlayerAreaPlaceholder}
+                  placeholder={dict.quickResult.inlinePlayerAreaPlaceholder}
                   value={inlineArea}
                   onChange={(e) => setInlineArea(e.target.value)}
                   className="w-full text-xs px-3 min-h-[44px] border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500"
@@ -1495,17 +1511,17 @@ export function QuickResultForm({
 
               <div>
                 <label className="text-xs font-medium text-muted-foreground block mb-1">
-                  {bn.quickResult.inlinePlayerRoleLabel}
+                  {dict.quickResult.inlinePlayerRoleLabel}
                 </label>
                 <select
                   value={inlineRole}
                   onChange={(e) => setInlineRole(e.target.value)}
                   className="w-full text-xs px-3 min-h-[44px] border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
                 >
-                  <option value="ALL_ROUNDER">{bn.squad.roleAllRounder}</option>
-                  <option value="BATTER">{bn.squad.roleBatter}</option>
-                  <option value="BOWLER">{bn.squad.roleBowler}</option>
-                  <option value="WICKET_KEEPER">{bn.squad.roleWicketKeeper}</option>
+                  <option value="ALL_ROUNDER">{dict.squad.roleAllRounder}</option>
+                  <option value="BATTER">{dict.squad.roleBatter}</option>
+                  <option value="BOWLER">{dict.squad.roleBowler}</option>
+                  <option value="WICKET_KEEPER">{dict.squad.roleWicketKeeper}</option>
                 </select>
               </div>
 
@@ -1518,7 +1534,7 @@ export function QuickResultForm({
                   className="size-4 rounded text-emerald-600 cursor-pointer"
                 />
                 <label htmlFor="inlineMinor" className="text-xs text-foreground cursor-pointer">
-                  {bn.squad.isMinor}
+                  {dict.squad.isMinor}
                 </label>
               </div>
             </div>
@@ -1530,7 +1546,7 @@ export function QuickResultForm({
                 onClick={() => setShowInlineAddModal(false)}
                 className="text-xs min-h-[44px] px-4 rounded-xl cursor-pointer"
               >
-                {bn.common.cancel}
+                {dict.common.cancel}
               </Button>
               <Button
                 disabled={isAddingPlayer}
@@ -1539,7 +1555,7 @@ export function QuickResultForm({
                 className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs min-h-[44px] px-4 rounded-xl gap-1.5 cursor-pointer"
               >
                 <UserPlus className="size-3.5" />
-                <span>{isAddingPlayer ? "যোগ হচ্ছে..." : bn.quickResult.inlineAddBtn}</span>
+                <span>{isAddingPlayer ? dict.quickResult.addingPlayer : dict.quickResult.inlineAddBtn}</span>
               </Button>
             </div>
           </div>

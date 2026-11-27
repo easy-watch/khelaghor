@@ -2,8 +2,8 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { bn } from "@/lib/i18n/bn";
-import { toBengaliDigits } from "@/lib/format/bangla";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
+import { formatDigits } from "@/lib/i18n/config";
 import { GroupPointsTable, PointsTableRules } from "@/lib/cricket/points-table";
 import { PointsTableView } from "@/components/points-table/points-table-view";
 import { Button } from "@/components/ui/button";
@@ -49,6 +49,8 @@ export function GroupsDashboard({
   approvedTeams,
 }: GroupsDashboardProps) {
   const router = useRouter();
+  const dict = useDict();
+  const locale = useLocale();
   const [data, setData] = useState<GroupsDashboardData>(initialData);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -110,13 +112,13 @@ export function GroupsDashboard({
       });
       const result = await res.json();
       if (!res.ok) {
-        throw new Error(result.error || bn.common.error);
+        throw new Error(result.error || dict.common.error);
       }
-      setSuccessMsg(result.message || bn.pointsTable.groupDrawSuccess);
+      setSuccessMsg(result.message || dict.pointsTable.groupDrawSuccess);
       setShowAutoDrawModal(false);
       await refreshData();
     } catch (e: unknown) {
-      setErrorMsg(e instanceof Error ? e.message : bn.common.error);
+      setErrorMsg(e instanceof Error ? e.message : dict.common.error);
     } finally {
       setLoading(false);
     }
@@ -140,13 +142,13 @@ export function GroupsDashboard({
       });
       const result = await res.json();
       if (!res.ok) {
-        throw new Error(result.error || bn.common.error);
+        throw new Error(result.error || dict.common.error);
       }
-      setSuccessMsg(bn.pointsTable.groupsSavedSuccess);
+      setSuccessMsg(dict.pointsTable.groupsSavedSuccess);
       setShowManualModal(false);
       await refreshData();
     } catch (e: unknown) {
-      setErrorMsg(e instanceof Error ? e.message : bn.common.error);
+      setErrorMsg(e instanceof Error ? e.message : dict.common.error);
     } finally {
       setLoading(false);
     }
@@ -155,7 +157,7 @@ export function GroupsDashboard({
   const handleGenerateFixtures = async () => {
     if (
       data.totalGroupMatches > 0 &&
-      !confirm("পূর্ববর্তী অপ্রচলিত গ্রুপ ফিক্সচার প্রতিস্থাপিত হবে। আপনি কি নিশ্চিত?")
+      !confirm(dict.groups.replaceFixturesConfirm)
     ) {
       return;
     }
@@ -170,23 +172,19 @@ export function GroupsDashboard({
       });
       const result = await res.json();
       if (!res.ok) {
-        throw new Error(result.error || bn.common.error);
+        throw new Error(result.error || dict.common.error);
       }
-      setSuccessMsg(result.message || "গ্রুপ ফিক্সচার সফলভাবে তৈরি হয়েছে!");
+      setSuccessMsg(result.message || dict.groups.fixturesCreatedToast);
       await refreshData();
     } catch (e: unknown) {
-      setErrorMsg(e instanceof Error ? e.message : bn.common.error);
+      setErrorMsg(e instanceof Error ? e.message : dict.common.error);
     } finally {
       setLoading(false);
     }
   };
 
   const handleSeedKnockouts = async () => {
-    if (
-      !confirm(
-        "গ্রুপ A এর ১ম দল বনাম গ্রুপ B এর ২য় দল এবং গ্রুপ B এর ১ম দল বনাম গ্রুপ A এর ২য় দল—এই ভিত্তিতে সেমিফাইনাল ফিক্সচার তৈরি হবে। আপনি কি এগিয়ে যেতে চান?"
-      )
-    ) {
+    if (!confirm(dict.groups.semifinalConfirm)) {
       return;
     }
 
@@ -200,12 +198,12 @@ export function GroupsDashboard({
       });
       const result = await res.json();
       if (!res.ok) {
-        throw new Error(result.error || bn.common.error);
+        throw new Error(result.error || dict.common.error);
       }
-      setSuccessMsg(result.message || bn.pointsTable.crossKnockoutSuccess);
+      setSuccessMsg(result.message || dict.pointsTable.crossKnockoutSuccess);
       await refreshData();
     } catch (e: unknown) {
-      setErrorMsg(e instanceof Error ? e.message : bn.common.error);
+      setErrorMsg(e instanceof Error ? e.message : dict.common.error);
     } finally {
       setLoading(false);
     }
@@ -238,20 +236,23 @@ export function GroupsDashboard({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="font-bold text-base sm:text-lg text-slate-900 dark:text-white">
-                গ্রুপ ব্যবস্থাপনা ও ড্র
+                {dict.groups.title}
               </h2>
               <InfoHint
-                content="অনুমোদিত দলগুলোকে সমানভাবে গ্রুপে ভাগ করে রাউন্ড-রবিন লিগ ম্যাচ অনুষ্ঠিত হয়। পয়েন্ট তালিকার শীর্ষ দলগুলো সরাসরি সেমিফাইনালে যাবে।"
-                label="গ্রুপ বিন্যাস সংক্রান্ত তথ্য"
+                content={dict.groups.infoContent}
+                label={dict.groups.infoLabel}
               />
               <Badge variant="outline" className="text-xs">
-                {toBengaliDigits(approvedTeams.length)} দল অনুমোদিত
+                {formatDigits(approvedTeams.length, locale)} {dict.groups.approvedTeamsBadge}
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
               {data.totalGroupMatches === 0
-                ? bn.pointsTable.groupDrawNotice
-                : `গ্রুপ ম্যাচ সম্পন্ন: ${toBengaliDigits(data.completedGroupMatches)} / ${toBengaliDigits(data.totalGroupMatches)}`}
+                ? dict.pointsTable.groupDrawNotice
+                : dict.groups.groupMatchesProgress(
+                    formatDigits(data.completedGroupMatches, locale),
+                    formatDigits(data.totalGroupMatches, locale)
+                  )}
             </p>
           </div>
 
@@ -268,7 +269,7 @@ export function GroupsDashboard({
                   className="min-h-[44px] text-xs gap-1.5 rounded-xl border-slate-200 dark:border-slate-700"
                 >
                   <Dices className="size-3.5 text-emerald-600" />
-                  <span>{bn.pointsTable.autoGroupDraw}</span>
+                  <span>{dict.pointsTable.autoGroupDraw}</span>
                 </Button>
 
                 <Button
@@ -280,7 +281,7 @@ export function GroupsDashboard({
                   className="min-h-[44px] text-xs gap-1.5 rounded-xl border-slate-200 dark:border-slate-700"
                 >
                   <Settings2 className="size-3.5" />
-                  <span>{bn.pointsTable.manualGroupAssignment}</span>
+                  <span>{dict.pointsTable.manualGroupAssignment}</span>
                 </Button>
 
                 <Button
@@ -292,7 +293,7 @@ export function GroupsDashboard({
                   className="min-h-[44px] text-xs gap-1.5 rounded-xl border-slate-200 dark:border-slate-700 text-emerald-700 dark:text-emerald-400"
                 >
                   <CalendarPlus className="size-3.5" />
-                  <span>{bn.pointsTable.generateGroupFixtures}</span>
+                  <span>{dict.pointsTable.generateGroupFixtures}</span>
                 </Button>
               </>
             )}
@@ -308,18 +309,18 @@ export function GroupsDashboard({
                   className="min-h-[44px] text-xs gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs rounded-xl px-4 font-medium"
                 >
                   <ArrowRightCircle className="size-4" />
-                  <span>{bn.pointsTable.advanceCrossKnockout}</span>
+                  <span>{dict.pointsTable.advanceCrossKnockout}</span>
                 </Button>
                 <InfoHint
-                  content="গ্রুপ A এর ১ম দল বনাম গ্রুপ B এর ২য় দল এবং গ্রুপ B এর ১ম দল বনাম গ্রুপ A এর ২য় দল—এই নিয়মে সরাসরি নকআউট সেমিফাইনাল নির্ধারিত হবে।"
-                  label="ক্রস-নকআউট নিয়ম"
+                  content={dict.groups.crossKnockoutContent}
+                  label={dict.groups.crossKnockoutLabel}
                 />
               </div>
             )}
 
             {data.hasKnockoutStarted && (
               <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs py-1.5 px-3 rounded-xl font-medium">
-                সেমিফাইনাল নির্ধারিত
+                {dict.groups.semifinalsScheduled}
               </Badge>
             )}
           </div>
@@ -331,16 +332,16 @@ export function GroupsDashboard({
             <div className="flex items-center gap-2">
               <span className="size-2 rounded-full bg-amber-500" />
               <span className="text-muted-foreground">
-                গ্রুপ পর্বের খেলা চলমান (
+                {dict.groups.groupStageOngoing} (
                 {allGroupMatchesCompleted
-                  ? "সব ম্যাচ শেষ, এখন সেমিফাইনালে দল পাঠাতে পারেন"
-                  : "ম্যাচ চলাকালীন পয়েন্টস টেবিল লাইভ আপডেট হচ্ছে"}
+                  ? dict.groups.allMatchesDoneHint
+                  : dict.groups.liveTableHint}
                 )
               </span>
             </div>
             {allGroupMatchesCompleted && (
               <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                শীর্ষ দলগুলো চিহ্নিত হয়েছে!
+                {dict.groups.topTeamsIdentified}
               </span>
             )}
           </div>
@@ -362,7 +363,7 @@ export function GroupsDashboard({
               <div className="flex items-center gap-2">
                 <Dices className="size-5 text-emerald-600" />
                 <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                  {bn.pointsTable.autoGroupDraw}
+                  {dict.pointsTable.autoGroupDraw}
                 </h3>
               </div>
               <button
@@ -377,7 +378,7 @@ export function GroupsDashboard({
             <div className="space-y-4 text-xs sm:text-sm">
               <div>
                 <label className="font-semibold text-foreground block mb-1.5">
-                  গ্রুপ সংখ্যা নির্বাচন করুন
+                  {dict.groups.selectGroupCount}
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -389,7 +390,7 @@ export function GroupsDashboard({
                         : "bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 text-muted-foreground hover:bg-slate-100"
                     }`}
                   >
-                    ২টি গ্রুপ
+                    {dict.groups.twoGroups}
                   </button>
                   <button
                     type="button"
@@ -401,7 +402,7 @@ export function GroupsDashboard({
                         : "bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 text-muted-foreground hover:bg-slate-100"
                     } ${approvedTeams.length < 8 ? "opacity-50 cursor-not-allowed" : ""}`}
                   >
-                    ৪টি গ্রুপ
+                    {dict.groups.fourGroups}
                   </button>
                 </div>
               </div>
@@ -409,11 +410,11 @@ export function GroupsDashboard({
               <div>
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <label className="font-semibold text-foreground">
-                    ড্র পদ্ধতি
+                    {dict.groups.drawMethodTitle}
                   </label>
                   <InfoHint
-                    content="স্নেক ড্র সমান শক্তিতে বণ্টন করে, লটারি ড্র সম্পূর্ণ নিরপেক্ষভাবে দৈবচয়ন করে, আর নিবন্ধন ক্রম সিরিয়াল অনুযায়ী পর্যায়ক্রমে দল বণ্টন করে।"
-                    label="ড্র পদ্ধতি ব্যাখ্যা"
+                    content={dict.groups.drawMethodContent}
+                    label={dict.groups.drawMethodLabel}
                   />
                 </div>
                 <div className="space-y-2">
@@ -433,9 +434,9 @@ export function GroupsDashboard({
                       className="accent-emerald-600 size-4"
                     />
                     <div>
-                      <div className="text-xs sm:text-sm font-semibold">স্নেক ড্র</div>
+                      <div className="text-xs sm:text-sm font-semibold">{dict.groups.snakeDraw}</div>
                       <div className="text-[11px] text-muted-foreground font-normal">
-                        সমান শক্তিতে দল বণ্টন
+                        {dict.groups.snakeDrawDesc}
                       </div>
                     </div>
                   </label>
@@ -456,9 +457,9 @@ export function GroupsDashboard({
                       className="accent-emerald-600 size-4"
                     />
                     <div>
-                      <div className="text-xs sm:text-sm font-semibold">লটারি ড্র</div>
+                      <div className="text-xs sm:text-sm font-semibold">{dict.groups.lotteryDraw}</div>
                       <div className="text-[11px] text-muted-foreground font-normal">
-                        সম্পূর্ণ নিরপেক্ষ র‍্যান্ডম লটারি
+                        {dict.groups.lotteryDrawDesc}
                       </div>
                     </div>
                   </label>
@@ -479,9 +480,9 @@ export function GroupsDashboard({
                       className="accent-emerald-600 size-4"
                     />
                     <div>
-                      <div className="text-xs sm:text-sm font-semibold">নিবন্ধন ক্রম</div>
+                      <div className="text-xs sm:text-sm font-semibold">{dict.groups.regOrderDraw}</div>
                       <div className="text-[11px] text-muted-foreground font-normal">
-                        পর্যায়ক্রমে দল বণ্টন
+                        {dict.groups.regOrderDrawDesc}
                       </div>
                     </div>
                   </label>
@@ -498,7 +499,7 @@ export function GroupsDashboard({
                 disabled={loading}
                 className="min-h-[44px] rounded-xl px-4 text-xs border-slate-200 dark:border-slate-700"
               >
-                বাতিল
+                {dict.common.cancel}
               </Button>
               <Button
                 type="button"
@@ -507,7 +508,7 @@ export function GroupsDashboard({
                 disabled={loading}
                 className="min-h-[44px] rounded-xl px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs shadow-xs"
               >
-                {loading ? "ড্র হচ্ছে..." : "ড্র নিশ্চিত করুন"}
+                {loading ? dict.groups.drawing : dict.groups.confirmDraw}
               </Button>
             </div>
           </div>
@@ -522,11 +523,11 @@ export function GroupsDashboard({
               <div className="flex items-center gap-2">
                 <Settings2 className="size-5 text-emerald-600" />
                 <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                  {bn.pointsTable.manualGroupAssignment}
+                  {dict.pointsTable.manualGroupAssignment}
                 </h3>
                 <InfoHint
-                  content="প্রতিটি দল কোন গ্রুপে খেলবে তা ম্যানুয়ালি নির্ধারণ করুন। প্রতিটি গ্রুপে অন্তত ২টি অনুমোদিত দল থাকতে হবে।"
-                  label="গ্রুপ বিন্যাস সংক্রান্ত তথ্য"
+                  content={dict.groups.manualContent}
+                  label={dict.groups.infoLabel}
                 />
               </div>
               <button
@@ -539,7 +540,7 @@ export function GroupsDashboard({
             </div>
 
             <p className="text-xs text-muted-foreground shrink-0">
-              প্রতিটি দলের জন্য উপযুক্ত গ্রুপ নির্বাচন করুন:
+              {dict.groups.selectGroupPrompt}
             </p>
 
             <div className="overflow-y-auto space-y-2 pr-1 flex-1">
@@ -591,7 +592,7 @@ export function GroupsDashboard({
                 disabled={loading}
                 className="min-h-[44px] rounded-xl px-4 text-xs border-slate-200 dark:border-slate-700"
               >
-                বাতিল
+                {dict.common.cancel}
               </Button>
               <Button
                 type="button"
@@ -600,7 +601,7 @@ export function GroupsDashboard({
                 disabled={loading}
                 className="min-h-[44px] rounded-xl px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs shadow-xs"
               >
-                {loading ? "সংরক্ষণ হচ্ছে..." : "সংরক্ষণ করুন"}
+                {loading ? dict.groups.saving : dict.tournamentSettings.saveBtn}
               </Button>
             </div>
           </div>

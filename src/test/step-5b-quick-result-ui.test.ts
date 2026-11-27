@@ -106,24 +106,24 @@ describe("Step 5B: Quick Result & Edit Result Minimal UI Redesign", () => {
 
     it("moves verbose optional instructions into compact InfoHint popovers", () => {
       // 1. Overs decimal format guidance
-      expect(formContent).toContain("bn.quickResult.oversFormatHint");
+      expect(formContent).toContain("dict.quickResult.oversFormatHint");
       expect(bn.quickResult.oversFormatHint).toContain("৫.৪ অর্থ ৫ ওভার ৪ বল");
 
       // 2. Optional partial-stats note
-      expect(formContent).toContain("bn.quickResult.partialStatsHint");
+      expect(formContent).toContain("dict.quickResult.partialStatsHint");
       expect(bn.quickResult.partialStatsHint).toContain("কুইক রেজাল্টে সব খেলোয়াড়ের সম্পূর্ণ স্কোরকার্ড বাধ্যতামূলক নয়");
 
       // 3. MoM auto-suggest explanation
-      expect(formContent).toContain("bn.quickResult.momAutoSuggestHint");
+      expect(formContent).toContain("dict.quickResult.momAutoSuggestHint");
       expect(bn.quickResult.momAutoSuggestHint).toContain("ইমপ্যাক্ট পয়েন্ট বিশ্লেষণ করে");
 
       // 4. Walkover / no-result / tie rules
-      expect(formContent).toContain("bn.quickResult.resultTypeRulesHint");
+      expect(formContent).toContain("dict.quickResult.resultTypeRulesHint");
       expect(bn.quickResult.resultTypeRulesHint).toContain("ওয়াকওভার:");
       expect(bn.quickResult.resultTypeRulesHint).toContain("টাই/সুপার ওভার:");
 
       // 5. Shortened match allotted overs guidance
-      expect(formContent).toContain("bn.quickResult.allottedOversHint");
+      expect(formContent).toContain("dict.quickResult.allottedOversHint");
     });
   });
 
@@ -131,7 +131,7 @@ describe("Step 5B: Quick Result & Edit Result Minimal UI Redesign", () => {
     it("keeps critical warnings and destructive alerts prominently visible on-screen (NEVER inside InfoHint)", () => {
       // 1. Edit-result recalculation warning
       expect(formContent).toContain("editRecalculationWarning");
-      expect(formContent).toContain("ফলাফল সংশোধন সতর্কতা");
+      expect(formContent).toContain("dict.quickResult.editRecalculationWarning");
 
       // 2. Ball-by-ball live match override caution
       expect(formContent).toContain("matchIsLiveWarning");
@@ -158,8 +158,8 @@ describe("Step 5B: Quick Result & Edit Result Minimal UI Redesign", () => {
       expect(formContent).toContain("min-h-[48px]");
     });
 
-    it("formats digits with toBengaliDigits and applies Hind Siliguri font-sans", () => {
-      expect(formContent).toContain("toBengaliDigits");
+    it("formats digits with formatDigits and applies Hind Siliguri font-sans", () => {
+      expect(formContent).toContain("formatDigits");
       expect(formContent).toContain("font-sans");
       expect(pageContent).toContain("font-sans");
     });

@@ -34,6 +34,7 @@ export const en: Dictionary = {
     empty: "No data found",
     privacy: "Privacy",
     terms: "Terms",
+    infoHintLabel: "More info",
   },
   landing: {
     ctaStartTournament: "Start a Tournament",
@@ -153,6 +154,23 @@ export const en: Dictionary = {
     noTournaments: "No tournaments created yet.",
     manageTournament: "Manage",
     tournamentNotFound: "Tournament not found",
+    createError: "Failed to create tournament",
+    stepLabel: "Step",
+    step1Subtitle: "Fill in tournament name, location, and venue details.",
+    playersHint: "Short-pitch usually has 9 players and full-pitch has 11 players.",
+    bowlerQuotaHint: "Maximum overs a single bowler can bowl in an innings.",
+    playersUnit: "players",
+    oversUnit: "overs",
+    warningLabel: "Warning:",
+    step3Subtitle: "Configure whether to save as draft or publish live immediately.",
+    statusHint: "Ongoing goes live on the public page immediately. Draft stays visible only to organizers until ready.",
+    slugHint: "Leave blank to auto-generate a unique link from the tournament name.",
+    summaryTitle: "Tournament Summary",
+    summaryNameLabel: "Name:",
+    summaryFormatLabel: "Format:",
+    summaryPlayersLabel: "Players:",
+    summaryOversLabel: "Overs:",
+    summaryQuotaLabel: "Quota:",
   },
   rounds: {
     round1: "Round 1",
@@ -242,6 +260,64 @@ export const en: Dictionary = {
       "Match and Bye count does not match the selected target size.",
     unresolvedKnockoutMatch:
       "There is an unresolved match in the previous round without a winner.",
+    infoLabel: "Fixtures Info",
+    infoContent:
+      "Manage round-by-round knockout fixtures, digital lottery draws, and Bye assignments here.",
+    firstRoundPrompt: "Tap the button below to generate first round fixtures",
+    roundsCreatedSummary: (count: string) => `${count} round(s) created`,
+    threeTeamActionHint: "Tap 'Setup Next Round' to assign a Bye to 1 team.",
+    sixTeamActionHint: "Use Byes or a Lucky Loser to balance the semi-final bracket.",
+    roundMatchesSummary: (roundName: string, count: string) =>
+      `${roundName} — ${count} matches`,
+    liveBadge: "LIVE",
+    idPrefix: "ID:",
+    byeAdvanceLabel: "Direct Advance",
+    winnerBadge: "Winner",
+    unscheduledLabel: "Time & ground not set",
+    pinShort: "PIN",
+    printScoresheetTitle: "Print Scoresheet",
+    scoresheetShort: "Scoresheet",
+    timeAndGroundShort: "Schedule",
+    walkoverShort: "Walkover",
+    shareCardTitle: "Match Card & Share",
+    shareCardShort: "Share Card",
+    firstRoundModalTitle: "Round 1 Fixtures",
+    nthRoundModalTitle: (n: string) => `Round ${n} Fixtures`,
+    eligibleTeamsCount: (count: string) => `Eligible teams: ${count}`,
+    lotteryHintContent:
+      "Cryptographic PRNG lottery ensuring an unbiased draw for every team.",
+    seedAuditLabel: "Draw Seed Audit",
+    seedAuditContent:
+      "A cryptographic seed keeps the draw transparent and verifiable at any time.",
+    targetSizeHintContent:
+      "Set the bracket size (e.g. 2, 4, 8, or 16 teams) to structure subsequent knockout rounds.",
+    totalTeamsColon: "Total teams:",
+    teamsUnitSuffix: (count: string) => `${count} teams`,
+    byesNeededMsg: (target: string, byes: string) =>
+      `${byes} Bye(s) needed to reach ${target} teams.`,
+    luckyLosersNeededMsg: (target: string, ll: string) =>
+      `${ll} Lucky Loser(s) needed to complete ${target}-team round.`,
+    exactBracketMsg: (base: string, target: string) =>
+      `Current ${base} teams fit a ${target}-team bracket directly.`,
+    byeHintContent:
+      "Use Byes to advance teams directly to the next round without playing.",
+    selectedCount: (count: string) => `Selected: ${count}`,
+    luckyLoserHintContent:
+      "Use Lucky Losers from previously eliminated teams to fill the bracket.",
+    manualPairsTitle: "Select Match Pairings",
+    manualPairsLabel: "Manual Pairings",
+    manualPairsContent: "Pick any two teams to create a match directly.",
+    totalEligibleLabel: (count: string) => `Total eligible teams: ${count}`,
+    unassignedCount: (count: string) => `${count} unassigned`,
+    allTeamsAssigned: "All teams have been assigned to a match or a Bye.",
+    recreateReplaceNotice: (count: string) =>
+      `Current ${count} match(es)/Bye(s) will be replaced.`,
+    scheduledTimeFallback: "Scheduled Time",
+    team1Fallback: "Team 1",
+    team2Fallback: "Team 2",
+    statusBye: "Bye",
+    statusCompleted: "Completed",
+    statusScheduled: "Scheduled",
   },
   match: {
     match: "Match",
@@ -495,6 +571,18 @@ export const en: Dictionary = {
       tournamentName: string
     ) =>
       `Hello! Your team "${teamName}" is registered in "${tournamentName}".\nPlease submit your team squad at the link below:\n${joinUrl}\n\nKhelaghor • Grassroots Cricket Digital Platform`,
+    shareJoinHint: "Share the join link with captains via WhatsApp or message so they can submit their squad directly.",
+    totalRegisteredSummary: (teamsCount: string, playersCount: string) =>
+      `Total registered teams: ${teamsCount} • ${playersCount} players per team`,
+    emptyPending: "No teams in pending list.",
+    emptyRejected: "No rejected teams.",
+    captainLabel: "Captain:",
+    codeLabel: "Code:",
+    claimCodeHint: "Generate a claim code for shadow players so they can claim their passport profile from their own phone.",
+    captainFormPreview: "Captain Form Preview",
+    noPlayersYet: "No players added yet. Share the captain link.",
+    jerseyPrefix: "• Jersey #",
+    bulkAddHint: "Enter one team name per line (e.g., Mirpur Titans). You can paste 24 to 36 teams at once.",
   },
   registration: {
     publicRegTitle: "Tournament Team Registration",
@@ -514,6 +602,20 @@ export const en: Dictionary = {
       "Public registration for this tournament is currently closed.",
     submitRegistration: "Submit Registration",
     submitting: "Submitting...",
+    teamNameMinError: "Team name must be at least 2 characters",
+    captainNameRequiredError: "Captain name is required",
+    invalidPhoneError: "Enter a valid 11-digit mobile number (e.g., 017xxxxxxxx)",
+    registrationClosedDesc:
+      "The tournament committee has closed public registration. Please contact the organizers.",
+    teamSummaryPrefix: "Team:",
+    captainSummaryPrefix: "Captain:",
+    teamAndCaptainTitle: "Team & Captain Info",
+    squadEditHintLabel: "Squad Edit Info",
+    squadEditHintContent:
+      "Once approved, you can update or add players anytime using the captain's secret squad link.",
+    playersCountUnit: "players",
+    captainPlaceholder: "Captain's Name",
+    areaPlaceholder: "Area",
   },
   quickResult: {
     title: "Quick Result Entry",
@@ -638,6 +740,42 @@ export const en: Dictionary = {
       "This match is currently live. Confirmation is required to finish it via Quick Result.",
     confirmOverwriteLiveLabel:
       "Match is currently live. Save Quick Result and end live scoring",
+    playerNameRequired: "Player name is required",
+    knockoutTieSelectWinner:
+      "In a knockout tie, select the Super Over or tiebreaker winning team.",
+    knockoutAbandonedSelectWinner:
+      "For an abandoned knockout match, select the winner by toss or committee decision.",
+    inn1OversInvalid: "1st innings overs are invalid",
+    inn2OversInvalid: "2nd innings overs are invalid",
+    liveOverrideNotice:
+      "This match currently has live ball-by-ball scoring in progress. Saving a Quick Result will close live scoring and finalize the result.",
+    squadCountSummary: (count: string, cap: string) =>
+      `Squad: ${count}/${cap} players`,
+    innings1Short: "1st Innings",
+    oversHintLabel: "Overs Format Rules",
+    allottedOversHintLabel: "Reduced Overs Info",
+    targetRunsSummary: (target: string) => `Target: ${target} runs`,
+    winnerAndResultTitle: "Winner & Result",
+    resultHeading: "Result",
+    resultTypeHintLabel: "Result Type Rules",
+    resultPreviewLabel: "Result:",
+    performerHintLabel: "Performer Rules",
+    noPlayersAddPrompt: "No players yet. Add a player using the button above.",
+    noPerformersYet:
+      "No performers added yet. Select top players for Man of the Match and leaderboards.",
+    removePerformerBtn: "Remove",
+    momHintLabel: "Man of the Match Info",
+    momEmptyHint: "Add performers to see top 3 candidates ranked by impact points.",
+    momManualPrompt: "Or select any other player:",
+    momSelectPlaceholder: "-- Select Man of the Match --",
+    tournamentRulesTitle: "Tournament Rules",
+    inlineAddModalDesc: "Add a missing or new player to the squad",
+    whichTeamLabel: "Which team?",
+    playerNameStarLabel: "Player Name *",
+    addingPlayer: "Adding...",
+    oversScoreSummary: (overs: string, runs: string, wickets: string) =>
+      `${runs}/${wickets} (${overs} ov)`,
+    pointsUnit: "pts",
   },
   publicHub: {
     tournamentNotFound: "Tournament not found or not yet published.",
@@ -975,6 +1113,21 @@ export const en: Dictionary = {
     wicketBtn: "Wicket",
     tossModalTitle: "Toss & Opening Lineup",
     inningsModalTitle: "Start Innings & Opening Lineup",
+    storageSyncHintLabel: "Storage & Sync Info",
+    storageSyncHintContent:
+      "Every ball and run is saved immediately to offline storage. Sync completes automatically once internet is available.",
+    shortenedMatchHintLabel: "Shortened Match Info",
+    shortenedMatchHintContent:
+      "For rain-affected or shortened matches, you can adjust the maximum overs for the innings.",
+    crossedEndsHintLabel: "Batters Crossed Info",
+    crossedEndsHintContent:
+      "Select this if the batters crossed each other before the run-out throw.",
+    retiredHintLabel: "Retired Rules",
+    retiredHintContent:
+      "Retired Hurt allows the batter to resume batting later. Retired Out counts as a wicket.",
+    extrasHintLabel: "Extras Rules",
+    extrasHintContent:
+      "For wides or no-balls, you can add any runs completed by running.",
     superOverModalTitle: "Super Over Opening Lineup",
     tossWinnerLabel: "Toss Won By",
     tossDecisionLabel: "Toss Decision",
@@ -1067,6 +1220,15 @@ export const en: Dictionary = {
     pinCodeLabel: "6-Digit PIN:",
     copyPinLinkBtn: "Copy PIN",
     shareWhatsAppBtn: "Send via WhatsApp",
+    managerHintLabel: "Scorer PIN & Link Info",
+    managerHintContent:
+      "Magic links open a session directly in the browser, while a 6-digit PIN lets scorers sign in on any phone.",
+    scopeHintLabel: "Access Scope Info",
+    scopeHintContent:
+      "Choose whether the scorer can score all tournament matches or only a specific match.",
+    customPinHintLabel: "Custom PIN Info",
+    customPinHintContent:
+      "Leave blank to auto-generate a 6-digit PIN, or enter a custom 6–8 digit PIN.",
     copiedSuccess: "PIN copied!",
     activeLinksTitle: "Active Scorer PINs",
     noLinksYet: "No scorer PINs created yet.",
@@ -1348,6 +1510,7 @@ export const en: Dictionary = {
     registrationForm: "Registration Form",
     printScoresheet: "Print Scoresheet",
     publicHub: "Public Hub",
+    manageTournamentTitle: "Manage Tournament",
   },
   organizerDashboard: {
     publicHomeLink: "Public Home",
@@ -1381,5 +1544,68 @@ export const en: Dictionary = {
     showAllBtn: "Show All",
     signInPrompt:
       "Sign in with Google to create tournaments, approve teams, and manage results.",
+  },
+  tournamentSettings: {
+    savedToast: "Settings saved",
+    publicationTitle: "Publication & Registration",
+    publicationHint:
+      "Publishing a draft tournament makes fixtures and scorecards visible on the public page.",
+    publishedToast: "Tournament published",
+    publishBtn: "Publish",
+    registrationClosedToast: "Public registration closed",
+    registrationOpenedToast: "Public registration opened",
+    closeRegistrationBtn: "Close Registration",
+    openRegistrationBtn: "Open Registration",
+    completeBtn: "Mark Completed",
+    archiveBtn: "Archive",
+    confirmArchive:
+      "Archiving will hide the tournament from the public page so spectators can no longer view it. Are you sure?",
+    confirmComplete:
+      "Marking the tournament completed moves it from ongoing to completed. Are you sure?",
+    archivedToast: "Tournament archived",
+    completedToast: "Tournament marked completed",
+    confirmBtn: "Confirm",
+    infoTitle: "Tournament Info",
+    saveBtn: "Save",
+  },
+  groups: {
+    replaceFixturesConfirm: "Previous unplayed group fixtures will be replaced. Are you sure?",
+    fixturesCreatedToast: "Group fixtures created successfully!",
+    semifinalConfirm:
+      "Semi-finals will be created as Group A #1 vs Group B #2 and Group B #1 vs Group A #2. Continue?",
+    title: "Group Management & Draw",
+    infoLabel: "Group Setup Info",
+    infoContent:
+      "Approved teams are split evenly into groups for round-robin matches. Top teams from the points table advance to the semi-finals.",
+    approvedTeamsBadge: "Teams Approved",
+    groupMatchesProgress: (done: string, total: string) =>
+      `Group Matches Completed: ${done} / ${total}`,
+    crossKnockoutLabel: "Cross-Knockout Rule",
+    crossKnockoutContent:
+      "Semi-finals are matched as Group A #1 vs Group B #2 and Group B #1 vs Group A #2.",
+    semifinalsScheduled: "Semi-finals Scheduled",
+    groupStageOngoing: "Group Stage Ongoing",
+    allMatchesDoneHint: "All matches finished — you can now advance teams to semi-finals",
+    liveTableHint: "Points table updates live during matches",
+    topTeamsIdentified: "Top teams identified!",
+    selectGroupCount: "Select Number of Groups",
+    twoGroups: "2 Groups",
+    fourGroups: "4 Groups",
+    drawMethodTitle: "Draw Method",
+    drawMethodLabel: "Draw Method Info",
+    drawMethodContent:
+      "Snake draw balances seeds evenly, Lottery draw assigns randomly, and Registration Order assigns sequentially.",
+    snakeDraw: "Snake Draw",
+    snakeDrawDesc: "Balanced seeding",
+    lotteryDraw: "Lottery Draw",
+    lotteryDrawDesc: "Completely random draw",
+    regOrderDraw: "Registration Order",
+    regOrderDrawDesc: "Sequential assignment",
+    drawing: "Drawing...",
+    confirmDraw: "Confirm Draw",
+    manualContent:
+      "Manually assign each team to a group. Each group must have at least 2 approved teams.",
+    selectGroupPrompt: "Select the group for each team:",
+    saving: "Saving...",
   },
 } as const;

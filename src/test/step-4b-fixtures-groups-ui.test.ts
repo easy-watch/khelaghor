@@ -79,41 +79,41 @@ describe("Step 4B: Groups Dashboard & Fixtures Dashboard Minimal UI Redesign", (
     it("should utilize InfoHint in fixtures-dashboard for explanations", () => {
       expect(fixturesContent).toContain("import { InfoHint }");
       // Digital Lottery hint
-      expect(fixturesContent).toContain('label="ডিজিটাল লটারি"');
+      expect(fixturesContent).toContain("dict.fixtures.modeLottery");
       // Draw Seed audit hint
-      expect(fixturesContent).toContain('label="ড্র সিড অডিট"');
+      expect(fixturesContent).toContain("dict.fixtures.seedAuditLabel");
       // Target Bracket Size hint
-      expect(fixturesContent).toContain('label="লক্ষ্য দল সংখ্যা"');
+      expect(fixturesContent).toContain("dict.fixtures.targetSizeTitle");
       // Bye hint
-      expect(fixturesContent).toContain('label="বাই নির্বাচন"');
+      expect(fixturesContent).toContain("dict.fixtures.byeTitle");
       // Lucky Loser hint
-      expect(fixturesContent).toContain('label="লাকি লুজার"');
+      expect(fixturesContent).toContain("dict.fixtures.luckyLoserTitle");
       // Manual Pairs hint
-      expect(fixturesContent).toContain('label="ম্যানুয়াল জোড়া"');
+      expect(fixturesContent).toContain("dict.fixtures.manualPairsLabel");
     });
 
     it("should utilize InfoHint in groups-dashboard for group distribution and cross-knockout", () => {
       expect(groupsContent).toContain("import { InfoHint }");
-      expect(groupsContent).toContain('label="গ্রুপ বিন্যাস সংক্রান্ত তথ্য"');
-      expect(groupsContent).toContain('label="ক্রস-নকআউট নিয়ম"');
-      expect(groupsContent).toContain('label="ড্র পদ্ধতি ব্যাখ্যা"');
+      expect(groupsContent).toContain("dict.groups.infoLabel");
+      expect(groupsContent).toContain("dict.groups.crossKnockoutLabel");
+      expect(groupsContent).toContain("dict.groups.drawMethodLabel");
     });
 
     it("SAFETY RULE: critical warnings and confirmation alerts must stay prominently on-screen (not hidden in InfoHint)", () => {
       // Fixtures recreate confirmation warning
       expect(fixturesContent).toContain("recreateConfirmDesc");
-      expect(fixturesContent).toContain("বাতিল হবে");
+      expect(fixturesContent).toContain("dict.fixtures.recreateConfirmDesc");
 
       // Fixtures uncovered teams alert
       expect(fixturesContent).toContain("uncoveredTeamsWarning");
       expect(fixturesContent).toContain("unassignedTeamsTitle");
 
       // Groups match progress tracker & error banner
-      expect(groupsContent).toContain("সব ম্যাচ শেষ, এখন সেমিফাইনালে দল পাঠাতে পারেন");
+      expect(groupsContent).toContain("dict.groups.allMatchesDoneHint");
       expect(groupsContent).toContain("errorMsg");
 
       // Groups regeneration warning
-      expect(groupsContent).toContain("পূর্ববর্তী অপ্রচলিত গ্রুপ ফিক্সচার প্রতিস্থাপিত হবে");
+      expect(groupsContent).toContain("dict.groups.replaceFixturesConfirm");
     });
   });
 

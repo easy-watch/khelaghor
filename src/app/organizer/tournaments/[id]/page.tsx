@@ -13,6 +13,11 @@ import { TeamItem } from "./teams-dashboard";
 import { TournamentManagementTabs } from "./tournament-management-tabs";
 import { RoundGroup } from "./fixtures-dashboard";
 import { bn } from "@/lib/i18n/bn";
+import {
+  formatLocalizedDate,
+  getDictionary,
+} from "@/lib/i18n/config";
+import { getServerLocale } from "@/lib/i18n/server";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -23,10 +28,9 @@ import {
   Share2,
   Printer,
 } from "lucide-react";
-import { formatBanglaDate } from "@/lib/format/bangla";
 
 export const metadata: Metadata = {
-  title: `টুর্নামেন্ট পরিচালনা | ${bn.app.name}`,
+  title: `${bn.organizerHeader.manageTournamentTitle} | ${bn.app.name}`,
   robots: {
     index: false,
     follow: false,
@@ -42,7 +46,9 @@ async function TournamentDetail({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const session = await auth();
+  const [session, locale] = await Promise.all([auth(), getServerLocale()]);
+  const dict = getDictionary(locale);
+
   if (!session?.user?.id) {
     redirect("/organizer");
   }
@@ -63,13 +69,13 @@ async function TournamentDetail({
     return (
       <div className="p-8 text-center space-y-4">
         <h2 className="text-lg font-bold text-rose-600">
-          {authCheck.error?.message || bn.auth.unauthorizedStaff}
+          {authCheck.error?.message || dict.auth.unauthorizedStaff}
         </h2>
         <Link
           href="/organizer"
           className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
         >
-          {bn.common.back}
+          {dict.common.back}
         </Link>
       </div>
     );
@@ -138,8 +144,8 @@ async function TournamentDetail({
               }
             >
               {tournament.status === "ONGOING"
-                ? bn.tournament.ongoing
-                : bn.tournament.draft}
+                ? dict.tournament.ongoing
+                : dict.tournament.draft}
             </Badge>
 
             <Badge
@@ -147,23 +153,23 @@ async function TournamentDetail({
               className="border-emerald-200 text-emerald-800 dark:border-emerald-800 dark:text-emerald-300 text-xs"
             >
               {tournament.format === "GROUP_KNOCKOUT"
-                ? bn.tournament.formatGroupKnockout
+                ? dict.tournament.formatGroupKnockout
                 : tournament.format === "SINGLE_LEAGUE"
-                ? bn.tournament.formatSingleLeague
-                : bn.tournament.formatKnockout}
+                ? dict.tournament.formatSingleLeague
+                : dict.tournament.formatKnockout}
             </Badge>
 
             <Badge variant="secondary" className="text-xs">
               {tournament.pitchType === "SHORT_PITCH"
-                ? bn.tournament.shortPitchDefault
+                ? dict.tournament.shortPitchDefault
                 : tournament.pitchType === "FULL_PITCH"
-                ? bn.tournament.fullPitchDefault
-                : bn.tournament.customPitch}
+                ? dict.tournament.fullPitchDefault
+                : dict.tournament.customPitch}
             </Badge>
 
             {tournament.publicRegistrationOpen && (
               <Badge className="bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 text-[10px]">
-                {bn.tournament.publicRegistration}
+                {dict.tournament.publicRegistration}
               </Badge>
             )}
           </div>
@@ -187,7 +193,7 @@ async function TournamentDetail({
             {tournament.startDate && (
               <span className="flex items-center gap-1">
                 <Calendar className="size-3 text-emerald-600 shrink-0" />
-                <span>{formatBanglaDate(tournament.startDate)}</span>
+                <span>{formatLocalizedDate(tournament.startDate, locale)}</span>
               </span>
             )}
           </div>
@@ -206,7 +212,7 @@ async function TournamentDetail({
               )}
             >
               <Share2 className="size-3.5 text-emerald-600 shrink-0" />
-              <span>{bn.organizerHeader.registrationForm}</span>
+              <span>{dict.organizerHeader.registrationForm}</span>
             </Link>
           )}
 
@@ -218,7 +224,7 @@ async function TournamentDetail({
             )}
           >
             <Printer className="size-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
-            <span>{bn.organizerHeader.printScoresheet}</span>
+            <span>{dict.organizerHeader.printScoresheet}</span>
           </Link>
 
           <Link
@@ -230,7 +236,7 @@ async function TournamentDetail({
               "min-h-[44px] rounded-xl text-xs gap-1.5 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium px-3.5"
             )}
           >
-            <span>{bn.organizerHeader.publicHub}</span>
+            <span>{dict.organizerHeader.publicHub}</span>
             <ExternalLink className="size-3.5 shrink-0" />
           </Link>
         </div>

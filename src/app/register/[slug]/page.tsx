@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { RegisterForm } from "./register-form";
 import { bn } from "@/lib/i18n/bn";
+import { getDictionary } from "@/lib/i18n/config";
+import { getServerLocale } from "@/lib/i18n/server";
+import { LanguageToggle } from "@/components/i18n/language-toggle";
 
 export const metadata: Metadata = {
   title: `${bn.registration.publicRegTitle} | ${bn.app.name}`,
@@ -18,7 +21,8 @@ interface RegisterPageProps {
 }
 
 async function RegisterContent({ params }: RegisterPageProps) {
-  const { slug } = await params;
+  const [{ slug }, locale] = await Promise.all([params, getServerLocale()]);
+  const dict = getDictionary(locale);
 
   const tournament = await db.tournament.findUnique({
     where: { slug },
@@ -45,15 +49,18 @@ async function RegisterContent({ params }: RegisterPageProps) {
   return (
     <div className="min-h-screen bg-slate-50/60 py-6 px-3 sm:px-4 dark:bg-slate-950 font-sans">
       <div className="mx-auto max-w-lg space-y-4">
+        <div className="flex justify-end">
+          <LanguageToggle />
+        </div>
         <div className="text-center space-y-1">
           <span className="inline-block text-xs font-bold tracking-wider text-emerald-600 uppercase">
-            {bn.app.name} • {bn.registration.publicRegTitle}
+            {dict.app.name} • {dict.registration.publicRegTitle}
           </span>
           <h1 className="text-xl font-black tracking-tight text-foreground sm:text-2xl">
             {tournament.name}
           </h1>
           <p className="text-xs text-muted-foreground">
-            {bn.registration.publicRegDesc}
+            {dict.registration.publicRegDesc}
           </p>
         </div>
 

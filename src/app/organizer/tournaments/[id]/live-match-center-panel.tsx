@@ -14,8 +14,12 @@ import {
   ArrowRight,
   Zap,
 } from "lucide-react";
-import { bn } from "@/lib/i18n/bn";
-import { formatBanglaTime, toBengaliDigits } from "@/lib/format/bangla";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
+import {
+  formatDigits,
+  formatLocalizedTime,
+  type Locale,
+} from "@/lib/i18n/config";
 import { buttonVariants, Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { InfoHint } from "@/components/ui/info-hint";
@@ -36,43 +40,46 @@ export interface LiveMatchCenterPanelProps {
   onSwitchToFixtures: () => void;
 }
 
-function formatOversFromBalls(legalBalls: number): string {
+function formatOversFromBalls(legalBalls: number, locale: Locale): string {
   const completedOvers = Math.floor(legalBalls / 6);
   const remBalls = legalBalls % 6;
-  return toBengaliDigits(`${completedOvers}.${remBalls}`);
+  return formatDigits(`${completedOvers}.${remBalls}`, locale);
 }
 
 function getInitialInningsDisplay(
   match: FixtureMatch,
-  teamId: string
+  teamId: string,
+  locale: Locale
 ): { score: string; overs: string } | null {
   const inn = match.innings?.find((i) => i.battingTeamId === teamId);
   if (!inn) return null;
   return {
-    score: `${toBengaliDigits(inn.runs)}/${toBengaliDigits(inn.wickets)}`,
-    overs: formatOversFromBalls(inn.legalBalls),
+    score: `${formatDigits(inn.runs, locale)}/${formatDigits(inn.wickets, locale)}`,
+    overs: formatOversFromBalls(inn.legalBalls, locale),
   };
 }
 
 function getLiveInningsDisplay(
   liveData: PublicLiveMatchData | undefined,
   match: FixtureMatch,
-  teamId: string
+  teamId: string,
+  locale: Locale
 ): { score: string; overs: string } | null {
   if (liveData) {
     const candidates = [liveData.scorecard.innings2, liveData.scorecard.innings1];
     for (const inn of candidates) {
       if (inn?.summary && inn.summary.battingTeamId === teamId) {
         return {
-          score: `${toBengaliDigits(inn.summary.runs)}/${toBengaliDigits(
-            inn.summary.wickets
+          score: `${formatDigits(inn.summary.runs, locale)}/${formatDigits(
+            inn.summary.wickets,
+            locale
           )}`,
-          overs: toBengaliDigits(inn.summary.overs),
+          overs: formatDigits(inn.summary.overs, locale),
         };
       }
     }
   }
-  return getInitialInningsDisplay(match, teamId);
+  return getInitialInningsDisplay(match, teamId, locale);
 }
 
 export function LiveMatchCenterPanel({
@@ -83,6 +90,8 @@ export function LiveMatchCenterPanel({
   matches,
   onSwitchToFixtures,
 }: LiveMatchCenterPanelProps) {
+  const dict = useDict();
+  const locale = useLocale();
   const [liveStates, setLiveStates] = useState<Record<string, PublicLiveMatchData>>({});
   const [copiedMatchId, setCopiedMatchId] = useState<string | null>(null);
   const [showPinManager, setShowPinManager] = useState(false);
@@ -207,11 +216,11 @@ export function LiveMatchCenterPanel({
           <div className="flex items-center gap-2 min-w-0">
             <Radio className="size-4 text-emerald-600 shrink-0" />
             <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 truncate">
-              {bn.liveCenter.activeLiveTitle}
+              {dict.liveCenter.activeLiveTitle}
             </h2>
             {liveMatches.length > 0 && (
               <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 text-xs font-bold">
-                {toBengaliDigits(liveMatches.length)}
+                {formatDigits(liveMatches.length, locale)}
               </Badge>
             )}
           </div>
@@ -223,10 +232,10 @@ export function LiveMatchCenterPanel({
               <Radio className="size-5 text-slate-400" />
             </div>
             <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              {bn.liveCenter.noLiveTitle}
+              {dict.liveCenter.noLiveTitle}
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-              {bn.liveCenter.noLiveDesc}
+              {dict.liveCenter.noLiveDesc}
             </p>
           </div>
         ) : (
@@ -235,8 +244,8 @@ export function LiveMatchCenterPanel({
               const liveData = liveStates[match.id];
               const teamA = match.teamA!;
               const teamB = match.teamB!;
-              const teamAScore = getLiveInningsDisplay(liveData, match, teamA.id);
-              const teamBScore = getLiveInningsDisplay(liveData, match, teamB.id);
+              const teamAScore = getLiveInningsDisplay(liveData, match, teamA.id, locale);
+              const teamBScore = getLiveInningsDisplay(liveData, match, teamB.id, locale);
               const recentBalls = liveData?.recentBalls?.slice(-6) ?? [];
               const groupLabel = teamA.groupName || teamB.groupName;
 
@@ -252,7 +261,7 @@ export function LiveMatchCenterPanel({
                         variant="outline"
                         className="text-xs font-bold border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
                       >
-                        {bn.fixtures.matchNumber} {toBengaliDigits(match.matchNo)}
+                        {dict.fixtures.matchNumber} {formatDigits(match.matchNo, locale)}
                       </Badge>
                       <span className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
                         {match.roundName}
@@ -265,7 +274,7 @@ export function LiveMatchCenterPanel({
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                         <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
                       </span>
-                      {bn.liveCenter.liveBadge}
+                      {dict.liveCenter.liveBadge}
                     </span>
                   </div>
 
@@ -279,7 +288,7 @@ export function LiveMatchCenterPanel({
                         <span className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100 tabular-nums shrink-0">
                           {teamAScore.score}{" "}
                           <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                            ({teamAScore.overs} {bn.liveCenter.oversShort})
+                            ({teamAScore.overs} {dict.liveCenter.oversShort})
                           </span>
                         </span>
                       ) : (
@@ -295,7 +304,7 @@ export function LiveMatchCenterPanel({
                         <span className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100 tabular-nums shrink-0">
                           {teamBScore.score}{" "}
                           <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                            ({teamBScore.overs} {bn.liveCenter.oversShort})
+                            ({teamBScore.overs} {dict.liveCenter.oversShort})
                           </span>
                         </span>
                       ) : (
@@ -308,7 +317,7 @@ export function LiveMatchCenterPanel({
                   {recentBalls.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
                       <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mr-1">
-                        {bn.liveCenter.recentBallsLabel}:
+                        {dict.liveCenter.recentBallsLabel}:
                       </span>
                       {recentBalls.map((ball) => (
                         <span
@@ -322,7 +331,7 @@ export function LiveMatchCenterPanel({
                               : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
                           )}
                         >
-                          {toBengaliDigits(ball.label)}
+                          {formatDigits(ball.label, locale)}
                         </span>
                       ))}
                     </div>
@@ -338,7 +347,7 @@ export function LiveMatchCenterPanel({
                       )}
                     >
                       <Radio className="size-3.5" />
-                      <span>{bn.liveCenter.openScorerBtn}</span>
+                      <span>{dict.liveCenter.openScorerBtn}</span>
                     </Link>
 
                     <Link
@@ -350,7 +359,7 @@ export function LiveMatchCenterPanel({
                         "min-h-[44px] rounded-xl text-xs font-semibold border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 px-3.5 gap-1.5"
                       )}
                     >
-                      <span>{bn.liveCenter.liveScorecardBtn}</span>
+                      <span>{dict.liveCenter.liveScorecardBtn}</span>
                       <ExternalLink className="size-3.5" />
                     </Link>
 
@@ -365,13 +374,13 @@ export function LiveMatchCenterPanel({
                         <>
                           <Check className="size-3.5 text-emerald-600" />
                           <span className="text-emerald-700 dark:text-emerald-400">
-                            {bn.liveCenter.linkCopiedBtn}
+                            {dict.liveCenter.linkCopiedBtn}
                           </span>
                         </>
                       ) : (
                         <>
                           <Copy className="size-3.5" />
-                          <span>{bn.liveCenter.copyLinkBtn}</span>
+                          <span>{dict.liveCenter.copyLinkBtn}</span>
                         </>
                       )}
                     </Button>
@@ -390,15 +399,15 @@ export function LiveMatchCenterPanel({
             <div className="flex items-center gap-1.5">
               <Smartphone className="size-4 text-emerald-600 shrink-0" />
               <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-                {bn.liveCenter.pwaSectionTitle}
+                {dict.liveCenter.pwaSectionTitle}
               </h3>
               <InfoHint
-                label={bn.liveCenter.pwaHintLabel}
-                content={bn.liveCenter.pwaHintText}
+                label={dict.liveCenter.pwaHintLabel}
+                content={dict.liveCenter.pwaHintText}
               />
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {bn.liveCenter.pwaSectionDesc}
+              {dict.liveCenter.pwaSectionDesc}
             </p>
           </div>
 
@@ -411,7 +420,7 @@ export function LiveMatchCenterPanel({
               className="min-h-[44px] shrink-0 rounded-xl text-xs font-bold border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 px-4 gap-1.5"
             >
               <KeyRound className="size-3.5 text-emerald-600" />
-              <span>{bn.liveCenter.managePinBtn}</span>
+              <span>{dict.liveCenter.managePinBtn}</span>
             </Button>
           )}
         </div>
@@ -423,7 +432,7 @@ export function LiveMatchCenterPanel({
           <div className="flex items-center gap-2 min-w-0">
             <Calendar className="size-4 text-slate-600 dark:text-slate-400 shrink-0" />
             <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 truncate">
-              {bn.liveCenter.readyMatchesTitle}
+              {dict.liveCenter.readyMatchesTitle}
             </h2>
           </div>
 
@@ -434,7 +443,7 @@ export function LiveMatchCenterPanel({
             onClick={onSwitchToFixtures}
             className="min-h-[44px] text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 rounded-xl px-3 gap-1"
           >
-            <span>{bn.liveCenter.viewFullScheduleBtn}</span>
+            <span>{dict.liveCenter.viewFullScheduleBtn}</span>
             <ArrowRight className="size-3.5" />
           </Button>
         </div>
@@ -442,7 +451,7 @@ export function LiveMatchCenterPanel({
         {readyMatches.length === 0 ? (
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs p-5 text-center">
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {bn.liveCenter.noReadyMatches}
+              {dict.liveCenter.noReadyMatches}
             </p>
           </div>
         ) : (
@@ -459,7 +468,7 @@ export function LiveMatchCenterPanel({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                     <span className="font-bold text-slate-700 dark:text-slate-300">
-                      {bn.fixtures.matchNumber} {toBengaliDigits(match.matchNo)} •{" "}
+                      {dict.fixtures.matchNumber} {formatDigits(match.matchNo, locale)} •{" "}
                       {match.roundName}
                       {groupLabel ? ` • ${groupLabel}` : ""}
                     </span>
@@ -471,7 +480,7 @@ export function LiveMatchCenterPanel({
                         </span>
                       )}
                       {match.scheduledAt && (
-                        <span>{formatBanglaTime(match.scheduledAt)}</span>
+                        <span>{formatLocalizedTime(match.scheduledAt, locale)}</span>
                       )}
                     </div>
                   </div>
@@ -479,7 +488,7 @@ export function LiveMatchCenterPanel({
                   <div className="text-sm font-bold text-slate-900 dark:text-slate-100 break-words">
                     {teamA.name}{" "}
                     <span className="text-slate-400 font-normal mx-1">
-                      {bn.match.vs}
+                      {dict.match.vs}
                     </span>{" "}
                     {teamB.name}
                   </div>
@@ -493,7 +502,7 @@ export function LiveMatchCenterPanel({
                       )}
                     >
                       <Radio className="size-3.5" />
-                      <span>{bn.liveCenter.openScorerBtn}</span>
+                      <span>{dict.liveCenter.openScorerBtn}</span>
                     </Link>
 
                     <Link
@@ -504,7 +513,7 @@ export function LiveMatchCenterPanel({
                       )}
                     >
                       <Zap className="size-3.5 text-slate-500" />
-                      <span>{bn.liveCenter.quickResultBtn}</span>
+                      <span>{dict.liveCenter.quickResultBtn}</span>
                     </Link>
                   </div>
                 </div>

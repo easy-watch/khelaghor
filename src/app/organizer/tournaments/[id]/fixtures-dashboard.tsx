@@ -2,8 +2,8 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { bn } from "@/lib/i18n/bn";
-import { toBengaliDigits, formatBanglaDate } from "@/lib/format/bangla";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
+import { formatDigits, formatLocalizedDate } from "@/lib/i18n/config";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -105,6 +105,8 @@ export function FixturesDashboard({
   eliminatedTeams: initialEliminated,
   approvedTeams,
 }: FixturesDashboardProps) {
+  const dict = useDict();
+  const locale = useLocale();
   const [rounds, setRounds] = useState<RoundGroup[]>(initialRounds);
   const [activeRoundNumber, setActiveRoundNumber] = useState<number>(
     rounds.length > 0 ? rounds[rounds.length - 1].roundNumber : 1
@@ -237,14 +239,14 @@ export function FixturesDashboard({
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || bn.common.error);
+        throw new Error(data.error || dict.common.error);
       }
 
       setShowGenModal(false);
       await refreshFixtures();
       setActiveRoundNumber(targetRound);
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : bn.common.error);
+      setErrorMsg(err instanceof Error ? err.message : dict.common.error);
     } finally {
       setIsSubmitting(false);
     }
@@ -269,12 +271,12 @@ export function FixturesDashboard({
       );
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || bn.common.error);
+      if (!res.ok) throw new Error(data.error || dict.common.error);
 
       setScheduleMatch(null);
       await refreshFixtures();
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : bn.common.error);
+      setErrorMsg(err instanceof Error ? err.message : dict.common.error);
     } finally {
       setIsSubmitting(false);
     }
@@ -299,12 +301,12 @@ export function FixturesDashboard({
       );
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || bn.common.error);
+      if (!res.ok) throw new Error(data.error || dict.common.error);
 
       setWalkoverMatch(null);
       await refreshFixtures();
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : bn.common.error);
+      setErrorMsg(err instanceof Error ? err.message : dict.common.error);
     } finally {
       setIsSubmitting(false);
     }
@@ -426,17 +428,17 @@ export function FixturesDashboard({
           <div className="flex items-center gap-2">
             <Trophy className="size-5 text-emerald-600" />
             <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-              {tournamentName ? `${tournamentName} — ${bn.fixtures.title}` : bn.fixtures.title}
+              {tournamentName ? `${tournamentName} — ${dict.fixtures.title}` : dict.fixtures.title}
             </h2>
             <InfoHint
-              content="নকআউট টুর্নামেন্টের প্রতি রাউন্ডের ফিক্সচার, ডিজিটাল লটারি ড্র এবং বাই নির্ধারণ এখান থেকে পরিচালিত হয়।"
-              label="ফিক্সচার সংক্রান্ত তথ্য"
+              content={dict.fixtures.infoContent}
+              label={dict.fixtures.infoLabel}
             />
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">
             {rounds.length === 0
-              ? "টুর্নামেন্টের প্রথম রাউন্ডের ফিক্সচার তৈরি করতে নিচের বাটনে চাপ দিন"
-              : `মোট ${toBengaliDigits(rounds.length)}টি রাউন্ড তৈরি হয়েছে`}
+              ? dict.fixtures.firstRoundPrompt
+              : dict.fixtures.roundsCreatedSummary(formatDigits(rounds.length, locale))}
           </p>
         </div>
 
@@ -453,7 +455,7 @@ export function FixturesDashboard({
               className="min-h-[44px] text-xs border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl gap-1.5"
             >
               <KeyRound className="size-3.5 text-emerald-600" />
-              <span>{bn.scorerPin.openManagerBtn}</span>
+              <span>{dict.scorerPin.openManagerBtn}</span>
             </Button>
           )}
 
@@ -463,7 +465,7 @@ export function FixturesDashboard({
               className="min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5 rounded-xl font-medium px-4 shadow-xs"
             >
               <PlusCircle className="size-4" />
-              <span>{bn.fixtures.generateFixturesBtn}</span>
+              <span>{dict.fixtures.generateFixturesBtn}</span>
             </Button>
           ) : (
             <>
@@ -473,7 +475,7 @@ export function FixturesDashboard({
                   className="min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5 rounded-xl font-medium px-4 shadow-xs"
                 >
                   <Sparkles className="size-4" />
-                  <span>{bn.fixtures.nextRoundBtn}</span>
+                  <span>{dict.fixtures.nextRoundBtn}</span>
                 </Button>
               )}
 
@@ -486,7 +488,7 @@ export function FixturesDashboard({
                   className="min-h-[44px] text-xs border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl gap-1.5"
                 >
                   <ImageIcon className="size-3.5 text-slate-600 dark:text-slate-400" />
-                  <span>{bn.cards.dayFixtureListBtn}</span>
+                  <span>{dict.cards.dayFixtureListBtn}</span>
                 </Button>
               )}
 
@@ -506,7 +508,7 @@ export function FixturesDashboard({
                     className="min-h-[44px] text-xs border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl gap-1.5"
                   >
                     <RotateCcw className="size-3.5" />
-                    <span>{bn.fixtures.recreateRoundBtn}</span>
+                    <span>{dict.fixtures.recreateRoundBtn}</span>
                   </Button>
                 )}
             </>
@@ -521,9 +523,9 @@ export function FixturesDashboard({
             <div className="bg-amber-50/80 dark:bg-amber-950/20 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 rounded-2xl p-3.5 text-xs flex items-start gap-2.5">
               <AlertCircle className="size-4 text-amber-600 shrink-0 mt-0.5" />
               <div>
-                <p className="font-semibold">{bn.fixtures.threeTeamNotice}</p>
+                <p className="font-semibold">{dict.fixtures.threeTeamNotice}</p>
                 <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">
-                  &apos;পরের রাউন্ড সাজান&apos; বাটনে চাপ দিয়ে ১টি দলকে বাই নির্বাচন করুন।
+                  {dict.fixtures.threeTeamActionHint}
                 </p>
               </div>
             </div>
@@ -533,9 +535,9 @@ export function FixturesDashboard({
             <div className="bg-emerald-50/80 dark:bg-emerald-950/20 border border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 rounded-2xl p-3.5 text-xs flex items-start gap-2.5">
               <AlertCircle className="size-4 text-emerald-600 shrink-0 mt-0.5" />
               <div>
-                <p className="font-semibold">{bn.fixtures.sixTeamNotice}</p>
+                <p className="font-semibold">{dict.fixtures.sixTeamNotice}</p>
                 <p className="text-[11px] text-emerald-800 dark:text-emerald-300 mt-0.5">
-                  বাই বা লাকি লুজার দিয়ে খুব সহজেই সেমিফাইনাল ব্র্যাকেট মেলানো যাবে।
+                  {dict.fixtures.sixTeamActionHint}
                 </p>
               </div>
             </div>
@@ -567,7 +569,7 @@ export function FixturesDashboard({
                       : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
                   }`}
                 >
-                  {toBengaliDigits(round.matches.length)}
+                  {formatDigits(round.matches.length, locale)}
                 </span>
               )}
             </button>
@@ -582,30 +584,33 @@ export function FixturesDashboard({
             <Trophy className="size-6" />
           </div>
           <p className="text-sm font-semibold text-foreground">
-            {bn.fixtures.noMatchesYet}
+            {dict.fixtures.noMatchesYet}
           </p>
           <Button
             onClick={() => openGenerateModal(1)}
             className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5"
           >
             <PlusCircle className="size-4" />
-            <span>{bn.fixtures.generateFixturesBtn}</span>
+            <span>{dict.fixtures.generateFixturesBtn}</span>
           </Button>
         </div>
       ) : activeRound ? (
         <div className="space-y-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="font-semibold text-foreground">
-              {activeRound.roundName} — মোট {toBengaliDigits(activeRound.matches.length)}টি ম্যাচ
+              {dict.fixtures.roundMatchesSummary(
+                activeRound.roundName,
+                formatDigits(activeRound.matches.length, locale)
+              )}
             </span>
             <span>
               {activeRound.isCompleted ? (
                 <span className="text-emerald-600 font-medium">
-                  {bn.fixtures.allMatchesCompleted}
+                  {dict.fixtures.allMatchesCompleted}
                 </span>
               ) : (
                 <span className="text-amber-600 font-medium">
-                  {bn.fixtures.roundInProgress}
+                  {dict.fixtures.roundInProgress}
                 </span>
               )}
             </span>
@@ -619,28 +624,28 @@ export function FixturesDashboard({
               >
                 <div className="bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 px-4 py-2.5 flex items-center justify-between text-xs">
                   <span className="font-bold text-slate-900 dark:text-white">
-                    ম্যাচ {toBengaliDigits(match.matchNo)}
+                    {dict.fixtures.matchNumber} {formatDigits(match.matchNo, locale)}
                   </span>
                   <div className="flex items-center gap-2">
                     {match.isBye ? (
                       <Badge variant="outline" className="border-emerald-300 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 text-[10px] font-medium">
-                        {bn.rounds.byeBadge}
+                        {dict.rounds.byeBadge}
                       </Badge>
                     ) : match.status === "WALKOVER" ? (
                       <Badge variant="outline" className="border-rose-300 text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 text-[10px] font-medium">
-                        {bn.results.walkover}
+                        {dict.results.walkover}
                       </Badge>
                     ) : match.status === "COMPLETED" ? (
                       <Badge variant="outline" className="border-slate-300 text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 text-[10px] font-medium">
-                        {bn.match.statusCompleted}
+                        {dict.match.statusCompleted}
                       </Badge>
                     ) : match.status === "LIVE" ? (
                       <Badge variant="outline" className="border-emerald-500 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 text-[10px] font-medium animate-pulse">
-                        লাইভ
+                        {dict.fixtures.liveBadge}
                       </Badge>
                     ) : (
                       <Badge variant="outline" className="border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 text-[10px] font-medium">
-                        {bn.match.statusScheduled}
+                        {dict.match.statusScheduled}
                       </Badge>
                     )}
                   </div>
@@ -663,12 +668,12 @@ export function FixturesDashboard({
                             {match.teamA?.name}
                           </p>
                           <p className="text-[10px] text-muted-foreground">
-                            আইডি: {match.teamA?.shortName}
+                            {dict.fixtures.idPrefix} {match.teamA?.shortName}
                           </p>
                         </div>
                       </div>
                       <Badge className="bg-emerald-600 text-white text-[10px] font-medium">
-                        সরাসরি উত্তীর্ণ
+                        {dict.fixtures.byeAdvanceLabel}
                       </Badge>
                     </div>
                   ) : (
@@ -698,13 +703,13 @@ export function FixturesDashboard({
                         </div>
                         {match.winnerTeamId === match.teamA?.id && (
                           <Badge className="bg-emerald-600 text-white text-[9px] px-1.5 py-0 font-medium">
-                            জয়ী
+                            {dict.fixtures.winnerBadge}
                           </Badge>
                         )}
                       </div>
 
                       <div className="text-center text-[10px] text-muted-foreground font-semibold py-0.5">
-                        {bn.match.vs}
+                        {dict.match.vs}
                       </div>
 
                       {/* Team B */}
@@ -731,7 +736,7 @@ export function FixturesDashboard({
                         </div>
                         {match.winnerTeamId === match.teamB?.id && (
                           <Badge className="bg-emerald-600 text-white text-[9px] px-1.5 py-0 font-medium">
-                            জয়ী
+                            {dict.fixtures.winnerBadge}
                           </Badge>
                         )}
                       </div>
@@ -751,12 +756,12 @@ export function FixturesDashboard({
                         {match.scheduledAt && (
                           <span className="flex items-center gap-1">
                             <Calendar className="size-3 text-emerald-600" />
-                            <span>{formatBanglaDate(match.scheduledAt)}</span>
+                            <span>{formatLocalizedDate(match.scheduledAt, locale)}</span>
                           </span>
                         )}
                         {!match.groundName && !match.scheduledAt && (
                           <span className="italic text-slate-400">
-                            সময় ও মাঠ নির্ধারিত হয়নি
+                            {dict.fixtures.unscheduledLabel}
                           </span>
                         )}
                       </div>
@@ -772,7 +777,7 @@ export function FixturesDashboard({
                             )}
                           >
                             <Trophy className="size-3.5" />
-                            <span>{bn.quickResult.actionEnterResult}</span>
+                            <span>{dict.quickResult.actionEnterResult}</span>
                           </Link>
 
                           <Link
@@ -783,7 +788,7 @@ export function FixturesDashboard({
                             )}
                           >
                             <Radio className="size-3.5 text-emerald-600" />
-                            <span>{bn.scorer.liveScoreBtn}</span>
+                            <span>{dict.scorer.liveScoreBtn}</span>
                           </Link>
 
                           {isOwner && (
@@ -795,24 +800,24 @@ export function FixturesDashboard({
                                 setPinDefaultMatchId(match.id);
                                 setShowPinManager(true);
                               }}
-                              title={bn.scorerPin.openManagerBtn}
+                              title={dict.scorerPin.openManagerBtn}
                               className="min-h-[44px] text-xs px-2.5 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium rounded-xl gap-1"
                             >
                               <KeyRound className="size-3.5" />
-                              <span>পিন</span>
+                              <span>{dict.fixtures.pinShort}</span>
                             </Button>
                           )}
 
                           <Link
                             href={`/organizer/tournaments/${tournamentId}/print-sheet?matchId=${match.id}`}
-                            title="স্কোরশিট প্রিন্ট করুন"
+                            title={dict.fixtures.printScoresheetTitle}
                             className={cn(
                               buttonVariants({ variant: "outline", size: "sm" }),
                               "min-h-[44px] text-xs px-2.5 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium rounded-xl gap-1"
                             )}
                           >
                             <Printer className="size-3.5" />
-                            <span>স্কোরশিট</span>
+                            <span>{dict.fixtures.scoresheetShort}</span>
                           </Link>
 
                           <Button
@@ -832,7 +837,7 @@ export function FixturesDashboard({
                             className="min-h-[44px] text-xs px-2.5 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl gap-1"
                           >
                             <Edit2 className="size-3.5" />
-                            <span>সময় ও মাঠ</span>
+                            <span>{dict.fixtures.timeAndGroundShort}</span>
                           </Button>
 
                           <Button
@@ -844,7 +849,7 @@ export function FixturesDashboard({
                             size="sm"
                             className="min-h-[44px] text-xs px-2.5 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl"
                           >
-                            <span>ওয়াকওভার</span>
+                            <span>{dict.fixtures.walkoverShort}</span>
                           </Button>
                         </div>
                       )}
@@ -854,26 +859,26 @@ export function FixturesDashboard({
                         <div className="flex flex-wrap items-center gap-1.5 ml-auto">
                           <Link
                             href={`/m/${match.id}`}
-                            title="ম্যাচ কার্ড ও শেয়ার"
+                            title={dict.fixtures.shareCardTitle}
                             className={cn(
                               buttonVariants({ variant: "outline", size: "sm" }),
                               "min-h-[44px] text-xs px-2.5 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium rounded-xl gap-1.5"
                             )}
                           >
                             <Sparkles className="size-3.5 text-emerald-600" />
-                            <span>শেয়ার কার্ড</span>
+                            <span>{dict.fixtures.shareCardShort}</span>
                           </Link>
 
                           <Link
                             href={`/organizer/tournaments/${tournamentId}/print-sheet?matchId=${match.id}`}
-                            title="স্কোরশিট প্রিন্ট করুন"
+                            title={dict.fixtures.printScoresheetTitle}
                             className={cn(
                               buttonVariants({ variant: "outline", size: "sm" }),
                               "min-h-[44px] text-xs px-2.5 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium rounded-xl gap-1"
                             )}
                           >
                             <Printer className="size-3.5" />
-                            <span>স্কোরশিট</span>
+                            <span>{dict.fixtures.scoresheetShort}</span>
                           </Link>
 
                           <Link
@@ -884,7 +889,7 @@ export function FixturesDashboard({
                             )}
                           >
                             <Edit2 className="size-3.5" />
-                            <span>{bn.quickResult.actionEditResult}</span>
+                            <span>{dict.quickResult.actionEditResult}</span>
                           </Link>
                         </div>
                       )}
@@ -905,11 +910,11 @@ export function FixturesDashboard({
               <div>
                 <h3 className="text-base font-bold text-foreground">
                   {nextTargetRoundNumber === 1
-                    ? "১ম রাউন্ডের ফিক্সচার"
-                    : `${toBengaliDigits(nextTargetRoundNumber)}ম রাউন্ডের ফিক্সচার`}
+                    ? dict.fixtures.firstRoundModalTitle
+                    : dict.fixtures.nthRoundModalTitle(formatDigits(nextTargetRoundNumber, locale))}
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  যোগ্য দল: {toBengaliDigits(eligiblePoolForNewRound.length)}টি
+                  {dict.fixtures.eligibleTeamsCount(formatDigits(eligiblePoolForNewRound.length, locale))}
                 </p>
               </div>
               <Button
@@ -933,7 +938,7 @@ export function FixturesDashboard({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-semibold text-foreground">
-                  {bn.fixtures.modeTitle}
+                  {dict.fixtures.modeTitle}
                 </label>
               </div>
               <div className="grid grid-cols-1 gap-2">
@@ -949,10 +954,10 @@ export function FixturesDashboard({
                   <ListOrdered className="size-4 text-emerald-600 shrink-0 mt-0.5" />
                   <div className="flex-1">
                     <p className="text-xs font-bold text-foreground">
-                      {bn.fixtures.modeRegOrder}
+                      {dict.fixtures.modeRegOrder}
                     </p>
                     <p className="text-[11px] text-muted-foreground">
-                      {bn.fixtures.modeRegOrderDesc}
+                      {dict.fixtures.modeRegOrderDesc}
                     </p>
                   </div>
                 </button>
@@ -973,15 +978,15 @@ export function FixturesDashboard({
                   <div className="flex-1">
                     <div className="flex items-center gap-1.5">
                       <p className="text-xs font-bold text-foreground">
-                        {bn.fixtures.modeLottery}
+                        {dict.fixtures.modeLottery}
                       </p>
                       <InfoHint
-                        label="ডিজিটাল লটারি"
-                        content="ক্রিপ্টোগ্রাফিক পিআরএনজি লটারি। প্রতিটি দলের জন্য নিরপেক্ষ ড্র নিশ্চিত করে।"
+                        label={dict.fixtures.modeLottery}
+                        content={dict.fixtures.lotteryHintContent}
                       />
                     </div>
                     <p className="text-[11px] text-muted-foreground">
-                      {bn.fixtures.modeLotteryDesc}
+                      {dict.fixtures.modeLotteryDesc}
                     </p>
                   </div>
                 </button>
@@ -998,10 +1003,10 @@ export function FixturesDashboard({
                   <Edit2 className="size-4 text-emerald-600 shrink-0 mt-0.5" />
                   <div className="flex-1">
                     <p className="text-xs font-bold text-foreground">
-                      {bn.fixtures.modeManual}
+                      {dict.fixtures.modeManual}
                     </p>
                     <p className="text-[11px] text-muted-foreground">
-                      {bn.fixtures.modeManualDesc}
+                      {dict.fixtures.modeManualDesc}
                     </p>
                   </div>
                 </button>
@@ -1014,11 +1019,11 @@ export function FixturesDashboard({
                     <div className="flex items-center gap-1.5">
                       <label className="text-xs font-bold text-emerald-950 dark:text-emerald-200 flex items-center gap-1.5">
                         <Dices className="size-3.5 text-emerald-700 dark:text-emerald-400" />
-                        <span>{bn.fixtures.drawSeedLabel}</span>
+                        <span>{dict.fixtures.drawSeedLabel}</span>
                       </label>
                       <InfoHint
-                        label="ড্র সিড অডিট"
-                        content="লটারি সম্পূর্ণ নিরপেক্ষ ও স্বচ্ছ রাখতে ক্রিপ্টোগ্রাফিক সিড ব্যবহৃত হয়। এই সিড দিয়ে যেকোনো সময় লটারির ক্রম পুনরায় যাচাই করা সম্ভব।"
+                        label={dict.fixtures.seedAuditLabel}
+                        content={dict.fixtures.seedAuditContent}
                       />
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -1038,12 +1043,12 @@ export function FixturesDashboard({
                         {copiedSeed ? (
                           <>
                             <Check className="size-3.5 text-emerald-600" />
-                            <span>{bn.fixtures.seedCopied}</span>
+                            <span>{dict.fixtures.seedCopied}</span>
                           </>
                         ) : (
                           <>
                             <Copy className="size-3.5 text-emerald-600" />
-                            <span>{bn.fixtures.copySeedBtn}</span>
+                            <span>{dict.fixtures.copySeedBtn}</span>
                           </>
                         )}
                       </Button>
@@ -1055,7 +1060,7 @@ export function FixturesDashboard({
                         className="min-h-[44px] text-xs px-3 rounded-xl bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 gap-1"
                       >
                         <RefreshCw className="size-3.5 text-emerald-600" />
-                        <span>{bn.fixtures.rerollSeedBtn}</span>
+                        <span>{dict.fixtures.rerollSeedBtn}</span>
                       </Button>
                       <Button
                         type="button"
@@ -1067,12 +1072,12 @@ export function FixturesDashboard({
                         {showLotteryPreview ? (
                           <>
                             <EyeOff className="size-3.5 text-emerald-600" />
-                            <span>{bn.fixtures.hidePreviewBtn}</span>
+                            <span>{dict.fixtures.hidePreviewBtn}</span>
                           </>
                         ) : (
                           <>
                             <Eye className="size-3.5 text-emerald-600" />
-                            <span>{bn.fixtures.previewDrawBtn}</span>
+                            <span>{dict.fixtures.previewDrawBtn}</span>
                           </>
                         )}
                       </Button>
@@ -1084,7 +1089,7 @@ export function FixturesDashboard({
                       type="text"
                       value={drawSeed}
                       onChange={(e) => setDrawSeed(e.target.value)}
-                      placeholder={bn.fixtures.drawSeedPlaceholder}
+                      placeholder={dict.fixtures.drawSeedPlaceholder}
                       className="w-full text-xs font-mono min-h-[44px] p-2.5 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900 text-foreground"
                     />
                   </div>
@@ -1093,7 +1098,7 @@ export function FixturesDashboard({
                   {showLotteryPreview && lotteryPreview && (
                     <div className="space-y-2 pt-2 border-t border-emerald-200 dark:border-emerald-900/50">
                       <div className="flex items-center justify-between text-[11px] font-bold text-emerald-900 dark:text-emerald-200">
-                        <span>{bn.fixtures.drawSummaryTitle}</span>
+                        <span>{dict.fixtures.drawSummaryTitle}</span>
                         <span className="font-mono text-[10px] bg-emerald-200/80 dark:bg-emerald-900/60 px-2 py-0.5 rounded-md text-emerald-900 dark:text-emerald-200">
                           {lotteryPreview.seed}
                         </span>
@@ -1109,7 +1114,7 @@ export function FixturesDashboard({
                               {p.teamA.name}
                             </span>
                             <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 mx-1">
-                              বনাম
+                              {dict.match.vs}
                             </span>
                             <span className="font-semibold text-slate-800 dark:text-slate-200 truncate text-right">
                               {p.teamB.name}
@@ -1125,7 +1130,7 @@ export function FixturesDashboard({
                               {b.name}
                             </span>
                             <Badge className="bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] border-amber-300 dark:border-amber-800 hover:bg-amber-100">
-                              {bn.rounds.byeBadge}
+                              {dict.rounds.byeBadge}
                             </Badge>
                           </div>
                         ))}
@@ -1141,15 +1146,15 @@ export function FixturesDashboard({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
                   <label className="text-xs font-semibold text-foreground">
-                    {bn.fixtures.targetSizeTitle}
+                    {dict.fixtures.targetSizeTitle}
                   </label>
                   <InfoHint
-                    label="লক্ষ্য দল সংখ্যা"
-                    content="নকআউট টুর্নামেন্টে পরবর্তী ধাপগুলো (যেমন: ২, ৪, ৮ বা ১৬ দল) সঠিকভাবে সাজাতে ব্র্যাকেট সাইজ নির্ধারণ করুন।"
+                    label={dict.fixtures.targetSizeTitle}
+                    content={dict.fixtures.targetSizeHintContent}
                   />
                 </div>
                 <span className="text-[10px] text-muted-foreground">
-                  মোট দল: {toBengaliDigits(eligiblePoolForNewRound.length)}
+                  {dict.fixtures.totalTeamsColon} {formatDigits(eligiblePoolForNewRound.length, locale)}
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -1168,8 +1173,8 @@ export function FixturesDashboard({
                       )}
                     >
                       {size === null
-                        ? bn.fixtures.targetSizeAuto
-                        : `${toBengaliDigits(size)} দল`}
+                        ? dict.fixtures.targetSizeAuto
+                        : dict.fixtures.teamsUnitSuffix(formatDigits(size, locale))}
                     </button>
                   );
                 })}
@@ -1192,8 +1197,10 @@ export function FixturesDashboard({
                     {byesForNextRound > 0 && (
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span>
-                          পরবর্তী ধাপে {toBengaliDigits(targetSize)} দল পেতে{" "}
-                          <strong>{toBengaliDigits(byesForNextRound)}টি বাই</strong> প্রয়োজন।
+                          {dict.fixtures.byesNeededMsg(
+                            formatDigits(targetSize, locale),
+                            formatDigits(byesForNextRound, locale)
+                          )}
                         </span>
                         <button
                           type="button"
@@ -1205,15 +1212,17 @@ export function FixturesDashboard({
                           }}
                           className="min-h-[44px] px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700 shadow-xs inline-flex items-center justify-center"
                         >
-                          {bn.fixtures.targetSizeApplyByes}
+                          {dict.fixtures.targetSizeApplyByes}
                         </button>
                       </div>
                     )}
                     {luckyLosersForTarget > 0 && eliminatedTeams.length > 0 && (
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span>
-                          {toBengaliDigits(targetSize)} দলের রাউন্ড পূর্ণ করতে{" "}
-                          <strong>{toBengaliDigits(luckyLosersForTarget)}টি লাকি লুজার</strong> প্রয়োজন।
+                          {dict.fixtures.luckyLosersNeededMsg(
+                            formatDigits(targetSize, locale),
+                            formatDigits(luckyLosersForTarget, locale)
+                          )}
                         </span>
                         <button
                           type="button"
@@ -1227,13 +1236,16 @@ export function FixturesDashboard({
                           }}
                           className="min-h-[44px] px-3 py-1.5 rounded-xl bg-amber-600 text-white font-semibold hover:bg-amber-700 shadow-xs inline-flex items-center justify-center"
                         >
-                          {bn.fixtures.targetSizeApplyLuckyLosers}
+                          {dict.fixtures.targetSizeApplyLuckyLosers}
                         </button>
                       </div>
                     )}
                     {byesForNextRound === 0 && luckyLosersForTarget === 0 && (
                       <span>
-                        বর্তমান {toBengaliDigits(baseCount)}টি দল সরাসরি {toBengaliDigits(targetSize)} দলের লক্ষ্যমাত্রার সাথে সামঞ্জস্যপূর্ণ।
+                        {dict.fixtures.exactBracketMsg(
+                          formatDigits(baseCount, locale),
+                          formatDigits(targetSize, locale)
+                        )}
                       </span>
                     )}
                   </div>
@@ -1246,16 +1258,16 @@ export function FixturesDashboard({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <label className="text-xs font-semibold text-foreground">
-                    {bn.fixtures.byeTitle}
+                    {dict.fixtures.byeTitle}
                   </label>
                   <InfoHint
-                    label="বাই নির্বাচন"
-                    content="না খেলিয়ে সরাসরি পরবর্তী রাউন্ডে দল উত্তীর্ণ করতে বাই ব্যবহার করুন।"
+                    label={dict.fixtures.byeTitle}
+                    content={dict.fixtures.byeHintContent}
                   />
                 </div>
                 {selectedByes.length > 0 && (
                   <span className="text-[11px] text-emerald-600 font-medium">
-                    নির্বাচিত: {toBengaliDigits(selectedByes.length)}টি
+                    {dict.fixtures.selectedCount(formatDigits(selectedByes.length, locale))}
                   </span>
                 )}
               </div>
@@ -1294,16 +1306,16 @@ export function FixturesDashboard({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <label className="text-xs font-semibold text-foreground">
-                      {bn.fixtures.luckyLoserTitle}
+                      {dict.fixtures.luckyLoserTitle}
                     </label>
                     <InfoHint
-                      label="লাকি লুজার"
-                      content="পূর্ববর্তী রাউন্ডে বাদ পড়া দলগুলো থেকে অতিরিক্ত দল নিয়ে ব্র্যাকেট পূরণ করতে লাকি লুজার ব্যবহার করুন।"
+                      label={dict.fixtures.luckyLoserTitle}
+                      content={dict.fixtures.luckyLoserHintContent}
                     />
                   </div>
                   {selectedLuckyLosers.length > 0 && (
                     <span className="text-[11px] text-amber-600 font-medium">
-                      নির্বাচিত: {toBengaliDigits(selectedLuckyLosers.length)}টি
+                      {dict.fixtures.selectedCount(formatDigits(selectedLuckyLosers.length, locale))}
                     </span>
                   )}
                 </div>
@@ -1346,15 +1358,15 @@ export function FixturesDashboard({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <label className="text-xs font-semibold text-foreground">
-                      ম্যাচ জোড়া নির্বাচন করুন
+                      {dict.fixtures.manualPairsTitle}
                     </label>
                     <InfoHint
-                      label="ম্যানুয়াল জোড়া"
-                      content="আপনার পছন্দমতো দুটি দল নির্ধারণ করে সরাসরি ম্যাচ তৈরি করুন।"
+                      label={dict.fixtures.manualPairsLabel}
+                      content={dict.fixtures.manualPairsContent}
                     />
                   </div>
                   <span className="text-[10px] text-muted-foreground">
-                    মোট যোগ্য দল: {toBengaliDigits(eligiblePoolForNewRound.length)}টি
+                    {dict.fixtures.totalEligibleLabel(formatDigits(eligiblePoolForNewRound.length, locale))}
                   </span>
                 </div>
 
@@ -1365,7 +1377,7 @@ export function FixturesDashboard({
                       <AlertCircle className="size-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                       <div>
                         <p className="text-xs font-bold">
-                          {bn.fixtures.unassignedTeamsTitle} ({toBengaliDigits(uncoveredTeams.length)}টি দল বাদ রয়েছে)
+                          {dict.fixtures.unassignedTeamsTitle} ({dict.fixtures.unassignedCount(formatDigits(uncoveredTeams.length, locale))})
                         </p>
                         <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">
                           {uncoveredTeams.map((t) => t.name).join(" • ")}
@@ -1380,7 +1392,7 @@ export function FixturesDashboard({
                         onClick={autoPairRemainingTeams}
                         className="min-h-[44px] text-xs px-3 rounded-xl bg-white dark:bg-slate-900 border-amber-400 dark:border-amber-700 text-amber-900 dark:text-amber-200 hover:bg-amber-100"
                       >
-                        {bn.fixtures.autoPairRemainingBtn}
+                        {dict.fixtures.autoPairRemainingBtn}
                       </Button>
                       <Button
                         type="button"
@@ -1389,14 +1401,14 @@ export function FixturesDashboard({
                         onClick={autoAssignRemainingByes}
                         className="min-h-[44px] text-xs px-3 rounded-xl bg-white dark:bg-slate-900 border-amber-400 dark:border-amber-700 text-amber-900 dark:text-amber-200 hover:bg-amber-100"
                       >
-                        {bn.fixtures.autoAssignRemainingByesBtn}
+                        {dict.fixtures.autoAssignRemainingByesBtn}
                       </Button>
                     </div>
                   </div>
                 ) : (
                   <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs flex items-center gap-2">
                     <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span>সকল দল সফলভাবে ম্যাচ অথবা বাইয়ে নির্ধারিত হয়েছে।</span>
+                    <span>{dict.fixtures.allTeamsAssigned}</span>
                   </div>
                 )}
 
@@ -1405,7 +1417,7 @@ export function FixturesDashboard({
                     <div className="grid grid-cols-2 gap-2 text-xs flex-1">
                       <div>
                         <span className="text-[10px] text-muted-foreground block mb-1">
-                          {bn.fixtures.pairTeamA}
+                          {dict.fixtures.pairTeamA}
                         </span>
                         <select
                           value={pair.teamAId}
@@ -1427,7 +1439,7 @@ export function FixturesDashboard({
                       </div>
                       <div>
                         <span className="text-[10px] text-muted-foreground block mb-1">
-                          {bn.fixtures.pairTeamB}
+                          {dict.fixtures.pairTeamB}
                         </span>
                         <select
                           value={pair.teamBId}
@@ -1484,7 +1496,7 @@ export function FixturesDashboard({
                   }}
                   className="w-full min-h-[44px] text-xs rounded-xl"
                 >
-                  + {bn.fixtures.addManualMatch}
+                  + {dict.fixtures.addManualMatch}
                 </Button>
               </div>
             )}
@@ -1493,19 +1505,19 @@ export function FixturesDashboard({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-border">
               <div>
                 <label className="text-[11px] font-semibold text-muted-foreground">
-                  {bn.fixtures.groundNameLabel}
+                  {dict.fixtures.groundNameLabel}
                 </label>
                 <input
                   type="text"
                   value={defaultGround}
                   onChange={(e) => setDefaultGround(e.target.value)}
-                  placeholder={bn.fixtures.groundNamePlaceholder}
+                  placeholder={dict.fixtures.groundNamePlaceholder}
                   className="w-full text-xs min-h-[44px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 mt-1"
                 />
               </div>
               <div>
                 <label className="text-[11px] font-semibold text-muted-foreground">
-                  {bn.fixtures.matchTimeLabel}
+                  {dict.fixtures.matchTimeLabel}
                 </label>
                 <input
                   type="datetime-local"
@@ -1520,7 +1532,7 @@ export function FixturesDashboard({
             <div className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-3 border-t border-border">
               {genMode === "MANUAL" && uncoveredTeams.length > 0 ? (
                 <span className="text-[11px] text-amber-700 dark:text-amber-400 font-medium">
-                  {bn.fixtures.uncoveredTeamsWarning}
+                  {dict.fixtures.uncoveredTeamsWarning}
                 </span>
               ) : <div />}
               <div className="flex items-center gap-2 ml-auto w-full sm:w-auto justify-end">
@@ -1531,7 +1543,7 @@ export function FixturesDashboard({
                   disabled={isSubmitting}
                   className="min-h-[44px] text-xs px-4 rounded-xl flex-1 sm:flex-none"
                 >
-                  {bn.common.cancel}
+                  {dict.common.cancel}
                 </Button>
                 <Button
                   onClick={() => handleGenerateSubmit(false)}
@@ -1539,11 +1551,11 @@ export function FixturesDashboard({
                   className="min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5 px-5 rounded-xl shadow-xs font-medium flex-1 sm:flex-none"
                 >
                   {isSubmitting ? (
-                    <span>{bn.common.loading}</span>
+                    <span>{dict.common.loading}</span>
                   ) : (
                     <>
                       <Check className="size-4" />
-                      <span>ফিক্সচার তৈরি করুন</span>
+                      <span>{dict.fixtures.generateFixturesBtn}</span>
                     </>
                   )}
                 </Button>
@@ -1563,13 +1575,13 @@ export function FixturesDashboard({
               </div>
               <div className="space-y-1">
                 <h3 className="text-sm font-bold text-foreground">
-                  {bn.fixtures.recreateConfirmTitle} ({activeRound.roundName})
+                  {dict.fixtures.recreateConfirmTitle} ({activeRound.roundName})
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  {bn.fixtures.recreateConfirmDesc}
+                  {dict.fixtures.recreateConfirmDesc}
                 </p>
                 <p className="text-[11px] text-amber-700 dark:text-amber-400 font-medium mt-1">
-                  বর্তমান {toBengaliDigits(activeRound.matches.length)}টি ম্যাচ/বাই বাতিল হবে।
+                  {dict.fixtures.recreateReplaceNotice(formatDigits(activeRound.matches.length, locale))}
                 </p>
               </div>
             </div>
@@ -1582,7 +1594,7 @@ export function FixturesDashboard({
                 disabled={isSubmitting}
                 className="min-h-[44px] text-xs px-4 rounded-xl"
               >
-                {bn.common.cancel}
+                {dict.common.cancel}
               </Button>
               <Button
                 onClick={async () => {
@@ -1593,7 +1605,7 @@ export function FixturesDashboard({
                 className="bg-rose-600 hover:bg-rose-700 text-white min-h-[44px] text-xs gap-1.5 px-4 rounded-xl font-medium"
               >
                 <RotateCcw className="size-3.5" />
-                <span>{bn.fixtures.recreateConfirmBtn}</span>
+                <span>{dict.fixtures.recreateConfirmBtn}</span>
               </Button>
             </div>
           </div>
@@ -1605,7 +1617,7 @@ export function FixturesDashboard({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-sm rounded-2xl shadow-2xl p-5 sm:p-6 space-y-4">
             <h3 className="text-base font-bold text-foreground">
-              ম্যাচ {toBengaliDigits(scheduleMatch.matchNo)} — {bn.fixtures.scheduleTitle}
+              {dict.fixtures.matchNumber} {formatDigits(scheduleMatch.matchNo, locale)} — {dict.fixtures.scheduleTitle}
             </h3>
 
             {errorMsg && (
@@ -1617,20 +1629,20 @@ export function FixturesDashboard({
             <div className="space-y-3">
               <div>
                 <label className="text-xs font-semibold text-foreground">
-                  {bn.fixtures.groundNameLabel}
+                  {dict.fixtures.groundNameLabel}
                 </label>
                 <input
                   type="text"
                   value={editGround}
                   onChange={(e) => setEditGround(e.target.value)}
-                  placeholder={bn.fixtures.groundNamePlaceholder}
+                  placeholder={dict.fixtures.groundNamePlaceholder}
                   className="w-full text-xs min-h-[44px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 mt-1"
                 />
               </div>
 
               <div>
                 <label className="text-xs font-semibold text-foreground">
-                  {bn.fixtures.matchTimeLabel}
+                  {dict.fixtures.matchTimeLabel}
                 </label>
                 <input
                   type="datetime-local"
@@ -1649,14 +1661,14 @@ export function FixturesDashboard({
                 disabled={isSubmitting}
                 className="min-h-[44px] text-xs px-4 rounded-xl"
               >
-                {bn.common.cancel}
+                {dict.common.cancel}
               </Button>
               <Button
                 onClick={handleUpdateSchedule}
                 disabled={isSubmitting}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white min-h-[44px] text-xs px-5 rounded-xl font-medium shadow-xs"
               >
-                {isSubmitting ? bn.common.loading : bn.fixtures.saveSchedule}
+                {isSubmitting ? dict.common.loading : dict.fixtures.saveSchedule}
               </Button>
             </div>
           </div>
@@ -1669,16 +1681,16 @@ export function FixturesDashboard({
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-sm rounded-2xl shadow-2xl p-5 sm:p-6 space-y-4">
             <h3 className="text-base font-bold text-rose-600 dark:text-rose-400 flex items-center gap-2">
               <AlertCircle className="size-5" />
-              <span>{bn.fixtures.walkoverTitle}</span>
+              <span>{dict.fixtures.walkoverTitle}</span>
             </h3>
 
             <p className="text-xs text-muted-foreground">
-              {bn.fixtures.walkoverConfirm}
+              {dict.fixtures.walkoverConfirm}
             </p>
 
             <div className="space-y-2">
               <label className="text-xs font-semibold text-foreground">
-                {bn.fixtures.walkoverWinnerSelect}
+                {dict.fixtures.walkoverWinnerSelect}
               </label>
 
               <div className="space-y-2">
@@ -1694,7 +1706,7 @@ export function FixturesDashboard({
                   <span>{walkoverMatch.teamA?.name}</span>
                   {walkoverWinnerId === walkoverMatch.teamA?.id && (
                     <Badge className="bg-emerald-600 text-white text-[10px]">
-                      জয়ী
+                      {dict.fixtures.winnerBadge}
                     </Badge>
                   )}
                 </button>
@@ -1711,7 +1723,7 @@ export function FixturesDashboard({
                   <span>{walkoverMatch.teamB?.name}</span>
                   {walkoverWinnerId === walkoverMatch.teamB?.id && (
                     <Badge className="bg-emerald-600 text-white text-[10px]">
-                      জয়ী
+                      {dict.fixtures.winnerBadge}
                     </Badge>
                   )}
                 </button>
@@ -1726,14 +1738,14 @@ export function FixturesDashboard({
                 disabled={isSubmitting}
                 className="min-h-[44px] text-xs px-4 rounded-xl"
               >
-                {bn.common.cancel}
+                {dict.common.cancel}
               </Button>
               <Button
                 onClick={handleWalkoverSubmit}
                 disabled={isSubmitting || !walkoverWinnerId}
                 className="bg-rose-600 hover:bg-rose-700 text-white min-h-[44px] text-xs px-4 rounded-xl font-medium"
               >
-                {isSubmitting ? bn.common.loading : "ওয়াকওভার দিন"}
+                {isSubmitting ? dict.common.loading : dict.fixtures.walkoverAction}
               </Button>
             </div>
           </div>
@@ -1776,19 +1788,19 @@ export function FixturesDashboard({
               matchNo: m.matchNo,
               roundName: m.roundName,
               matchTime: m.scheduledAt
-                ? formatBanglaDate(m.scheduledAt)
-                : "নির্ধারিত সময়",
+                ? formatLocalizedDate(m.scheduledAt, locale)
+                : dict.fixtures.scheduledTimeFallback,
               groundName: m.groundName,
-              teamAName: m.teamA?.name || "দল ১",
-              teamBName: m.teamB?.name || "দল ২",
+              teamAName: m.teamA?.name || dict.fixtures.team1Fallback,
+              teamBName: m.teamB?.name || dict.fixtures.team2Fallback,
               isBye: m.isBye,
               statusLabel: m.isBye
-                ? "বাই"
+                ? dict.fixtures.statusBye
                 : m.status === "COMPLETED" || m.status === "WALKOVER"
-                ? "সমাপ্ত"
+                ? dict.fixtures.statusCompleted
                 : m.status === "LIVE"
-                ? "লাইভ"
-                : "নির্ধারিত",
+                ? dict.fixtures.liveBadge
+                : dict.fixtures.statusScheduled,
             })),
           } satisfies DayFixtureListCardData}
         />

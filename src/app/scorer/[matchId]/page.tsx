@@ -17,6 +17,8 @@ import type {
   TossDecision,
 } from "@/lib/cricket/scoring-reducer";
 import { bn } from "@/lib/i18n/bn";
+import { getDictionary } from "@/lib/i18n/config";
+import { getServerLocale } from "@/lib/i18n/server";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ScorerOfflineShell } from "./scorer-offline-shell";
@@ -33,8 +35,9 @@ interface ScorerPageProps {
 }
 
 async function ScorerContent({ params, searchParams }: ScorerPageProps) {
-  const [{ matchId }, resolvedSearchParams, session, cookieStore] =
-    await Promise.all([params, searchParams, auth(), cookies()]);
+  const [{ matchId }, resolvedSearchParams, session, cookieStore, locale] =
+    await Promise.all([params, searchParams, auth(), cookies(), getServerLocale()]);
+  const dict = getDictionary(locale);
 
   const scorerCookie = cookieStore.get(SCORER_SESSION_COOKIE)?.value ?? null;
 
@@ -95,7 +98,7 @@ async function ScorerContent({ params, searchParams }: ScorerPageProps) {
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex items-center justify-center p-4">
         <div className="max-w-md w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 text-center space-y-4 shadow-xs">
           <h1 className="text-lg font-bold text-amber-700 dark:text-amber-400">
-            {bn.scorer.invalidMatchForScoring}
+            {dict.scorer.invalidMatchForScoring}
           </h1>
           <Link
             href={`/organizer/tournaments/${matchHeader.tournamentId}`}
@@ -104,7 +107,7 @@ async function ScorerContent({ params, searchParams }: ScorerPageProps) {
               "min-h-[48px] px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-bold"
             )}
           >
-            {bn.common.back}
+            {dict.common.back}
           </Link>
         </div>
       </div>

@@ -32,7 +32,7 @@ describe("Step 2: Minimal UI Redesign Across 3 Onboarding Flows", () => {
 
       // Register form explanation moved to InfoHint
       expect(registerFormContent).not.toContain("অনুমোদন পাওয়ার পর অধিনায়কের স্কোয়াড লিঙ্ক থেকে খেলোয়াড় তালিকা পরিবর্তন করা যাবে।");
-      expect(registerFormContent).toContain('content="অনুমোদন পাওয়ার পর অধিনায়কের গোপন স্কোয়াড লিঙ্ক');
+      expect(registerFormContent).toContain("dict.registration.squadEditHintContent");
     });
 
     it("keeps critical safety warnings visible on-screen (NEVER inside InfoHint)", () => {
@@ -43,9 +43,9 @@ describe("Step 2: Minimal UI Redesign Across 3 Onboarding Flows", () => {
       expect(squadFormContent).toContain("(ছবি ও তথ্য সুরক্ষিত থাকবে)");
 
       // Register form: closed state, pending approval, errors
-      expect(registerFormContent).toContain("bn.registration.registrationClosed");
-      expect(registerFormContent).toContain("bn.registration.regSuccessPendingTitle");
-      expect(registerFormContent).toContain("bn.registration.regSuccessPendingDesc");
+      expect(registerFormContent).toContain("dict.registration.registrationClosed");
+      expect(registerFormContent).toContain("dict.registration.regSuccessPendingTitle");
+      expect(registerFormContent).toContain("dict.registration.regSuccessPendingDesc");
 
       // Player join: webview warning, locked state, squad full, minor notice
       expect(playerJoinShellContent).toContain("bn.playerJoin.webviewWarningTitle");

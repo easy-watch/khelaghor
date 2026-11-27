@@ -12,6 +12,7 @@ import type { Dictionary } from "@/lib/i18n/bn";
 import {
   DEFAULT_LOCALE,
   getDictionary,
+  isValidLocale,
   LOCALE_COOKIE_NAME,
   type Locale,
 } from "@/lib/i18n/config";
@@ -42,6 +43,29 @@ export function LocaleProvider({
     setPrevInitial(initialLocale);
     setLocaleState(initialLocale);
   }
+
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(LOCALE_COOKIE_NAME);
+      if (isValidLocale(stored)) {
+        const hasCookie =
+          typeof document !== "undefined" &&
+          document.cookie
+            .split(";")
+            .some((c) => c.trim().startsWith(`${LOCALE_COOKIE_NAME}=`));
+        const isOffline =
+          typeof navigator !== "undefined" && navigator.onLine === false;
+        if ((isOffline || !hasCookie) && stored !== locale) {
+          queueMicrotask(() => {
+            setLocaleState(stored);
+          });
+        }
+      }
+    } catch {
+      // Ignore storage errors in private browsing / restricted WebViews
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (typeof document !== "undefined") {

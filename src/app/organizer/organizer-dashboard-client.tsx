@@ -2,8 +2,8 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { bn } from "@/lib/i18n/bn";
-import { toBengaliDigits, formatBanglaDate } from "@/lib/format/bangla";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
+import { formatDigits, formatLocalizedDate } from "@/lib/i18n/config";
 import {
   Trophy,
   Plus,
@@ -33,53 +33,6 @@ export interface OrganizerTournamentItem {
 
 type StatusFilter = "ALL" | "ONGOING" | "DRAFT" | "COMPLETED" | "ARCHIVED";
 
-const FORMAT_LABELS: Record<OrganizerTournamentItem["format"], string> = {
-  KNOCKOUT: bn.organizerDashboard.formatKnockout,
-  GROUP_KNOCKOUT: bn.organizerDashboard.formatGroupKnockout,
-  SINGLE_LEAGUE: bn.organizerDashboard.formatSingleLeague,
-};
-
-const PITCH_LABELS: Record<OrganizerTournamentItem["pitchType"], string> = {
-  SHORT_PITCH: bn.tournament.shortPitchDefault,
-  FULL_PITCH: bn.tournament.fullPitchDefault,
-  CUSTOM: bn.organizerDashboard.pitchCustom,
-};
-
-const STATUS_BADGE_STYLES: Record<
-  OrganizerTournamentItem["status"],
-  { label: string; className: string; showDot?: boolean; dotClassName?: string }
-> = {
-  ONGOING: {
-    label: bn.organizerDashboard.statusOngoing,
-    className:
-      "bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800",
-    showDot: true,
-    dotClassName: "bg-emerald-500",
-  },
-  REGISTRATION_OPEN: {
-    label: bn.organizerDashboard.statusRegistrationOpen,
-    className:
-      "bg-sky-50 text-sky-700 border border-sky-200/80 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800",
-    showDot: true,
-    dotClassName: "bg-sky-500",
-  },
-  DRAFT: {
-    label: bn.organizerDashboard.statusDraft,
-    className:
-      "bg-amber-50 text-amber-700 border border-amber-200/80 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800",
-  },
-  COMPLETED: {
-    label: bn.organizerDashboard.statusCompleted,
-    className:
-      "bg-slate-100 text-slate-700 border border-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700",
-  },
-  ARCHIVED: {
-    label: bn.organizerDashboard.statusArchived,
-    className:
-      "bg-slate-100/70 text-slate-500 border border-slate-200/60 dark:bg-slate-800/60 dark:text-slate-400 dark:border-slate-700",
-  },
-};
-
 function formatLocation(upazila: string | null, district: string | null): string | null {
   const u = upazila?.trim() || "";
   const d = district?.trim() || "";
@@ -98,7 +51,56 @@ interface OrganizerDashboardClientProps {
 }
 
 export function OrganizerDashboardClient({ tournaments }: OrganizerDashboardClientProps) {
+  const dict = useDict();
+  const locale = useLocale();
   const [activeFilter, setActiveFilter] = useState<StatusFilter>("ALL");
+
+  const formatLabels: Record<OrganizerTournamentItem["format"], string> = {
+    KNOCKOUT: dict.organizerDashboard.formatKnockout,
+    GROUP_KNOCKOUT: dict.organizerDashboard.formatGroupKnockout,
+    SINGLE_LEAGUE: dict.organizerDashboard.formatSingleLeague,
+  };
+
+  const pitchLabels: Record<OrganizerTournamentItem["pitchType"], string> = {
+    SHORT_PITCH: dict.tournament.shortPitchDefault,
+    FULL_PITCH: dict.tournament.fullPitchDefault,
+    CUSTOM: dict.organizerDashboard.pitchCustom,
+  };
+
+  const statusBadgeStyles: Record<
+    OrganizerTournamentItem["status"],
+    { label: string; className: string; showDot?: boolean; dotClassName?: string }
+  > = {
+    ONGOING: {
+      label: dict.organizerDashboard.statusOngoing,
+      className:
+        "bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800",
+      showDot: true,
+      dotClassName: "bg-emerald-500",
+    },
+    REGISTRATION_OPEN: {
+      label: dict.organizerDashboard.statusRegistrationOpen,
+      className:
+        "bg-sky-50 text-sky-700 border border-sky-200/80 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800",
+      showDot: true,
+      dotClassName: "bg-sky-500",
+    },
+    DRAFT: {
+      label: dict.organizerDashboard.statusDraft,
+      className:
+        "bg-amber-50 text-amber-700 border border-amber-200/80 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800",
+    },
+    COMPLETED: {
+      label: dict.organizerDashboard.statusCompleted,
+      className:
+        "bg-slate-100 text-slate-700 border border-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700",
+    },
+    ARCHIVED: {
+      label: dict.organizerDashboard.statusArchived,
+      className:
+        "bg-slate-100/70 text-slate-500 border border-slate-200/60 dark:bg-slate-800/60 dark:text-slate-400 dark:border-slate-700",
+    },
+  };
 
   const stats = useMemo(() => {
     let ongoingCount = 0;
@@ -131,20 +133,20 @@ export function OrganizerDashboardClient({ tournaments }: OrganizerDashboardClie
 
   const filterTabs = useMemo(() => {
     const tabs: { key: StatusFilter; label: string; count: number }[] = [
-      { key: "ALL", label: bn.organizerDashboard.filterAll, count: stats.total },
-      { key: "ONGOING", label: bn.organizerDashboard.filterOngoing, count: stats.ongoingCount },
-      { key: "DRAFT", label: bn.organizerDashboard.filterDraft, count: stats.draftCount },
-      { key: "COMPLETED", label: bn.organizerDashboard.filterCompleted, count: stats.completedCount },
+      { key: "ALL", label: dict.organizerDashboard.filterAll, count: stats.total },
+      { key: "ONGOING", label: dict.organizerDashboard.filterOngoing, count: stats.ongoingCount },
+      { key: "DRAFT", label: dict.organizerDashboard.filterDraft, count: stats.draftCount },
+      { key: "COMPLETED", label: dict.organizerDashboard.filterCompleted, count: stats.completedCount },
     ];
     if (stats.archivedCount > 0) {
       tabs.push({
         key: "ARCHIVED",
-        label: bn.organizerDashboard.filterArchived,
+        label: dict.organizerDashboard.filterArchived,
         count: stats.archivedCount,
       });
     }
     return tabs;
-  }, [stats]);
+  }, [stats, dict]);
 
   const filteredTournaments = useMemo(() => {
     if (activeFilter === "ALL") return tournaments;
@@ -160,10 +162,10 @@ export function OrganizerDashboardClient({ tournaments }: OrganizerDashboardClie
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-            {bn.tournament.myTournaments}
+            {dict.tournament.myTournaments}
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            {bn.organizerDashboard.subtitle}
+            {dict.organizerDashboard.subtitle}
           </p>
         </div>
 
@@ -172,7 +174,7 @@ export function OrganizerDashboardClient({ tournaments }: OrganizerDashboardClie
           className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold px-4 shadow-xs transition-colors shrink-0"
         >
           <Plus className="size-4 shrink-0" />
-          <span>{bn.tournament.createTournament}</span>
+          <span>{dict.tournament.createTournament}</span>
         </Link>
       </div>
 
@@ -185,10 +187,10 @@ export function OrganizerDashboardClient({ tournaments }: OrganizerDashboardClie
           </div>
           <div className="min-w-0">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
-              {bn.organizerDashboard.kpiTotalTournaments}
+              {dict.organizerDashboard.kpiTotalTournaments}
             </p>
             <p className="text-xl font-bold text-slate-900 dark:text-slate-100 leading-tight mt-0.5">
-              {toBengaliDigits(stats.total)}
+              {formatDigits(stats.total, locale)}
             </p>
           </div>
         </div>
@@ -200,11 +202,11 @@ export function OrganizerDashboardClient({ tournaments }: OrganizerDashboardClie
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
-              {bn.organizerDashboard.kpiOngoing}
+              {dict.organizerDashboard.kpiOngoing}
             </p>
             <div className="flex items-center gap-2 mt-0.5">
               <p className="text-xl font-bold text-slate-900 dark:text-slate-100 leading-tight">
-                {toBengaliDigits(stats.ongoingCount)}
+                {formatDigits(stats.ongoingCount, locale)}
               </p>
               {stats.totalLiveMatches > 0 && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200/80 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800 px-2 py-0.5 text-[11px] font-bold leading-none">
@@ -212,7 +214,7 @@ export function OrganizerDashboardClient({ tournaments }: OrganizerDashboardClie
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500" />
                   </span>
-                  {toBengaliDigits(stats.totalLiveMatches)} {bn.organizerDashboard.kpiLiveLabel}
+                  {formatDigits(stats.totalLiveMatches, locale)} {dict.organizerDashboard.kpiLiveLabel}
                 </span>
               )}
             </div>
@@ -226,10 +228,10 @@ export function OrganizerDashboardClient({ tournaments }: OrganizerDashboardClie
           </div>
           <div className="min-w-0">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
-              {bn.organizerDashboard.kpiTotalTeams}
+              {dict.organizerDashboard.kpiTotalTeams}
             </p>
             <p className="text-xl font-bold text-slate-900 dark:text-slate-100 leading-tight mt-0.5">
-              {toBengaliDigits(stats.totalApprovedTeams)}
+              {formatDigits(stats.totalApprovedTeams, locale)}
             </p>
           </div>
         </div>
@@ -239,7 +241,7 @@ export function OrganizerDashboardClient({ tournaments }: OrganizerDashboardClie
       {tournaments.length > 0 && (
         <div
           role="tablist"
-          aria-label={bn.tournament.myTournaments}
+          aria-label={dict.tournament.myTournaments}
           className="flex flex-wrap items-center gap-2"
         >
           {filterTabs.map((tab) => {
@@ -265,7 +267,7 @@ export function OrganizerDashboardClient({ tournaments }: OrganizerDashboardClie
                       : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                   }`}
                 >
-                  {toBengaliDigits(tab.count)}
+                  {formatDigits(tab.count, locale)}
                 </span>
               </button>
             );
@@ -281,10 +283,10 @@ export function OrganizerDashboardClient({ tournaments }: OrganizerDashboardClie
           </div>
           <div className="space-y-1 max-w-md mx-auto">
             <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              {bn.organizerDashboard.emptyTitle}
+              {dict.organizerDashboard.emptyTitle}
             </h2>
             <p className="text-sm text-slate-500 dark:text-slate-400">
-              {bn.organizerDashboard.emptyDesc}
+              {dict.organizerDashboard.emptyDesc}
             </p>
           </div>
           <Link
@@ -292,17 +294,17 @@ export function OrganizerDashboardClient({ tournaments }: OrganizerDashboardClie
             className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold px-5 shadow-xs transition-colors"
           >
             <Plus className="size-4" />
-            <span>{bn.tournament.createTournament}</span>
+            <span>{dict.tournament.createTournament}</span>
           </Link>
         </div>
       ) : filteredTournaments.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-8 text-center shadow-xs space-y-3">
           <div className="space-y-1 max-w-md mx-auto">
             <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              {bn.organizerDashboard.emptyFilterTitle}
+              {dict.organizerDashboard.emptyFilterTitle}
             </h2>
             <p className="text-sm text-slate-500 dark:text-slate-400">
-              {bn.organizerDashboard.emptyFilterDesc}
+              {dict.organizerDashboard.emptyFilterDesc}
             </p>
           </div>
           <button
@@ -310,15 +312,15 @@ export function OrganizerDashboardClient({ tournaments }: OrganizerDashboardClie
             onClick={() => setActiveFilter("ALL")}
             className="min-h-[44px] inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 px-4 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
           >
-            {bn.organizerDashboard.showAllBtn}
+            {dict.organizerDashboard.showAllBtn}
           </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
           {filteredTournaments.map((t) => {
-            const statusCfg = STATUS_BADGE_STYLES[t.status];
-            const formatLabel = FORMAT_LABELS[t.format];
-            const pitchLabel = PITCH_LABELS[t.pitchType];
+            const statusCfg = statusBadgeStyles[t.status];
+            const formatLabel = formatLabels[t.format];
+            const pitchLabel = pitchLabels[t.pitchType];
             const locationLabel = formatLocation(t.upazila, t.district);
 
             return (
@@ -354,7 +356,7 @@ export function OrganizerDashboardClient({ tournaments }: OrganizerDashboardClie
                           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
                           <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500" />
                         </span>
-                        {toBengaliDigits(t.liveMatchCount)} {bn.organizerDashboard.liveBadge}
+                        {formatDigits(t.liveMatchCount, locale)} {dict.organizerDashboard.liveBadge}
                       </span>
                     )}
                   </div>
@@ -376,7 +378,7 @@ export function OrganizerDashboardClient({ tournaments }: OrganizerDashboardClie
                         {t.startDate && (
                           <span className="inline-flex items-center gap-1 shrink-0">
                             <Calendar className="size-3.5 text-slate-400 shrink-0" />
-                            <span>{formatBanglaDate(t.startDate)}</span>
+                            <span>{formatLocalizedDate(t.startDate, locale)}</span>
                           </span>
                         )}
                       </div>
@@ -386,11 +388,11 @@ export function OrganizerDashboardClient({ tournaments }: OrganizerDashboardClie
                   <div className="bg-slate-50/90 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center gap-5 text-xs font-semibold text-slate-700 dark:text-slate-300">
                     <span className="inline-flex items-center gap-1.5">
                       <Users className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                      {toBengaliDigits(t.approvedTeamCount)} {bn.organizerDashboard.teamsUnit}
+                      {formatDigits(t.approvedTeamCount, locale)} {dict.organizerDashboard.teamsUnit}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <Swords className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                      {toBengaliDigits(t.matchCount)} {bn.organizerDashboard.matchesUnit}
+                      {formatDigits(t.matchCount, locale)} {dict.organizerDashboard.matchesUnit}
                     </span>
                   </div>
                 </div>
@@ -402,7 +404,7 @@ export function OrganizerDashboardClient({ tournaments }: OrganizerDashboardClie
                     target="_blank"
                     className="min-h-[44px] flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                   >
-                    <span>{bn.organizerHeader.publicHub}</span>
+                    <span>{dict.organizerHeader.publicHub}</span>
                     <ExternalLink className="size-3.5 text-slate-400 shrink-0" />
                   </Link>
 
@@ -410,7 +412,7 @@ export function OrganizerDashboardClient({ tournaments }: OrganizerDashboardClie
                     href={`/organizer/tournaments/${t.id}`}
                     className="min-h-[44px] flex-1 inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-600 hover:text-white dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800 dark:hover:bg-emerald-600 dark:hover:text-white px-3 text-xs font-bold transition-colors"
                   >
-                    <span>{bn.tournament.manageTournament}</span>
+                    <span>{dict.tournament.manageTournament}</span>
                     <ChevronRight className="size-3.5 shrink-0" />
                   </Link>
                 </div>

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { bn } from "@/lib/i18n/bn";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
 import { organizerSignOutAction } from "@/app/organizer/actions";
 import {
   ChevronDown,
@@ -21,15 +21,15 @@ interface OrganizerProfileMenuProps {
   user: OrganizerProfileUser;
 }
 
-function getInitials(name?: string | null): string {
+function getInitials(name?: string | null, fallback = "আ"): string {
   const trimmed = name?.trim();
-  if (!trimmed) return "আ";
+  if (!trimmed) return fallback;
   return trimmed.charAt(0).toUpperCase();
 }
 
-function getFirstName(name?: string | null): string {
+function getFirstName(name: string | null | undefined, fallback: string): string {
   const trimmed = name?.trim();
-  if (!trimmed) return bn.organizerHeader.organizerBadge;
+  if (!trimmed) return fallback;
   return trimmed.split(/\s+/)[0] || trimmed;
 }
 
@@ -38,12 +38,14 @@ function getFirstName(name?: string | null): string {
  * quick organizer navigation links, and server-action sign-out.
  */
 export function OrganizerProfileMenu({ user }: OrganizerProfileMenuProps) {
+  const dict = useDict();
+  const locale = useLocale();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const displayName = user.name?.trim() || bn.organizerHeader.organizerBadge;
-  const firstName = getFirstName(user.name);
-  const initials = getInitials(user.name);
+  const displayName = user.name?.trim() || dict.organizerHeader.organizerBadge;
+  const firstName = getFirstName(user.name, dict.organizerHeader.organizerBadge);
+  const initials = getInitials(user.name, locale === "en" ? "O" : "আ");
 
   useEffect(() => {
     if (!isOpen) return;
@@ -81,7 +83,7 @@ export function OrganizerProfileMenu({ user }: OrganizerProfileMenuProps) {
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         aria-haspopup="menu"
-        aria-label={bn.organizerHeader.profileMenuLabel}
+        aria-label={dict.organizerHeader.profileMenuLabel}
         className="min-h-[44px] inline-flex items-center gap-2 rounded-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pl-1.5 pr-2.5 sm:pr-3 py-1 text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
       >
         {user.image ? (
@@ -118,7 +120,7 @@ export function OrganizerProfileMenu({ user }: OrganizerProfileMenuProps) {
                 {displayName}
               </p>
               <span className="shrink-0 inline-flex items-center rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
-                {bn.organizerHeader.organizerBadge}
+                {dict.organizerHeader.organizerBadge}
               </span>
             </div>
             {user.email && (
@@ -137,7 +139,7 @@ export function OrganizerProfileMenu({ user }: OrganizerProfileMenuProps) {
               className="min-h-[44px] flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >
               <Trophy className="size-4 text-emerald-600 shrink-0" />
-              <span className="truncate">{bn.organizerHeader.myTournaments}</span>
+              <span className="truncate">{dict.organizerHeader.myTournaments}</span>
             </Link>
             <Link
               href="/organizer/tournaments/new"
@@ -146,7 +148,7 @@ export function OrganizerProfileMenu({ user }: OrganizerProfileMenuProps) {
               className="min-h-[44px] flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >
               <PlusCircle className="size-4 text-emerald-600 shrink-0" />
-              <span className="truncate">{bn.organizerHeader.newTournament}</span>
+              <span className="truncate">{dict.organizerHeader.newTournament}</span>
             </Link>
           </div>
 
@@ -159,7 +161,7 @@ export function OrganizerProfileMenu({ user }: OrganizerProfileMenuProps) {
                 className="w-full min-h-[44px] flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
               >
                 <LogOut className="size-4 shrink-0" />
-                <span>{bn.auth.signOut}</span>
+                <span>{dict.auth.signOut}</span>
               </button>
             </form>
           </div>

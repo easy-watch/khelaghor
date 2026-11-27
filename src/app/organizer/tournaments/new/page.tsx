@@ -3,8 +3,9 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { bn } from "@/lib/i18n/bn";
-import { toBengaliDigits } from "@/lib/format/bangla";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
+import { LanguageToggle } from "@/components/i18n/language-toggle";
+import { formatDigits } from "@/lib/i18n/config";
 import {
   PITCH_PRESETS,
   TournamentStep1Schema,
@@ -36,6 +37,8 @@ type PitchPresetKey = "SHORT_PITCH" | "FULL_PITCH" | "CUSTOM";
 
 export default function CreateTournamentWizardPage() {
   const router = useRouter();
+  const dict = useDict();
+  const locale = useLocale();
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -125,11 +128,11 @@ export default function CreateTournamentWizardPage() {
     if (!isBowlerQuotaFeasible) {
       if (step2Data.maxOversPerBowler > step2Data.oversPerInnings) {
         setValidationErrors({
-          maxOversPerBowler: bn.tournament.maxOverExceedsInnings,
+          maxOversPerBowler: dict.tournament.maxOverExceedsInnings,
         });
       } else {
         setValidationErrors({
-          maxOversPerBowler: bn.tournament.infeasibleBowlerQuota,
+          maxOversPerBowler: dict.tournament.infeasibleBowlerQuota,
         });
       }
       return;
@@ -182,7 +185,7 @@ export default function CreateTournamentWizardPage() {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "টুর্নামেন্ট তৈরি করতে সমস্যা হয়েছে");
+        throw new Error(data.error || dict.tournament.createError);
       }
 
       // Successfully created! Redirect to organizer panel
@@ -198,16 +201,19 @@ export default function CreateTournamentWizardPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
       {/* Breadcrumb / Top Bar */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <Link
           href="/organizer"
           className="min-h-[44px] inline-flex items-center text-sm font-medium text-emerald-600 hover:text-emerald-700 gap-1"
         >
-          ← {bn.auth.organizerPanel}
+          ← {dict.auth.organizerPanel}
         </Link>
-        <Badge variant="outline" className="border-emerald-300 text-emerald-800 dark:border-emerald-800 dark:text-emerald-300">
-          ধাপ {toBengaliDigits(currentStep)} / ৩
-        </Badge>
+        <div className="flex items-center gap-2">
+          <LanguageToggle />
+          <Badge variant="outline" className="border-emerald-300 text-emerald-800 dark:border-emerald-800 dark:text-emerald-300">
+            {dict.tournament.stepLabel} {formatDigits(currentStep, locale)} / {formatDigits(3, locale)}
+          </Badge>
+        </div>
       </div>
 
       {/* Stepper Indicator */}
@@ -221,7 +227,7 @@ export default function CreateTournamentWizardPage() {
               : "bg-muted text-muted-foreground border-border"
           }`}
         >
-          ১. {bn.tournament.step1Title}
+          {formatDigits(1, locale)}. {dict.tournament.step1Title}
         </div>
         <div
           className={`rounded-xl py-2.5 px-2 border transition-all ${
@@ -232,7 +238,7 @@ export default function CreateTournamentWizardPage() {
               : "bg-muted text-muted-foreground border-border"
           }`}
         >
-          ২. {bn.tournament.step2Title}
+          {formatDigits(2, locale)}. {dict.tournament.step2Title}
         </div>
         <div
           className={`rounded-xl py-2.5 px-2 border transition-all ${
@@ -241,7 +247,7 @@ export default function CreateTournamentWizardPage() {
               : "bg-muted text-muted-foreground border-border"
           }`}
         >
-          ৩. {bn.tournament.step3Title}
+          {formatDigits(3, locale)}. {dict.tournament.step3Title}
         </div>
       </div>
 
@@ -251,22 +257,22 @@ export default function CreateTournamentWizardPage() {
           <CardHeader>
             <CardTitle className="text-xl flex items-center gap-2">
               <Trophy className="size-5 text-emerald-600" />
-              {bn.tournament.step1Title}
+              {dict.tournament.step1Title}
             </CardTitle>
             <CardDescription>
-              টুর্নামেন্টের নাম, অবস্থান এবং ভেন্যুর তথ্য পূরণ করুন।
+              {dict.tournament.step1Subtitle}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
               <label className="block text-sm font-semibold text-foreground mb-1">
-                {bn.tournament.nameLabel} <span className="text-rose-500">*</span>
+                {dict.tournament.nameLabel} <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 value={step1Data.name}
                 onChange={(e) => setStep1Data({ ...step1Data, name: e.target.value })}
-                placeholder={bn.tournament.namePlaceholder}
+                placeholder={dict.tournament.namePlaceholder}
                 className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-background px-3.5 py-2.5 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
               />
               {validationErrors.name && (
@@ -277,20 +283,20 @@ export default function CreateTournamentWizardPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-semibold text-foreground mb-1">
-                  {bn.tournament.venueLabel}
+                  {dict.tournament.venueLabel}
                 </label>
                 <input
                   type="text"
                   value={step1Data.venue}
                   onChange={(e) => setStep1Data({ ...step1Data, venue: e.target.value })}
-                  placeholder={bn.tournament.venuePlaceholder}
+                  placeholder={dict.tournament.venuePlaceholder}
                   className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-background px-3.5 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                 />
               </div>
 
               <div>
                 <label className="block text-sm font-semibold text-foreground mb-1">
-                  {bn.tournament.startDateLabel}
+                  {dict.tournament.startDateLabel}
                 </label>
                 <input
                   type="datetime-local"
@@ -304,26 +310,26 @@ export default function CreateTournamentWizardPage() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-semibold text-foreground mb-1">
-                  {bn.tournament.districtLabel}
+                  {dict.tournament.districtLabel}
                 </label>
                 <input
                   type="text"
                   value={step1Data.district}
                   onChange={(e) => setStep1Data({ ...step1Data, district: e.target.value })}
-                  placeholder={bn.tournament.districtPlaceholder}
+                  placeholder={dict.tournament.districtPlaceholder}
                   className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-background px-3.5 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                 />
               </div>
 
               <div>
                 <label className="block text-sm font-semibold text-foreground mb-1">
-                  {bn.tournament.upazilaLabel}
+                  {dict.tournament.upazilaLabel}
                 </label>
                 <input
                   type="text"
                   value={step1Data.upazila}
                   onChange={(e) => setStep1Data({ ...step1Data, upazila: e.target.value })}
-                  placeholder={bn.tournament.upazilaPlaceholder}
+                  placeholder={dict.tournament.upazilaPlaceholder}
                   className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-background px-3.5 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                 />
               </div>
@@ -332,7 +338,7 @@ export default function CreateTournamentWizardPage() {
             {/* Format Selection (Knockout, Group + Knockout, Single League) */}
             <div className="pt-2">
               <label className="block text-sm font-semibold text-foreground mb-2">
-                {bn.tournament.formatLabel}
+                {dict.tournament.formatLabel}
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {/* 1. Knockout */}
@@ -347,11 +353,11 @@ export default function CreateTournamentWizardPage() {
                   )}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-foreground text-sm">{bn.tournament.formatKnockout}</span>
+                    <span className="font-bold text-foreground text-sm">{dict.tournament.formatKnockout}</span>
                     {step1Data.format === "KNOCKOUT" && <CheckCircle2 className="size-4 text-emerald-600" />}
                   </div>
                   <p className="text-xs text-muted-foreground leading-snug">
-                    {bn.tournament.formatKnockoutDesc}
+                    {dict.tournament.formatKnockoutDesc}
                   </p>
                 </button>
 
@@ -367,11 +373,11 @@ export default function CreateTournamentWizardPage() {
                   )}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-foreground text-sm">{bn.tournament.formatGroupKnockout}</span>
+                    <span className="font-bold text-foreground text-sm">{dict.tournament.formatGroupKnockout}</span>
                     {step1Data.format === "GROUP_KNOCKOUT" && <CheckCircle2 className="size-4 text-emerald-600" />}
                   </div>
                   <p className="text-xs text-muted-foreground leading-snug">
-                    {bn.tournament.formatGroupKnockoutDesc}
+                    {dict.tournament.formatGroupKnockoutDesc}
                   </p>
                 </button>
 
@@ -387,11 +393,11 @@ export default function CreateTournamentWizardPage() {
                   )}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-foreground text-sm">{bn.tournament.formatSingleLeague}</span>
+                    <span className="font-bold text-foreground text-sm">{dict.tournament.formatSingleLeague}</span>
                     {step1Data.format === "SINGLE_LEAGUE" && <CheckCircle2 className="size-4 text-emerald-600" />}
                   </div>
                   <p className="text-xs text-muted-foreground leading-snug">
-                    {bn.tournament.formatSingleLeagueDesc}
+                    {dict.tournament.formatSingleLeagueDesc}
                   </p>
                 </button>
               </div>
@@ -399,7 +405,7 @@ export default function CreateTournamentWizardPage() {
           </CardContent>
           <CardFooter className="flex justify-end pt-4 border-t border-slate-100 dark:border-slate-800">
             <Button onClick={handleNextFromStep1} className="min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold gap-1.5 px-6 shadow-xs">
-              {bn.common.next}
+              {dict.common.next}
               <ArrowRight className="size-4" />
             </Button>
           </CardFooter>
@@ -412,10 +418,10 @@ export default function CreateTournamentWizardPage() {
           <CardHeader>
             <CardTitle className="text-xl flex items-center gap-2">
               <Layers className="size-5 text-emerald-600" />
-              {bn.tournament.step2Title}
+              {dict.tournament.step2Title}
             </CardTitle>
             <CardDescription>
-              {bn.tournament.pitchPresetLabel}
+              {dict.tournament.pitchPresetLabel}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -454,9 +460,9 @@ export default function CreateTournamentWizardPage() {
             <div className="space-y-2">
               <div className="flex items-center gap-1.5">
                 <label className="block text-sm font-semibold text-foreground">
-                  {bn.tournament.playersPerTeamLabel}
+                  {dict.tournament.playersPerTeamLabel}
                 </label>
-                <InfoHint content="শর্ট-পিচে সাধারণত ৯ জন এবং ফুল-পিচে ১১ জন খেলোয়াড় থাকে।" />
+                <InfoHint content={dict.tournament.playersHint} />
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {[8, 9, 10, 11].map((count) => (
@@ -473,7 +479,7 @@ export default function CreateTournamentWizardPage() {
                         : "border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
                     )}
                   >
-                    {toBengaliDigits(count)} জন
+                    {formatDigits(count, locale)} {dict.tournament.playersUnit}
                   </Button>
                 ))}
               </div>
@@ -482,7 +488,7 @@ export default function CreateTournamentWizardPage() {
             {/* Quick Overs Pills */}
             <div className="space-y-2">
               <label className="block text-sm font-semibold text-foreground">
-                {bn.tournament.oversPerInningsLabel}
+                {dict.tournament.oversPerInningsLabel}
               </label>
               <div className="flex flex-wrap items-center gap-2">
                 {[6, 8, 10, 12, 16, 20].map((overs) => (
@@ -499,7 +505,7 @@ export default function CreateTournamentWizardPage() {
                         : "border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
                     )}
                   >
-                    {toBengaliDigits(overs)} ওভার
+                    {formatDigits(overs, locale)} {dict.tournament.oversUnit}
                   </Button>
                 ))}
               </div>
@@ -510,9 +516,9 @@ export default function CreateTournamentWizardPage() {
               <div>
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <label className="block text-sm font-semibold text-foreground">
-                    {bn.tournament.maxOversPerBowlerLabel}
+                    {dict.tournament.maxOversPerBowlerLabel}
                   </label>
-                  <InfoHint content="এক ইনিংসে একজন বোলার সর্বোচ্চ কত ওভার বল করতে পারবেন।" />
+                  <InfoHint content={dict.tournament.bowlerQuotaHint} />
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {[1, 2, 3, 4, 5].map((quota) => (
@@ -529,7 +535,7 @@ export default function CreateTournamentWizardPage() {
                           : "border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
                       )}
                     >
-                      {toBengaliDigits(quota)} ওভার
+                      {formatDigits(quota, locale)} {dict.tournament.oversUnit}
                     </Button>
                   ))}
                 </div>
@@ -545,9 +551,9 @@ export default function CreateTournamentWizardPage() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <span className="text-sm font-semibold text-foreground">
-                      {bn.tournament.lastManStandsLabel}
+                      {dict.tournament.lastManStandsLabel}
                     </span>
-                    <InfoHint content={bn.tournament.lastManStandsDesc} />
+                    <InfoHint content={dict.tournament.lastManStandsDesc} />
                   </div>
                   <input
                     type="checkbox"
@@ -566,10 +572,10 @@ export default function CreateTournamentWizardPage() {
               <div className="rounded-xl border border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/40 p-3 text-xs text-rose-800 dark:text-rose-200 flex items-start gap-2">
                 <AlertCircle className="size-4 text-rose-600 shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold">সতর্কতা: </span>
+                  <span className="font-bold">{dict.tournament.warningLabel} </span>
                   {step2Data.maxOversPerBowler > step2Data.oversPerInnings
-                    ? bn.tournament.maxOverExceedsInnings
-                    : bn.tournament.infeasibleBowlerQuota}
+                    ? dict.tournament.maxOverExceedsInnings
+                    : dict.tournament.infeasibleBowlerQuota}
                 </div>
               </div>
             )}
@@ -577,10 +583,10 @@ export default function CreateTournamentWizardPage() {
           <CardFooter className="flex justify-between pt-4 border-t border-slate-100 dark:border-slate-800">
             <Button variant="outline" onClick={() => setCurrentStep(1)} className="min-h-[44px] rounded-xl border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1.5 px-4">
               <ArrowLeft className="size-4" />
-              {bn.common.back}
+              {dict.common.back}
             </Button>
             <Button onClick={handleNextFromStep2} className="min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold gap-1.5 px-6 shadow-xs">
-              {bn.common.next}
+              {dict.common.next}
               <ArrowRight className="size-4" />
             </Button>
           </CardFooter>
@@ -593,10 +599,10 @@ export default function CreateTournamentWizardPage() {
           <CardHeader>
             <CardTitle className="text-xl flex items-center gap-2">
               <Settings className="size-5 text-emerald-600" />
-              {bn.tournament.step3Title}
+              {dict.tournament.step3Title}
             </CardTitle>
             <CardDescription>
-              টুর্নামেন্ট খসড়া রাখা বা সরাসরি লাইভ করার সেটিংস নির্ধারণ করুন।
+              {dict.tournament.step3Subtitle}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -604,9 +610,9 @@ export default function CreateTournamentWizardPage() {
             <div className="space-y-2">
               <div className="flex items-center gap-1.5">
                 <label className="block text-sm font-semibold text-foreground">
-                  {bn.tournament.statusLabel}
+                  {dict.tournament.statusLabel}
                 </label>
-                <InfoHint content="চলমান রাখলে পাবলিক পেজে সাথে সাথে লাইভ হবে। খসড়া রাখলে প্রস্তুত না হওয়া পর্যন্ত শুধু আয়োজক দেখতে পারবেন।" />
+                <InfoHint content={dict.tournament.statusHint} />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div
@@ -620,12 +626,12 @@ export default function CreateTournamentWizardPage() {
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-sm text-foreground flex items-center gap-1.5">
                       <Flame className="size-4 text-emerald-600" />
-                      {bn.tournament.ongoing}
+                      {dict.tournament.ongoing}
                     </span>
                     {step3Data.status === "ONGOING" && <CheckCircle2 className="size-4 text-emerald-600" />}
                   </div>
                   <p className="text-xs text-muted-foreground leading-snug">
-                    {bn.tournament.statusOngoing}
+                    {dict.tournament.statusOngoing}
                   </p>
                 </div>
 
@@ -640,12 +646,12 @@ export default function CreateTournamentWizardPage() {
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-sm text-foreground flex items-center gap-1.5">
                       <Lock className="size-4 text-slate-500" />
-                      {bn.tournament.draft}
+                      {dict.tournament.draft}
                     </span>
                     {step3Data.status === "DRAFT" && <CheckCircle2 className="size-4 text-emerald-600" />}
                   </div>
                   <p className="text-xs text-muted-foreground leading-snug">
-                    {bn.tournament.statusDraft}
+                    {dict.tournament.statusDraft}
                   </p>
                 </div>
               </div>
@@ -657,9 +663,9 @@ export default function CreateTournamentWizardPage() {
                 <div className="flex items-center gap-1.5">
                   <span className="text-sm font-semibold text-foreground flex items-center gap-2">
                     <Globe className="size-4 text-emerald-600" />
-                    {bn.tournament.publicRegistrationLabel}
+                    {dict.tournament.publicRegistrationLabel}
                   </span>
-                  <InfoHint content={bn.tournament.publicRegistrationDesc} />
+                  <InfoHint content={dict.tournament.publicRegistrationDesc} />
                 </div>
                 <input
                   type="checkbox"
@@ -676,15 +682,15 @@ export default function CreateTournamentWizardPage() {
             <div>
               <div className="flex items-center gap-1.5 mb-1">
                 <label className="block text-sm font-semibold text-foreground">
-                  {bn.tournament.slugLabel}
+                  {dict.tournament.slugLabel}
                 </label>
-                <InfoHint content="খালি রাখলে টুর্নামেন্টের নাম থেকে স্বয়ংক্রিয়ভাবে ইউনিক লিংক তৈরি হবে।" />
+                <InfoHint content={dict.tournament.slugHint} />
               </div>
               <input
                 type="text"
                 value={step3Data.customSlug}
                 onChange={(e) => setStep3Data({ ...step3Data, customSlug: e.target.value })}
-                placeholder={bn.tournament.slugPlaceholder}
+                placeholder={dict.tournament.slugPlaceholder}
                 className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-background px-3.5 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
               />
             </div>
@@ -693,20 +699,28 @@ export default function CreateTournamentWizardPage() {
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 dark:border-emerald-800 dark:bg-emerald-950/20 p-4 space-y-2 text-xs text-emerald-950 dark:text-emerald-200">
               <div className="font-bold text-sm flex items-center gap-1.5 text-emerald-900 dark:text-emerald-300">
                 <Sparkles className="size-4 text-emerald-600" />
-                টুর্নামেন্টের সারসংক্ষেপ
+                {dict.tournament.summaryTitle}
               </div>
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <div>
-                  <span className="font-semibold">নাম:</span> {step1Data.name}
+                  <span className="font-semibold">{dict.tournament.summaryNameLabel}</span> {step1Data.name}
                 </div>
                 <div>
-                  <span className="font-semibold">ফরম্যাট:</span> {bn.tournament.formatKnockout}
+                  <span className="font-semibold">{dict.tournament.summaryFormatLabel}</span>{" "}
+                  {step1Data.format === "GROUP_KNOCKOUT"
+                    ? dict.tournament.formatGroupKnockout
+                    : step1Data.format === "SINGLE_LEAGUE"
+                    ? dict.tournament.formatSingleLeague
+                    : dict.tournament.formatKnockout}
                 </div>
                 <div>
-                  <span className="font-semibold">খেলোয়াড়:</span> {toBengaliDigits(step2Data.playersPerTeam)} জন
+                  <span className="font-semibold">{dict.tournament.summaryPlayersLabel}</span>{" "}
+                  {formatDigits(step2Data.playersPerTeam, locale)} {dict.tournament.playersUnit}
                 </div>
                 <div>
-                  <span className="font-semibold">ওভার:</span> {toBengaliDigits(step2Data.oversPerInnings)} ওভার (কোটা: {toBengaliDigits(step2Data.maxOversPerBowler)})
+                  <span className="font-semibold">{dict.tournament.summaryOversLabel}</span>{" "}
+                  {formatDigits(step2Data.oversPerInnings, locale)} {dict.tournament.oversUnit} ({dict.tournament.summaryQuotaLabel}{" "}
+                  {formatDigits(step2Data.maxOversPerBowler, locale)})
                 </div>
               </div>
             </div>
@@ -721,14 +735,14 @@ export default function CreateTournamentWizardPage() {
           <CardFooter className="flex justify-between pt-4 border-t border-slate-100 dark:border-slate-800">
             <Button variant="outline" onClick={() => setCurrentStep(2)} className="min-h-[44px] rounded-xl border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1.5 px-4">
               <ArrowLeft className="size-4" />
-              {bn.common.back}
+              {dict.common.back}
             </Button>
             <Button
               onClick={handleSubmit}
               disabled={isSubmitting}
               className="min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold gap-2 px-6 shadow-xs"
             >
-              {isSubmitting ? bn.common.loading : bn.tournament.createTournament}
+              {isSubmitting ? dict.common.loading : dict.tournament.createTournament}
               <CheckCircle2 className="size-4" />
             </Button>
           </CardFooter>

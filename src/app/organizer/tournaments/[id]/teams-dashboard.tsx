@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { bn } from "@/lib/i18n/bn";
-import { toBengaliDigits } from "@/lib/format/bangla";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
+import { formatDigits } from "@/lib/i18n/config";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -76,6 +76,8 @@ export function TeamsDashboard({
   playersPerTeam,
   initialTeams,
 }: TeamsDashboardProps) {
+  const dict = useDict();
+  const locale = useLocale();
   const [teams, setTeams] = useState<TeamItem[]>(initialTeams);
   const [activeTab, setActiveTab] = useState<"APPROVED" | "PENDING" | "REJECTED">("APPROVED");
   const [showBulkModal, setShowBulkModal] = useState(false);
@@ -127,14 +129,14 @@ export function TeamsDashboard({
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || bn.common.error);
+        throw new Error(data.error || dict.common.error);
       }
 
       setBulkText("");
       setShowBulkModal(false);
       await refreshTeams();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : bn.common.error;
+      const msg = err instanceof Error ? err.message : dict.common.error;
       setErrorMsg(msg);
     } finally {
       setIsBulkSubmitting(false);
@@ -155,12 +157,12 @@ export function TeamsDashboard({
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.error || bn.common.error);
+        throw new Error(data.error || dict.common.error);
       }
 
       await refreshTeams();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : bn.common.error;
+      const msg = err instanceof Error ? err.message : dict.common.error;
       alert(msg);
     } finally {
       setActionInProgress(null);
@@ -176,13 +178,13 @@ export function TeamsDashboard({
       );
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || bn.common.error);
+        throw new Error(data.error || dict.common.error);
       }
       if (data.claimCode) {
         setClaimCodes((prev) => ({ ...prev, [playerId]: data.claimCode }));
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : bn.common.error;
+      const msg = err instanceof Error ? err.message : dict.common.error;
       alert(msg);
     } finally {
       setGeneratingClaimId(null);
@@ -212,12 +214,12 @@ export function TeamsDashboard({
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.error || bn.common.error);
+        throw new Error(data.error || dict.common.error);
       }
 
       await refreshTeams();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : bn.common.error;
+      const msg = err instanceof Error ? err.message : dict.common.error;
       alert(msg);
     } finally {
       setActionInProgress(null);
@@ -240,7 +242,7 @@ export function TeamsDashboard({
 
   const handleWhatsAppShare = (team: TeamItem) => {
     const url = getSquadUrl(team.joinCode);
-    const message = bn.teams.whatsappShareTemplate(
+    const message = dict.teams.whatsappShareTemplate(
       team.name,
       url,
       tournamentName
@@ -265,12 +267,15 @@ export function TeamsDashboard({
         <div>
           <div className="flex items-center gap-1.5">
             <h2 className="text-base font-bold text-foreground">
-              {bn.teams.teamsTitle}
+              {dict.teams.teamsTitle}
             </h2>
-            <InfoHint content="ক্যাপ্টেনদের হোয়াটসঅ্যাপ বা মেসেজে জয়েন লিঙ্ক শেয়ার করে সরাসরি স্কোয়াড এন্ট্রি নিতে পারেন।" />
+            <InfoHint content={dict.teams.shareJoinHint} />
           </div>
           <p className="text-xs text-muted-foreground">
-            মোট নিবন্ধিত দল: {toBengaliDigits(approvedTeams.length)} টি • প্রতি দলে {toBengaliDigits(playersPerTeam)} জন
+            {dict.teams.totalRegisteredSummary(
+              formatDigits(approvedTeams.length, locale),
+              formatDigits(playersPerTeam, locale)
+            )}
           </p>
         </div>
 
@@ -285,7 +290,7 @@ export function TeamsDashboard({
             className="min-h-[44px] rounded-xl border-emerald-300 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/30 gap-1.5 text-xs font-semibold px-3.5 cursor-pointer"
           >
             <GitMerge className="size-4 text-emerald-700 dark:text-emerald-400" />
-            <span>{bn.playerMerge.modalTitle}</span>
+            <span>{dict.playerMerge.modalTitle}</span>
           </Button>
 
           <Button
@@ -293,7 +298,7 @@ export function TeamsDashboard({
             className="min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white gap-1.5 text-xs font-bold px-4 cursor-pointer shadow-xs"
           >
             <PlusCircle className="size-4" />
-            {bn.teams.bulkAddTitle}
+            {dict.teams.bulkAddTitle}
           </Button>
         </div>
       </div>
@@ -308,9 +313,9 @@ export function TeamsDashboard({
               : "border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          <span>{bn.teams.tabApproved}</span>
+          <span>{dict.teams.tabApproved}</span>
           <span className="rounded-full bg-slate-100 px-1.5 py-0.2 text-[10px] dark:bg-slate-800">
-            {toBengaliDigits(approvedTeams.length)}
+            {formatDigits(approvedTeams.length, locale)}
           </span>
         </button>
 
@@ -322,10 +327,10 @@ export function TeamsDashboard({
               : "border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          <span>{bn.teams.tabPending}</span>
+          <span>{dict.teams.tabPending}</span>
           {pendingTeams.length > 0 && (
             <span className="rounded-full bg-amber-100 text-amber-800 px-1.5 py-0.2 text-[10px] font-bold">
-              {toBengaliDigits(pendingTeams.length)}
+              {formatDigits(pendingTeams.length, locale)}
             </span>
           )}
         </button>
@@ -338,9 +343,9 @@ export function TeamsDashboard({
               : "border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          <span>{bn.teams.tabRejected}</span>
+          <span>{dict.teams.tabRejected}</span>
           <span className="rounded-full bg-slate-100 px-1.5 py-0.2 text-[10px] dark:bg-slate-800">
-            {toBengaliDigits(rejectedTeams.length)}
+            {formatDigits(rejectedTeams.length, locale)}
           </span>
         </button>
       </div>
@@ -352,10 +357,10 @@ export function TeamsDashboard({
             <Users className="mx-auto size-8 text-muted-foreground opacity-50" />
             <p className="text-xs text-muted-foreground">
               {activeTab === "APPROVED"
-                ? bn.teams.noTeamsYet
+                ? dict.teams.noTeamsYet
                 : activeTab === "PENDING"
-                ? "অপেক্ষমাণ তালিকায় কোনো দল নেই।"
-                : "বাতিলকৃত তালিকায় কোনো দল নেই।"}
+                ? dict.teams.emptyPending
+                : dict.teams.emptyRejected}
             </p>
           </CardContent>
         </Card>
@@ -379,7 +384,7 @@ export function TeamsDashboard({
                           variant="secondary"
                           className="font-mono text-xs bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200"
                         >
-                          #{toBengaliDigits(team.registrationOrder)}
+                          #{formatDigits(team.registrationOrder, locale)}
                         </Badge>
                       )}
                       <h3 className="font-bold text-base text-foreground">
@@ -394,7 +399,7 @@ export function TeamsDashboard({
                       {team.squadLocked ? (
                         <Badge variant="destructive" className="text-[10px] gap-1">
                           <Lock className="size-2.5" />
-                          {bn.teams.squadLockedBadge}
+                          {dict.teams.squadLockedBadge}
                         </Badge>
                       ) : (
                         <Badge
@@ -402,7 +407,7 @@ export function TeamsDashboard({
                           className="text-[10px] gap-1 border-emerald-300 text-emerald-700 bg-emerald-50/50 dark:border-emerald-800 dark:text-emerald-300 dark:bg-emerald-950/30"
                         >
                           <Unlock className="size-2.5" />
-                          {bn.teams.squadOpenBadge}
+                          {dict.teams.squadOpenBadge}
                         </Badge>
                       )}
 
@@ -410,7 +415,7 @@ export function TeamsDashboard({
                         variant="secondary"
                         className="text-[10px] text-muted-foreground"
                       >
-                        {toBengaliDigits(team.squad.length)} / {toBengaliDigits(playersPerTeam)} {bn.teams.playersEnrolled}
+                        {formatDigits(team.squad.length, locale)} / {formatDigits(playersPerTeam, locale)} {dict.teams.playersEnrolled}
                       </Badge>
                     </div>
                   </div>
@@ -421,11 +426,11 @@ export function TeamsDashboard({
                       {team.captainName && (
                         <span className="flex items-center gap-1 text-foreground">
                           <Crown className="size-3 text-amber-500" />
-                          ক্যাপ্টেন: <strong>{team.captainName}</strong>
+                          {dict.teams.captainLabel} <strong>{team.captainName}</strong>
                         </span>
                       )}
                       <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                        কোড: {team.joinCode}
+                        {dict.teams.codeLabel} {team.joinCode}
                       </span>
                     </div>
 
@@ -439,7 +444,7 @@ export function TeamsDashboard({
                           className="min-h-[40px] rounded-xl text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-bold gap-1 px-3.5 shadow-xs"
                         >
                           <CheckCircle className="size-3.5" />
-                          {bn.teams.approve}
+                          {dict.teams.approve}
                         </Button>
                         <Button
                           size="sm"
@@ -449,7 +454,7 @@ export function TeamsDashboard({
                           className="min-h-[40px] rounded-xl text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 border-rose-200 dark:border-rose-900 gap-1 px-3.5"
                         >
                           <XCircle className="size-3.5" />
-                          {bn.teams.reject}
+                          {dict.teams.reject}
                         </Button>
                       </div>
                     )}
@@ -465,7 +470,7 @@ export function TeamsDashboard({
                           className="min-h-[40px] rounded-xl text-xs gap-1.5 text-emerald-700 border-emerald-300 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/30 font-medium px-3 cursor-pointer"
                         >
                           <Share2 className="size-3.5 text-emerald-600" />
-                          {bn.teams.sendWhatsAppLink}
+                          {dict.teams.sendWhatsAppLink}
                         </Button>
 
                         {/* Copy Link Button */}
@@ -478,12 +483,12 @@ export function TeamsDashboard({
                           {copiedCode === team.joinCode ? (
                             <>
                               <Check className="size-3.5 text-emerald-600" />
-                              <span className="text-emerald-700 dark:text-emerald-400 font-semibold">{bn.common.copied}</span>
+                              <span className="text-emerald-700 dark:text-emerald-400 font-semibold">{dict.common.copied}</span>
                             </>
                           ) : (
                             <>
                               <Copy className="size-3.5" />
-                              <span>{bn.teams.copyJoinLink}</span>
+                              <span>{dict.teams.copyJoinLink}</span>
                             </>
                           )}
                         </Button>
@@ -499,17 +504,17 @@ export function TeamsDashboard({
                               ? "text-amber-700 hover:text-amber-800 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/30"
                               : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                           }`}
-                          title={team.squadLocked ? bn.teams.unlockSquad : bn.teams.lockSquad}
+                          title={team.squadLocked ? dict.teams.unlockSquad : dict.teams.lockSquad}
                         >
                           {team.squadLocked ? (
                             <>
                               <Unlock className="size-3.5" />
-                              <span>{bn.teams.unlockSquad}</span>
+                              <span>{dict.teams.unlockSquad}</span>
                             </>
                           ) : (
                             <>
                               <Lock className="size-3.5" />
-                              <span>{bn.teams.lockSquad}</span>
+                              <span>{dict.teams.lockSquad}</span>
                             </>
                           )}
                         </Button>
@@ -521,7 +526,7 @@ export function TeamsDashboard({
                           onClick={() => setExpandedTeamId(isExpanded ? null : team.id)}
                           className="min-h-[40px] rounded-xl text-xs gap-1.5 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium px-3 cursor-pointer"
                         >
-                          <span>{bn.teams.viewSquad}</span>
+                          <span>{dict.teams.viewSquad}</span>
                           {isExpanded ? (
                             <ChevronUp className="size-3.5" />
                           ) : (
@@ -537,8 +542,8 @@ export function TeamsDashboard({
                     <div className="border-t border-slate-100 dark:border-slate-800 pt-3 space-y-2">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
-                          <h4 className="text-xs font-semibold text-foreground">{bn.squad.title}:</h4>
-                          <InfoHint content="শ্যাডো প্লেয়ারদের জন্য ক্লেইম কোড তৈরি করে দিলে তারা তাদের নিজস্ব মোবাইল থেকে পাসপোর্ট প্রোফাইল দাবি করতে পারবে।" />
+                          <h4 className="text-xs font-semibold text-foreground">{dict.squad.title}:</h4>
+                          <InfoHint content={dict.teams.claimCodeHint} />
                         </div>
                         <a
                           href={`/squad/${team.joinCode}`}
@@ -546,14 +551,14 @@ export function TeamsDashboard({
                           rel="noreferrer"
                           className="text-[11px] text-emerald-600 hover:underline flex items-center gap-1 font-normal"
                         >
-                          ক্যাপ্টেন ফর্ম প্রিভিউ
+                          {dict.teams.captainFormPreview}
                           <ExternalLink className="size-2.5" />
                         </a>
                       </div>
 
                       {team.squad.length === 0 ? (
                         <p className="text-xs text-muted-foreground italic">
-                          এখনো কোনো খেলোয়াড় যুক্ত করা হয়নি। ক্যাপ্টেন লিঙ্ক শেয়ার করুন।
+                          {dict.teams.noPlayersYet}
                         </p>
                       ) : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
@@ -569,29 +574,29 @@ export function TeamsDashboard({
                               <div className="space-y-0.5">
                                 <div className="flex items-center gap-1">
                                   <span className="font-semibold text-foreground">
-                                    {toBengaliDigits(idx + 1)}. {member.player.name}
+                                    {formatDigits(idx + 1, locale)}. {member.player.name}
                                   </span>
                                   {member.isCaptain && (
                                     <Crown className="size-3 text-amber-500 fill-amber-500" />
                                   )}
                                   {member.player.isMinor && (
                                     <Badge variant="outline" className="text-[9px] px-1 py-0 text-amber-700 border-amber-300 dark:border-amber-700 dark:text-amber-300">
-                                      {bn.squad.isMinor}
+                                      {dict.squad.isMinor}
                                     </Badge>
                                   )}
                                 </div>
                                 <div className="text-[10px] text-muted-foreground flex items-center gap-1.5">
                                   <span>
                                     {member.player.playingRole === "BATTER"
-                                      ? bn.squad.roleBatter
+                                      ? dict.squad.roleBatter
                                       : member.player.playingRole === "BOWLER"
-                                      ? bn.squad.roleBowler
+                                      ? dict.squad.roleBowler
                                       : member.player.playingRole === "WICKET_KEEPER"
-                                      ? bn.squad.roleWicketKeeper
-                                      : bn.squad.roleAllRounder}
+                                      ? dict.squad.roleWicketKeeper
+                                      : dict.squad.roleAllRounder}
                                   </span>
                                   {member.jerseyNo && (
-                                    <span>• জার্সি #{toBengaliDigits(member.jerseyNo)}</span>
+                                    <span>{dict.teams.jerseyPrefix}{formatDigits(member.jerseyNo, locale)}</span>
                                   )}
                                   {member.player.area && (
                                     <span>• {member.player.area}</span>
@@ -618,12 +623,12 @@ export function TeamsDashboard({
                                         )
                                       }
                                       className="min-h-[32px] px-2 text-[10px] font-mono border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-800 cursor-pointer gap-1 rounded-lg"
-                                      title={bn.playerPassport.copyClaimCodeBtn}
+                                      title={dict.playerPassport.copyClaimCodeBtn}
                                     >
                                       {copiedClaimId === member.player.id ? (
                                         <>
                                           <Check className="size-2.5 text-emerald-600" />
-                                          <span>{bn.playerPassport.claimCodeCopied}</span>
+                                          <span>{dict.playerPassport.claimCodeCopied}</span>
                                         </>
                                       ) : (
                                         <>
@@ -642,13 +647,13 @@ export function TeamsDashboard({
                                         handleGenerateClaimCode(member.player.id)
                                       }
                                       className="min-h-[32px] px-1.5 text-[10px] text-amber-700 hover:text-amber-900 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/30 cursor-pointer gap-1 rounded-lg"
-                                      title={bn.playerPassport.generateClaimCodeBtn}
+                                      title={dict.playerPassport.generateClaimCodeBtn}
                                     >
                                       <KeyRound className="size-2.5 shrink-0" />
                                       <span>
                                         {generatingClaimId === member.player.id
-                                          ? bn.playerPassport.generatingClaimCode
-                                          : bn.playerPassport.generateClaimCodeBtn}
+                                          ? dict.playerPassport.generatingClaimCode
+                                          : dict.playerPassport.generateClaimCodeBtn}
                                       </span>
                                     </Button>
                                   )
@@ -661,7 +666,7 @@ export function TeamsDashboard({
                                     setShowMergeModal(true);
                                   }}
                                   className="min-h-[32px] px-2 text-[10px] text-muted-foreground hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 cursor-pointer rounded-lg"
-                                  title={bn.playerMerge.quickMergeBtn}
+                                  title={dict.playerMerge.quickMergeBtn}
                                 >
                                   <GitMerge className="size-3" />
                                 </Button>
@@ -686,12 +691,12 @@ export function TeamsDashboard({
             <div className="space-y-1">
               <div className="flex items-center gap-1.5">
                 <h3 className="text-lg font-bold text-foreground">
-                  {bn.teams.bulkAddTitle}
+                  {dict.teams.bulkAddTitle}
                 </h3>
-                <InfoHint content="প্রতি লাইনে একটি করে দলের নাম লিখুন (যেমন মিরপুর টাইটান্স)। ২৪ থেকে ৩৬টি দল একসাথেই পেস্ট করে যোগ করতে পারবেন।" />
+                <InfoHint content={dict.teams.bulkAddHint} />
               </div>
               <p className="text-xs text-muted-foreground">
-                {bn.teams.bulkAddDesc}
+                {dict.teams.bulkAddDesc}
               </p>
             </div>
 
@@ -708,7 +713,7 @@ export function TeamsDashboard({
                 required
                 value={bulkText}
                 onChange={(e) => setBulkText(e.target.value)}
-                placeholder={bn.teams.bulkAddPlaceholder}
+                placeholder={dict.teams.bulkAddPlaceholder}
                 className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-emerald-500 font-sans"
               />
 
@@ -720,14 +725,14 @@ export function TeamsDashboard({
                   disabled={isBulkSubmitting}
                   className="min-h-[44px] rounded-xl px-4 text-xs font-medium border-slate-200 dark:border-slate-700"
                 >
-                  {bn.common.cancel}
+                  {dict.common.cancel}
                 </Button>
                 <Button
                   type="submit"
                   disabled={isBulkSubmitting || !bulkText.trim()}
                   className="min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-5 shadow-xs"
                 >
-                  {isBulkSubmitting ? bn.common.loading : bn.teams.bulkAddBtn}
+                  {isBulkSubmitting ? dict.common.loading : dict.teams.bulkAddBtn}
                 </Button>
               </div>
             </form>

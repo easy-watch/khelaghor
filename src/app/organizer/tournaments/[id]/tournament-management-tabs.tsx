@@ -2,8 +2,8 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { bn } from "@/lib/i18n/bn";
-import { toBengaliDigits } from "@/lib/format/bangla";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
+import { formatDigits } from "@/lib/i18n/config";
 import { TeamsDashboard, TeamItem } from "./teams-dashboard";
 import {
   FixturesDashboard,
@@ -84,6 +84,8 @@ export function TournamentManagementTabs({
   leaderboards,
   groupsData,
 }: TournamentManagementTabsProps) {
+  const dict = useDict();
+  const locale = useLocale();
   const isGroupFormat =
     tournamentFormat === "GROUP_KNOCKOUT" ||
     tournamentFormat === "SINGLE_LEAGUE" ||
@@ -130,9 +132,9 @@ export function TournamentManagementTabs({
           }`}
         >
           <Trophy className="size-3.5 shrink-0" />
-          <span>{bn.organizerHeader.tabFixtures}</span>
+          <span>{dict.organizerHeader.tabFixtures}</span>
           <span className={badgeCls(activeTab === "FIXTURES")}>
-            {toBengaliDigits(totalMatches)}
+            {formatDigits(totalMatches, locale)}
           </span>
         </button>
 
@@ -144,7 +146,7 @@ export function TournamentManagementTabs({
           }`}
         >
           <Radio className="size-3.5 shrink-0" />
-          <span>{bn.liveCenter.tabTitle}</span>
+          <span>{dict.liveCenter.tabTitle}</span>
           {liveMatchCount > 0 && (
             <span
               className={`inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-full font-bold leading-none ${
@@ -165,7 +167,7 @@ export function TournamentManagementTabs({
                   }`}
                 />
               </span>
-              {toBengaliDigits(liveMatchCount)}
+              {formatDigits(liveMatchCount, locale)}
             </span>
           )}
         </button>
@@ -179,7 +181,7 @@ export function TournamentManagementTabs({
             }`}
           >
             <Table2 className="size-3.5 shrink-0" />
-            <span>{bn.pointsTable.tabPointsTable}</span>
+            <span>{dict.pointsTable.tabPointsTable}</span>
           </button>
         )}
 
@@ -191,9 +193,9 @@ export function TournamentManagementTabs({
           }`}
         >
           <Users className="size-3.5 shrink-0" />
-          <span>{bn.organizerHeader.tabTeams}</span>
+          <span>{dict.organizerHeader.tabTeams}</span>
           <span className={badgeCls(activeTab === "TEAMS")}>
-            {toBengaliDigits(approvedTeams.length)}
+            {formatDigits(approvedTeams.length, locale)}
           </span>
         </button>
 
@@ -205,7 +207,7 @@ export function TournamentManagementTabs({
           }`}
         >
           <Award className="size-3.5 shrink-0" />
-          <span>{bn.leaderboard.tabLeaderboard}</span>
+          <span>{dict.leaderboard.tabLeaderboard}</span>
         </button>
 
         {isOwner && tournamentSettings && (
@@ -217,7 +219,7 @@ export function TournamentManagementTabs({
             }`}
           >
             <Settings className="size-3.5 shrink-0" />
-            <span>{bn.organizerHeader.tabSettings}</span>
+            <span>{dict.organizerHeader.tabSettings}</span>
           </button>
         )}
       </>
@@ -234,18 +236,18 @@ export function TournamentManagementTabs({
             {/* Left: Brand Mark */}
             <Link
               href="/organizer"
-              aria-label={bn.organizerHeader.myTournaments}
+              aria-label={dict.organizerHeader.myTournaments}
               className="min-h-[44px] inline-flex items-center gap-2 text-sm font-extrabold text-emerald-700 dark:text-emerald-400 tracking-tight shrink-0"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white">
                 <Trophy className="size-3.5" />
               </span>
-              <span>{bn.app.name}</span>
+              <span>{dict.app.name}</span>
             </Link>
 
             {/* Center: 6 Navigation Tabs */}
             <nav
-              aria-label={bn.tournament.title}
+              aria-label={dict.tournament.title}
               className="flex items-center justify-center gap-1 min-w-0"
             >
               {renderTabButtons("desktop")}
@@ -264,13 +266,13 @@ export function TournamentManagementTabs({
             <div className="h-14 flex items-center justify-between gap-2">
               <Link
                 href="/organizer"
-                aria-label={bn.organizerHeader.myTournaments}
+                aria-label={dict.organizerHeader.myTournaments}
                 className="min-h-[44px] inline-flex items-center gap-2 text-sm font-extrabold text-emerald-700 dark:text-emerald-400 tracking-tight shrink-0"
               >
                 <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-600 text-white shrink-0">
                   <Trophy className="size-3" />
                 </span>
-                <span>{bn.app.name}</span>
+                <span>{dict.app.name}</span>
               </Link>
 
               <div className="flex items-center gap-1.5 shrink-0">
@@ -281,7 +283,7 @@ export function TournamentManagementTabs({
 
             {/* Tier 2: Horizontally scrollable tab strip */}
             <nav
-              aria-label={bn.tournament.title}
+              aria-label={dict.tournament.title}
               className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-2.5"
             >
               {renderTabButtons("mobile")}

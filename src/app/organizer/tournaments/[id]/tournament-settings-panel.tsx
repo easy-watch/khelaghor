@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { TournamentStatus } from "@prisma/client";
-import { bn } from "@/lib/i18n/bn";
+import { useDict } from "@/components/i18n/locale-provider";
 import { Button } from "@/components/ui/button";
 import { InfoHint } from "@/components/ui/info-hint";
 import {
@@ -37,6 +37,7 @@ export function TournamentSettingsPanel({
   isOwner,
 }: TournamentSettingsPanelProps) {
   const router = useRouter();
+  const dict = useDict();
   const [name, setName] = useState(tournament.name);
   const [venue, setVenue] = useState(tournament.venue ?? "");
   const [district, setDistrict] = useState(tournament.district ?? "");
@@ -61,7 +62,7 @@ export function TournamentSettingsPanel({
   if (!isOwner) {
     return (
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 text-sm text-muted-foreground">
-        {bn.auth.forbiddenOwnerOnly}
+        {dict.auth.forbiddenOwnerOnly}
       </div>
     );
   }
@@ -77,7 +78,7 @@ export function TournamentSettingsPanel({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || bn.common.error);
+        throw new Error(data.error || dict.common.error);
       }
       if (data.tournament?.status) {
         setStatus(data.tournament.status);
@@ -91,7 +92,7 @@ export function TournamentSettingsPanel({
     } catch (err) {
       setFeedback({
         type: "error",
-        text: err instanceof Error ? err.message : bn.common.error,
+        text: err instanceof Error ? err.message : dict.common.error,
       });
     } finally {
       setIsSaving(false);
@@ -108,7 +109,7 @@ export function TournamentSettingsPanel({
         upazila: upazila.trim() || null,
         startDate: startDate || null,
       },
-      "তথ্য সংরক্ষিত হয়েছে"
+      dict.tournamentSettings.savedToast
     );
   };
 
@@ -137,10 +138,10 @@ export function TournamentSettingsPanel({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-1.5 min-w-0">
             <h2 className="text-sm font-bold text-foreground">
-              প্রকাশনা ও নিবন্ধন
+              {dict.tournamentSettings.publicationTitle}
             </h2>
             <InfoHint
-              content="খসড়া টুর্নামেন্ট প্রকাশ করলে পাবলিক পেজে সবাই ম্যাচ সূচি ও স্কোরকার্ড দেখতে পারবেন।"
+              content={dict.tournamentSettings.publicationHint}
               side="top"
             />
           </div>
@@ -152,12 +153,12 @@ export function TournamentSettingsPanel({
                 size="sm"
                 disabled={isSaving}
                 onClick={() =>
-                  patchTournament({ status: "ONGOING" }, "টুর্নামেন্ট প্রকাশিত হয়েছে")
+                  patchTournament({ status: "ONGOING" }, dict.tournamentSettings.publishedToast)
                 }
                 className="min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 gap-1.5"
               >
                 <Globe className="size-3.5" />
-                <span>প্রকাশ করুন</span>
+                <span>{dict.tournamentSettings.publishBtn}</span>
               </Button>
             )}
 
@@ -170,8 +171,8 @@ export function TournamentSettingsPanel({
                 patchTournament(
                   { publicRegistrationOpen: !publicRegistrationOpen },
                   publicRegistrationOpen
-                    ? "উন্মুক্ত নিবন্ধন বন্ধ হয়েছে"
-                    : "উন্মুক্ত নিবন্ধন চালু হয়েছে"
+                    ? dict.tournamentSettings.registrationClosedToast
+                    : dict.tournamentSettings.registrationOpenedToast
                 )
               }
               className={
@@ -183,12 +184,12 @@ export function TournamentSettingsPanel({
               {publicRegistrationOpen ? (
                 <>
                   <Lock className="size-3.5" />
-                  <span>নিবন্ধন বন্ধ</span>
+                  <span>{dict.tournamentSettings.closeRegistrationBtn}</span>
                 </>
               ) : (
                 <>
                   <Globe className="size-3.5" />
-                  <span>নিবন্ধন চালু</span>
+                  <span>{dict.tournamentSettings.openRegistrationBtn}</span>
                 </>
               )}
             </Button>
@@ -208,7 +209,7 @@ export function TournamentSettingsPanel({
                 className="min-h-[44px] rounded-xl text-xs font-semibold px-3.5 gap-1.5 border-amber-300 text-amber-800 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-300"
               >
                 <Flag className="size-3.5" />
-                <span>সমাপ্ত করুন</span>
+                <span>{dict.tournamentSettings.completeBtn}</span>
               </Button>
 
               <Button
@@ -220,7 +221,7 @@ export function TournamentSettingsPanel({
                 className="min-h-[44px] rounded-xl text-xs font-semibold px-3.5 gap-1.5 border-rose-300 text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-300"
               >
                 <Archive className="size-3.5" />
-                <span>আর্কাইভ করুন</span>
+                <span>{dict.tournamentSettings.archiveBtn}</span>
               </Button>
             </div>
 
@@ -230,8 +231,8 @@ export function TournamentSettingsPanel({
                   <AlertTriangle className="size-4 shrink-0 text-amber-600 mt-0.5" />
                   <p>
                     {pendingDangerAction === "ARCHIVED"
-                      ? "আর্কাইভ করলে টুর্নামেন্টটি পাবলিক পেজ থেকে লুকানো হবে এবং দর্শকরা আর দেখতে পারবেন না। নিশ্চিত?"
-                      : "টুর্নামেন্ট সমাপ্ত হিসেবে চিহ্নিত করলে এটি চলমান তালিকা থেকে সমাপ্ত অবস্থায় চলে যাবে। নিশ্চিত?"}
+                      ? dict.tournamentSettings.confirmArchive
+                      : dict.tournamentSettings.confirmComplete}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -243,13 +244,13 @@ export function TournamentSettingsPanel({
                       patchTournament(
                         { status: pendingDangerAction },
                         pendingDangerAction === "ARCHIVED"
-                          ? "টুর্নামেন্ট আর্কাইভ হয়েছে"
-                          : "টুর্নামেন্ট সমাপ্ত হয়েছে"
+                          ? dict.tournamentSettings.archivedToast
+                          : dict.tournamentSettings.completedToast
                       )
                     }
                     className="min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-4"
                   >
-                    নিশ্চিত করুন
+                    {dict.tournamentSettings.confirmBtn}
                   </Button>
                   <Button
                     type="button"
@@ -259,7 +260,7 @@ export function TournamentSettingsPanel({
                     onClick={() => setPendingDangerAction(null)}
                     className="min-h-[44px] rounded-xl text-xs px-4"
                   >
-                    {bn.common.cancel}
+                    {dict.common.cancel}
                   </Button>
                 </div>
               </div>
@@ -273,12 +274,12 @@ export function TournamentSettingsPanel({
         onSubmit={handleSaveDetails}
         className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4 shadow-xs"
       >
-        <h2 className="text-sm font-bold text-foreground">টুর্নামেন্টের তথ্য</h2>
+        <h2 className="text-sm font-bold text-foreground">{dict.tournamentSettings.infoTitle}</h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div className="sm:col-span-2 space-y-1.5">
             <label className="block text-xs font-semibold text-foreground">
-              {bn.tournament.nameLabel}
+              {dict.tournament.nameLabel}
             </label>
             <input
               type="text"
@@ -292,46 +293,46 @@ export function TournamentSettingsPanel({
 
           <div className="sm:col-span-2 space-y-1.5">
             <label className="block text-xs font-semibold text-foreground">
-              {bn.tournament.venueLabel}
+              {dict.tournament.venueLabel}
             </label>
             <input
               type="text"
               value={venue}
               onChange={(e) => setVenue(e.target.value)}
-              placeholder={bn.tournament.venuePlaceholder}
+              placeholder={dict.tournament.venuePlaceholder}
               className="w-full min-h-[44px] rounded-xl border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
           </div>
 
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-foreground">
-              {bn.tournament.districtLabel}
+              {dict.tournament.districtLabel}
             </label>
             <input
               type="text"
               value={district}
               onChange={(e) => setDistrict(e.target.value)}
-              placeholder={bn.tournament.districtPlaceholder}
+              placeholder={dict.tournament.districtPlaceholder}
               className="w-full min-h-[44px] rounded-xl border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
           </div>
 
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-foreground">
-              {bn.tournament.upazilaLabel}
+              {dict.tournament.upazilaLabel}
             </label>
             <input
               type="text"
               value={upazila}
               onChange={(e) => setUpazila(e.target.value)}
-              placeholder={bn.tournament.upazilaPlaceholder}
+              placeholder={dict.tournament.upazilaPlaceholder}
               className="w-full min-h-[44px] rounded-xl border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
           </div>
 
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-foreground">
-              {bn.tournament.startDateLabel}
+              {dict.tournament.startDateLabel}
             </label>
             <input
               type="date"
@@ -349,7 +350,7 @@ export function TournamentSettingsPanel({
             className="min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-5 gap-1.5"
           >
             <Save className="size-3.5" />
-            <span>সংরক্ষণ করুন</span>
+            <span>{dict.tournamentSettings.saveBtn}</span>
           </Button>
         </div>
       </form>
