@@ -1,20 +1,23 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import { Calendar, MapPin, Users } from "lucide-react";
 import { TournamentFormat } from "@prisma/client";
-import { bn } from "@/lib/i18n/bn";
-import { formatBanglaDate, toBengaliDigits } from "@/lib/format/bangla";
+import type { Dictionary } from "@/lib/i18n/bn";
+import { formatDigits, formatLocalizedDate } from "@/lib/i18n/config";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
 import type { PublicOngoingTournamentItem } from "@/lib/public/public-hub-service";
 
-function getFormatBadgeLabel(format: TournamentFormat): string {
+function getFormatBadgeLabel(format: TournamentFormat, dict: Dictionary): string {
   switch (format) {
     case TournamentFormat.GROUP_KNOCKOUT:
-      return bn.tournamentsDirectory.formatGroupKnockoutBadge;
+      return dict.tournamentsDirectory.formatGroupKnockoutBadge;
     case TournamentFormat.SINGLE_LEAGUE:
-      return bn.tournamentsDirectory.formatSingleLeagueBadge;
+      return dict.tournamentsDirectory.formatSingleLeagueBadge;
     case TournamentFormat.KNOCKOUT:
     default:
-      return bn.tournamentsDirectory.formatKnockoutBadge;
+      return dict.tournamentsDirectory.formatKnockoutBadge;
   }
 }
 
@@ -40,12 +43,15 @@ export function TournamentDirectoryCard({
 }: {
   tournament: PublicOngoingTournamentItem;
 }) {
+  const locale = useLocale();
+  const dict = useDict();
+
   const locationLabel = formatLocationLabel(
     tournament.upazila,
     tournament.district
   );
   const formattedStartDate = tournament.startDate
-    ? formatBanglaDate(tournament.startDate)
+    ? formatLocalizedDate(tournament.startDate, locale)
     : null;
 
   return (
@@ -56,7 +62,7 @@ export function TournamentDirectoryCard({
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-            {getFormatBadgeLabel(tournament.format)}
+            {getFormatBadgeLabel(tournament.format, dict)}
           </span>
 
           {tournament.liveMatchCount > 0 && (
@@ -65,7 +71,7 @@ export function TournamentDirectoryCard({
                 aria-hidden="true"
                 className="size-2 rounded-full bg-emerald-500 animate-pulse"
               />
-              {bn.tournamentsDirectory.liveNow}
+              {dict.tournamentsDirectory.liveNow}
             </span>
           )}
         </div>
@@ -93,7 +99,8 @@ export function TournamentDirectoryCard({
         <span className="inline-flex items-center gap-1 font-medium text-slate-700">
           <Users className="size-3.5 text-emerald-600 shrink-0" />
           <span>
-            {toBengaliDigits(tournament.teamCount)} {bn.tournamentsDirectory.teamsUnit}
+            {formatDigits(tournament.teamCount, locale)}{" "}
+            {dict.tournamentsDirectory.teamsUnit}
           </span>
         </span>
       </div>

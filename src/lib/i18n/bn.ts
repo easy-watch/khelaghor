@@ -1288,4 +1288,15 @@ export const bn = {
   },
 } as const;
 
+export type DeepStringRecord<T> = {
+  readonly [K in keyof T]: T[K] extends string
+    ? string
+    : T[K] extends (...args: infer A) => string
+    ? (...args: A) => string
+    : T[K] extends Record<string, unknown>
+    ? DeepStringRecord<T[K]>
+    : never;
+};
+
+export type Dictionary = DeepStringRecord<typeof bn>;
 export type TranslationKey = typeof bn;

@@ -4,9 +4,12 @@ import Link from "next/link";
 import { cacheLife } from "next/cache";
 import { Search } from "lucide-react";
 import { bn } from "@/lib/i18n/bn";
+import { getDictionary } from "@/lib/i18n/config";
+import { getServerLocale } from "@/lib/i18n/server";
 import { getPublicOngoingTournaments } from "@/lib/public/public-hub-service";
 import { TournamentDirectoryCard } from "@/components/public/tournament-directory-card";
 import { PublicTopHeader } from "@/components/public/public-top-header";
+import { TournamentsDirectoryHeading } from "@/components/public/tournaments-directory-heading";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -47,7 +50,8 @@ async function TournamentsDirectoryContent({
 }: {
   searchParams: Promise<{ q?: string; status?: string }>;
 }) {
-  const resolved = await searchParams;
+  const [resolved, locale] = await Promise.all([searchParams, getServerLocale()]);
+  const dict = getDictionary(locale);
   const query = typeof resolved.q === "string" ? resolved.q.trim() : "";
   const activeStatus: "ONGOING" | "COMPLETED" =
     resolved.status === "COMPLETED" ? "COMPLETED" : "ONGOING";
@@ -76,8 +80,8 @@ async function TournamentsDirectoryContent({
               type="search"
               name="q"
               defaultValue={query}
-              placeholder={bn.tournamentsDirectory.searchPlaceholder}
-              aria-label={bn.tournamentsDirectory.searchPlaceholder}
+              placeholder={dict.tournamentsDirectory.searchPlaceholder}
+              aria-label={dict.tournamentsDirectory.searchPlaceholder}
               className="w-full min-h-[44px] pl-10 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
             />
           </div>
@@ -86,7 +90,7 @@ async function TournamentsDirectoryContent({
             type="submit"
             className="min-h-[44px] px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors shrink-0 cursor-pointer"
           >
-            {bn.tournamentsDirectory.searchBtn}
+            {dict.tournamentsDirectory.searchBtn}
           </button>
         </form>
 
@@ -101,7 +105,7 @@ async function TournamentsDirectoryContent({
                   : "bg-white text-slate-700 border-slate-200 hover:border-emerald-300"
               )}
             >
-              {bn.tournamentsDirectory.statusOngoing}
+              {dict.tournamentsDirectory.statusOngoing}
             </Link>
 
             <Link
@@ -113,7 +117,7 @@ async function TournamentsDirectoryContent({
                   : "bg-white text-slate-700 border-slate-200 hover:border-emerald-300"
               )}
             >
-              {bn.tournamentsDirectory.statusCompleted}
+              {dict.tournamentsDirectory.statusCompleted}
             </Link>
           </div>
 
@@ -122,7 +126,7 @@ async function TournamentsDirectoryContent({
               href={buildDirectoryHref(activeStatus, "")}
               className="inline-flex items-center min-h-[44px] px-2 text-sm font-medium text-emerald-700 hover:text-emerald-800 hover:underline"
             >
-              {bn.tournamentsDirectory.clearSearchBtn}
+              {dict.tournamentsDirectory.clearSearchBtn}
             </Link>
           )}
         </div>
@@ -139,12 +143,12 @@ async function TournamentsDirectoryContent({
         <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-2">
           <p className="text-sm font-medium text-slate-700">
             {activeStatus === "COMPLETED"
-              ? bn.tournamentsDirectory.emptyCompleted
-              : bn.tournamentsDirectory.emptyOngoing}
+              ? dict.tournamentsDirectory.emptyCompleted
+              : dict.tournamentsDirectory.emptyOngoing}
           </p>
           {query && (
             <p className="text-xs text-slate-500">
-              {bn.tournamentsDirectory.emptySearchHint}
+              {dict.tournamentsDirectory.emptySearchHint}
             </p>
           )}
         </div>
@@ -163,14 +167,7 @@ export default function TournamentsDirectoryPage({
       <PublicTopHeader />
 
       <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-        <div className="space-y-1.5">
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
-            {bn.tournamentsDirectory.pageTitle}
-          </h1>
-          <p className="text-sm text-slate-600">
-            {bn.tournamentsDirectory.sectionSubtitle}
-          </p>
-        </div>
+        <TournamentsDirectoryHeading />
 
         <Suspense
           fallback={

@@ -3,8 +3,9 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { bn } from "@/lib/i18n/bn";
-import { toBengaliDigits } from "@/lib/format/bangla";
+import type { Dictionary } from "@/lib/i18n/bn";
+import { formatDigits } from "@/lib/i18n/config";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
 import {
   PublicTournamentHubData,
   PublicMatchItem,
@@ -28,17 +29,17 @@ import {
 } from "lucide-react";
 import { PointsTableView } from "@/components/points-table/points-table-view";
 
-function getLocalizedRole(role: string): string {
+function getLocalizedRole(role: string, dict: Dictionary): string {
   switch (role) {
     case "BATTER":
-      return bn.squad.roleBatter;
+      return dict.squad.roleBatter;
     case "BOWLER":
-      return bn.squad.roleBowler;
+      return dict.squad.roleBowler;
     case "WICKET_KEEPER":
-      return bn.squad.roleWicketKeeper;
+      return dict.squad.roleWicketKeeper;
     case "ALL_ROUNDER":
     default:
-      return bn.squad.roleAllRounder;
+      return dict.squad.roleAllRounder;
   }
 }
 
@@ -47,6 +48,8 @@ interface PublicHubViewProps {
 }
 
 export function PublicHubView({ data }: PublicHubViewProps) {
+  const locale = useLocale();
+  const dict = useDict();
   const { tournament, teams, rounds, todayMatches, leaderboards, pointsTable } = data;
 
   const hasPointsTable = Boolean(
@@ -106,10 +109,10 @@ export function PublicHubView({ data }: PublicHubViewProps) {
               <Sparkles className="size-3" />
               <span>
                 {tournament.format === "GROUP_KNOCKOUT"
-                  ? bn.tournament.formatGroupKnockout
+                  ? dict.tournament.formatGroupKnockout
                   : tournament.format === "SINGLE_LEAGUE"
-                  ? bn.tournament.formatSingleLeague
-                  : bn.tournament.formatKnockout}
+                  ? dict.tournament.formatSingleLeague
+                  : dict.tournament.formatKnockout}
               </span>
             </span>
 
@@ -124,7 +127,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
           {/* Prominent Share Button (Subtle outline action) */}
           <ShareButton
             title={tournament.name}
-            text={`${tournament.name} — খেলাঘর লাইভ স্কোরবোর্ড ও ফলাফল`}
+            text={`${tournament.name} — ${dict.app.name}`}
             variant="outline"
             tournamentId={tournament.id}
             className="border-slate-200 dark:border-slate-800 text-foreground hover:bg-slate-50 dark:hover:bg-slate-800 min-h-[40px] px-3.5 text-xs font-semibold"
@@ -150,15 +153,15 @@ export function PublicHubView({ data }: PublicHubViewProps) {
         {/* Breathable metadata line without badge overcrowding */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground pt-1 border-t border-slate-100 dark:border-slate-800">
           <span>
-            {toBengaliDigits(tournament.playersPerTeam)} {bn.publicHub.playersFormat}
+            {formatDigits(tournament.playersPerTeam, locale)} {dict.publicHub.playersFormat}
           </span>
           <span className="text-muted-foreground/40">•</span>
           <span>
-            {toBengaliDigits(tournament.oversPerInnings)} {bn.publicHub.oversFormat}
+            {formatDigits(tournament.oversPerInnings, locale)} {dict.publicHub.oversFormat}
           </span>
           <span className="text-muted-foreground/40">•</span>
           <span>
-            {toBengaliDigits(teams.length)} {bn.fixtures.tabTeams}
+            {formatDigits(teams.length, locale)} {dict.fixtures.tabTeams}
           </span>
         </div>
       </div>
@@ -191,7 +194,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
           }`}
         >
           <Calendar className="size-4" />
-          <span>{bn.publicHub.tabSchedule}</span>
+          <span>{dict.publicHub.tabSchedule}</span>
         </button>
 
         {hasPointsTable && (
@@ -205,7 +208,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
             }`}
           >
             <Table2 className="size-4" />
-            <span>{bn.pointsTable.tabPointsTable}</span>
+            <span>{dict.pointsTable.tabPointsTable}</span>
           </button>
         )}
 
@@ -219,7 +222,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
           }`}
         >
           <BarChart3 className="size-4" />
-          <span>{bn.publicHub.tabLeaderboards}</span>
+          <span>{dict.publicHub.tabLeaderboards}</span>
         </button>
 
         <button
@@ -232,7 +235,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
           }`}
         >
           <Users className="size-4" />
-          <span>{bn.publicHub.tabTeams}</span>
+          <span>{dict.publicHub.tabTeams}</span>
           <span
             className={`text-xs px-1.5 py-0.2 rounded-full ${
               mainTab === "TEAMS"
@@ -240,7 +243,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
                 : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
             }`}
           >
-            {toBengaliDigits(teams.length)}
+            {formatDigits(teams.length, locale)}
           </span>
         </button>
       </div>
@@ -254,7 +257,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
               <div className="flex items-center gap-2">
                 <Flame className="size-4 text-rose-500 animate-pulse" />
                 <h2 className="text-base font-bold text-foreground">
-                  {bn.publicHub.todayMatches}
+                  {dict.publicHub.todayMatches}
                 </h2>
               </div>
 
@@ -269,7 +272,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
           {/* Round-Wise Tabs */}
           {rounds.length === 0 ? (
             <div className="bg-card border border-border rounded-xl p-8 text-center text-muted-foreground text-sm">
-              {bn.publicHub.noMatchesInRound}
+              {dict.publicHub.noMatchesInRound}
             </div>
           ) : (
             <div className="space-y-4">
@@ -287,7 +290,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
                   >
                     <span>{r.roundName}</span>
                     <span className="ml-1.5 text-[10px] opacity-80">
-                      ({toBengaliDigits(r.matches.length)})
+                      ({formatDigits(r.matches.length, locale)})
                     </span>
                   </button>
                 ))}
@@ -316,7 +319,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
       {mainTab === "TEAMS" && (
         <div className="space-y-4">
           <h3 className="text-sm font-bold text-foreground">
-            {bn.publicHub.participatingTeams} ({toBengaliDigits(teams.length)})
+            {dict.publicHub.participatingTeams} ({formatDigits(teams.length, locale)})
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
@@ -331,7 +334,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
                   className="size-9 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0 shadow-xs"
                   style={{ backgroundColor: t.themeColor || "#16a34a" }}
                 >
-                  {toBengaliDigits(idx + 1)}
+                  {formatDigits(idx + 1, locale)}
                 </div>
                 <div className="min-w-0 flex-1">
                   <h4 className="font-bold text-sm text-foreground truncate group-hover:text-emerald-600 transition-colors">
@@ -344,8 +347,8 @@ export function PublicHubView({ data }: PublicHubViewProps) {
                     <span className="text-muted-foreground/40">•</span>
                     <span className="text-[11px] text-muted-foreground">
                       {t.squad && t.squad.length > 0
-                        ? bn.publicHub.squadCountBadge(toBengaliDigits(t.squad.length))
-                        : bn.publicHub.noSquadBadge}
+                        ? dict.publicHub.squadCountBadge(formatDigits(t.squad.length, locale))
+                        : dict.publicHub.noSquadBadge}
                     </span>
                   </div>
                 </div>
@@ -364,7 +367,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
       <div className="pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Trophy className="size-4 text-emerald-600" />
-          <span>{tournament.name} • {bn.app.name}</span>
+          <span>{tournament.name} • {dict.app.name}</span>
         </div>
         <ShareButton
           title={tournament.name}
@@ -380,14 +383,14 @@ export function PublicHubView({ data }: PublicHubViewProps) {
           href="/privacy"
           className="hover:text-foreground hover:underline transition-colors"
         >
-          {bn.common.privacy}
+          {dict.common.privacy}
         </Link>
         <span className="text-muted-foreground/60">•</span>
         <Link
           href="/terms"
           className="hover:text-foreground hover:underline transition-colors"
         >
-          {bn.common.terms}
+          {dict.common.terms}
         </Link>
       </div>
       {/* Squad Modal / Bottom Sheet */}
@@ -423,12 +426,12 @@ export function PublicHubView({ data }: PublicHubViewProps) {
                     {selectedTeam.name}
                   </h3>
                   <p className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
-                    <span>{bn.publicHub.squadModalTitle}</span>
+                    <span>{dict.publicHub.squadModalTitle}</span>
                     <span>•</span>
                     <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                       {selectedTeam.squad && selectedTeam.squad.length > 0
-                        ? bn.publicHub.squadCountBadge(toBengaliDigits(selectedTeam.squad.length))
-                        : bn.publicHub.noSquadBadge}
+                        ? dict.publicHub.squadCountBadge(formatDigits(selectedTeam.squad.length, locale))
+                        : dict.publicHub.noSquadBadge}
                     </span>
                   </p>
                 </div>
@@ -437,7 +440,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
               <button
                 type="button"
                 onClick={() => setSelectedTeam(null)}
-                aria-label={bn.publicHub.closeModal}
+                aria-label={dict.publicHub.closeModal}
                 className="size-11 min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
               >
                 <X className="size-5" />
@@ -452,7 +455,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
                     <Users className="size-6 opacity-60" />
                   </div>
                   <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto">
-                    {bn.publicHub.noSquadMembers}
+                    {dict.publicHub.noSquadMembers}
                   </p>
                 </div>
               ) : (
@@ -485,18 +488,18 @@ export function PublicHubView({ data }: PublicHubViewProps) {
                             </span>
                             {player.isCaptain && (
                               <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 border border-amber-300/40 shrink-0">
-                                {bn.publicHub.captainBadge}
+                                {dict.publicHub.captainBadge}
                               </span>
                             )}
                           </div>
                           <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
-                            <span>{getLocalizedRole(player.role)}</span>
+                            <span>{getLocalizedRole(player.role, dict)}</span>
                             {player.jerseyNo !== null && (
                               <>
                                 <span className="text-muted-foreground/40">•</span>
                                 <span className="font-mono">
-                                  {bn.publicHub.jerseyPrefix}
-                                  {toBengaliDigits(player.jerseyNo)}
+                                  {dict.publicHub.jerseyPrefix}
+                                  {formatDigits(player.jerseyNo, locale)}
                                 </span>
                               </>
                             )}
@@ -516,7 +519,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
                       <Link
                         key={player.id}
                         href={`/p/${player.khelaghorId}`}
-                        title={`${player.name} - ${bn.publicHub.viewPlayerPassport}`}
+                        title={`${player.name} - ${dict.publicHub.viewPlayerPassport}`}
                         className="group flex items-center gap-3 p-2.5 rounded-xl border border-transparent hover:border-emerald-500/30 hover:bg-muted/50 transition-all min-h-[48px]"
                       >
                         {Content}
@@ -548,6 +551,8 @@ function MatchCard({
   match: PublicMatchItem;
   highlightToday?: boolean;
 }) {
+  const locale = useLocale();
+  const dict = useDict();
   const isLive = match.status === "LIVE";
   const isWalkover = match.status === "WALKOVER";
 
@@ -564,7 +569,7 @@ function MatchCard({
       <div className="flex items-center justify-between text-xs text-muted-foreground pb-2.5 border-b border-border/60">
         <div className="flex items-center gap-1.5 font-medium">
           <span className="font-bold text-foreground">
-            {bn.publicHub.matchNoPrefix} {match.formattedMatchNo}
+            {dict.publicHub.matchNoPrefix} {formatDigits(match.formattedMatchNo, locale)}
           </span>
           <span>•</span>
           <span>{match.roundName}</span>
@@ -579,7 +584,7 @@ function MatchCard({
               <span>•</span>
               <span className="flex items-center gap-1">
                 <Clock className="size-3" />
-                <span>{match.formattedTime}</span>
+                <span>{formatDigits(match.formattedTime, locale)}</span>
               </span>
             </>
           )}
@@ -602,17 +607,17 @@ function MatchCard({
                   : "text-foreground font-medium"
               }`}
             >
-              {match.teamA?.name ?? match.teamASource ?? "অনির্ধারিত"}
+              {match.teamA?.name ?? match.teamASource ?? (locale === "en" ? "TBD" : "অনির্ধারিত")}
             </span>
             {match.teamASource === "লাকি লুজার" && (
               <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300 font-semibold shrink-0">
-                {bn.publicHub.luckyLoserBadge}
+                {dict.publicHub.luckyLoserBadge}
               </span>
             )}
           </div>
           {match.innings[0] && (
             <span className="text-sm font-extrabold text-foreground shrink-0 pl-2">
-              {match.innings[0].formattedScore}
+              {formatDigits(match.innings[0].formattedScore, locale)}
             </span>
           )}
         </div>
@@ -631,17 +636,17 @@ function MatchCard({
                   : "text-foreground font-medium"
               }`}
             >
-              {match.teamB?.name ?? match.teamBSource ?? "অনির্ধারিত"}
+              {match.teamB?.name ?? match.teamBSource ?? (locale === "en" ? "TBD" : "অনির্ধারিত")}
             </span>
             {match.teamBSource === "লাকি লুজার" && (
               <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300 font-semibold shrink-0">
-                {bn.publicHub.luckyLoserBadge}
+                {dict.publicHub.luckyLoserBadge}
               </span>
             )}
           </div>
           {match.innings[1] && (
             <span className="text-sm font-extrabold text-foreground shrink-0 pl-2">
-              {match.innings[1].formattedScore}
+              {formatDigits(match.innings[1].formattedScore, locale)}
             </span>
           )}
         </div>
@@ -657,21 +662,21 @@ function MatchCard({
           ) : isLive ? (
             <span className="inline-flex items-center gap-1 font-bold text-rose-600 dark:text-rose-400">
               <span className="size-2 rounded-full bg-rose-500 animate-ping" />
-              <span>{bn.publicHub.matchLive}</span>
+              <span>{dict.publicHub.matchLive}</span>
             </span>
           ) : isWalkover ? (
             <span className="font-semibold text-amber-600">
-              {bn.publicHub.matchWalkover}
+              {dict.publicHub.matchWalkover}
             </span>
           ) : (
             <span className="text-muted-foreground">
-              {bn.publicHub.matchScheduled}
+              {dict.publicHub.matchScheduled}
             </span>
           )}
         </div>
 
         <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
-          <span>{bn.publicHub.viewScorecard}</span>
+          <span>{dict.publicHub.viewScorecard}</span>
           <ChevronRight className="size-3.5" />
         </div>
       </div>

@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Share2, Check, MessageCircle } from "lucide-react";
-import { bn } from "@/lib/i18n/bn";
+import { useDict } from "@/components/i18n/locale-provider";
 import { trackPublicEvent } from "@/lib/analytics/analytics-client";
 
 interface ShareButtonProps {
@@ -24,6 +24,7 @@ export function ShareButton({
   tournamentId,
   matchId,
 }: ShareButtonProps) {
+  const dict = useDict();
   const [copied, setCopied] = useState(false);
 
   const handleShare = async () => {
@@ -86,17 +87,17 @@ export function ShareButton({
             ? "bg-emerald-600 text-white"
             : "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 hover:bg-emerald-100"
         } ${className}`}
-        aria-label={bn.publicHub.copyLinkWhatsApp}
+        aria-label={dict.publicHub.copyLinkWhatsApp}
       >
         {copied ? (
           <>
             <Check className="size-3.5" />
-            <span>{bn.publicHub.copied}</span>
+            <span>{dict.publicHub.copied}</span>
           </>
         ) : (
           <>
             <Share2 className="size-3.5" />
-            <span>{bn.publicHub.copyLinkWhatsApp}</span>
+            <span>{dict.publicHub.copyLinkWhatsApp}</span>
           </>
         )}
       </button>
@@ -113,12 +114,12 @@ export function ShareButton({
         {copied ? (
           <>
             <Check className="size-4 text-emerald-600" />
-            <span>{bn.publicHub.copied}</span>
+            <span>{dict.publicHub.copied}</span>
           </>
         ) : (
           <>
             <MessageCircle className="size-4 text-emerald-600" />
-            <span>{bn.publicHub.copyLinkWhatsApp}</span>
+            <span>{dict.publicHub.copyLinkWhatsApp}</span>
           </>
         )}
       </button>
@@ -134,12 +135,12 @@ export function ShareButton({
       {copied ? (
         <>
           <Check className="size-4" />
-          <span>{bn.publicHub.copied}</span>
+          <span>{dict.publicHub.copied}</span>
         </>
       ) : (
         <>
           <Share2 className="size-4" />
-          <span>{bn.publicHub.copyLinkWhatsApp}</span>
+          <span>{dict.publicHub.copyLinkWhatsApp}</span>
         </>
       )}
     </button>

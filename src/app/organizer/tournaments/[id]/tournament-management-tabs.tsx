@@ -15,6 +15,7 @@ import {
   OrganizerProfileMenu,
   OrganizerProfileUser,
 } from "@/components/organizer/organizer-profile-menu";
+import { LanguageToggle } from "@/components/i18n/language-toggle";
 import {
   Trophy,
   Users,
@@ -250,13 +251,16 @@ export function TournamentManagementTabs({
               {renderTabButtons("desktop")}
             </nav>
 
-            {/* Right: Organizer Profile Menu */}
-            <OrganizerProfileMenu user={organizerUser} />
+            {/* Right: Language Toggle & Organizer Profile Menu */}
+            <div className="flex items-center gap-2 shrink-0">
+              <LanguageToggle />
+              <OrganizerProfileMenu user={organizerUser} />
+            </div>
           </div>
 
           {/* Mobile (< lg, including 360px): Two clean stacked tiers */}
           <div className="lg:hidden">
-            {/* Tier 1: Brand + Profile */}
+            {/* Tier 1: Brand + Language Toggle + Profile */}
             <div className="h-14 flex items-center justify-between gap-2">
               <Link
                 href="/organizer"
@@ -269,7 +273,10 @@ export function TournamentManagementTabs({
                 <span>{bn.app.name}</span>
               </Link>
 
-              <OrganizerProfileMenu user={organizerUser} />
+              <div className="flex items-center gap-1.5 shrink-0">
+                <LanguageToggle />
+                <OrganizerProfileMenu user={organizerUser} />
+              </div>
             </div>
 
             {/* Tier 2: Horizontally scrollable tab strip */}

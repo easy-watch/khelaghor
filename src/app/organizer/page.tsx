@@ -4,6 +4,7 @@ import { auth, signIn } from "@/auth";
 import { db } from "@/lib/db";
 import { bn } from "@/lib/i18n/bn";
 import { OrganizerProfileMenu } from "@/components/organizer/organizer-profile-menu";
+import { LanguageToggle } from "@/components/i18n/language-toggle";
 import {
   OrganizerDashboardClient,
   OrganizerTournamentItem,
@@ -22,7 +23,7 @@ function OrganizerTopHeader({
 }) {
   return (
     <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
         <Link
           href="/organizer"
           aria-label={bn.organizerHeader.myTournaments}
@@ -34,14 +35,16 @@ function OrganizerTopHeader({
           <span>{bn.app.name}</span>
         </Link>
 
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           <Link
             href="/"
-            className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 px-3 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+            className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 px-2.5 sm:px-3 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 transition-colors"
           >
             <Home className="size-3.5 text-slate-500 shrink-0" />
-            <span>{bn.organizerDashboard.publicHomeLink}</span>
+            <span className="hidden sm:inline">{bn.organizerDashboard.publicHomeLink}</span>
           </Link>
+
+          <LanguageToggle />
 
           {user && <OrganizerProfileMenu user={user} />}
         </div>

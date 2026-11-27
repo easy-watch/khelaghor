@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { bn } from "@/lib/i18n/bn";
+import { useDict } from "@/components/i18n/locale-provider";
 import {
   TournamentLeaderboards,
   RunScorerEntry,
@@ -22,6 +22,7 @@ type LeaderboardTab = "RUNS" | "WICKETS" | "SIXES" | "MOM";
 export function LeaderboardView({
   leaderboards,
 }: LeaderboardViewProps) {
+  const dict = useDict();
   const [activeTab, setActiveTab] = useState<LeaderboardTab>("RUNS");
 
   const { topRuns, topWickets, mostSixes, mostMom } = leaderboards;
@@ -36,10 +37,10 @@ export function LeaderboardView({
           <Trophy className="size-6" />
         </div>
         <h3 className="font-bold text-base text-foreground">
-          {bn.leaderboard.title}
+          {dict.leaderboard.title}
         </h3>
         <p className="text-sm text-muted-foreground max-w-md mx-auto">
-          {bn.leaderboard.emptyState}
+          {dict.leaderboard.emptyState}
         </p>
       </div>
     );
@@ -60,7 +61,7 @@ export function LeaderboardView({
         >
           <div className="flex items-center gap-2">
             <Zap className="size-4 text-amber-500" />
-            <span className="text-sm">{bn.leaderboard.topRuns}</span>
+            <span className="text-sm">{dict.leaderboard.topRuns}</span>
           </div>
           <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300 font-semibold">
             {topRuns[0]?.formattedRuns ?? "০"}
@@ -78,7 +79,7 @@ export function LeaderboardView({
         >
           <div className="flex items-center gap-2">
             <Shield className="size-4 text-purple-500" />
-            <span className="text-sm">{bn.leaderboard.topWickets}</span>
+            <span className="text-sm">{dict.leaderboard.topWickets}</span>
           </div>
           <span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-800 dark:text-purple-300 font-semibold">
             {topWickets[0]?.formattedWickets ?? "০"}
@@ -96,7 +97,7 @@ export function LeaderboardView({
         >
           <div className="flex items-center gap-2">
             <Flame className="size-4 text-rose-500" />
-            <span className="text-sm">{bn.leaderboard.mostSixes}</span>
+            <span className="text-sm">{dict.leaderboard.mostSixes}</span>
           </div>
           <span className="text-xs px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-800 dark:text-rose-300 font-semibold">
             {mostSixes[0]?.formattedSixes ?? "০"}
@@ -114,7 +115,7 @@ export function LeaderboardView({
         >
           <div className="flex items-center gap-2">
             <Award className="size-4 text-emerald-500" />
-            <span className="text-sm">{bn.leaderboard.mostMom}</span>
+            <span className="text-sm">{dict.leaderboard.mostMom}</span>
           </div>
           <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 font-semibold">
             {mostMom[0]?.formattedMomCount ?? "০"}
@@ -133,8 +134,9 @@ export function LeaderboardView({
 
 // 1. Top Runs Component
 function RunsTable({ topRuns }: { topRuns: RunScorerEntry[] }) {
+  const dict = useDict();
   if (topRuns.length === 0) {
-    return <EmptyCategoryMessage label={bn.leaderboard.topRuns} />;
+    return <EmptyCategoryMessage label={dict.leaderboard.topRuns} />;
   }
 
   return (
@@ -149,7 +151,7 @@ function RunsTable({ topRuns }: { topRuns: RunScorerEntry[] }) {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300">
-                  {bn.leaderboard.orangeCapBadge}
+                  {dict.leaderboard.orangeCapBadge}
                 </span>
                 {topRuns[0].khelaghorId && (
                   <span className="text-xs text-muted-foreground">
@@ -159,9 +161,9 @@ function RunsTable({ topRuns }: { topRuns: RunScorerEntry[] }) {
                 {topRuns[0].hasPartialStats && (
                   <span
                     className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
-                    title={bn.leaderboard.partialTooltip}
+                    title={dict.leaderboard.partialTooltip}
                   >
-                    * {bn.leaderboard.partialBadge}
+                    * {dict.leaderboard.partialBadge}
                   </span>
                 )}
               </div>
@@ -178,7 +180,7 @@ function RunsTable({ topRuns }: { topRuns: RunScorerEntry[] }) {
               {topRuns[0].formattedRuns}
             </div>
             <div className="text-xs text-muted-foreground font-medium">
-              {bn.leaderboard.runs} ({topRuns[0].formattedInnings} {bn.leaderboard.innings})
+              {dict.leaderboard.runs} ({topRuns[0].formattedInnings} {dict.leaderboard.innings})
             </div>
           </div>
         </div>
@@ -219,9 +221,9 @@ function RunsTable({ topRuns }: { topRuns: RunScorerEntry[] }) {
                   {player.hasPartialStats && (
                     <span
                       className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
-                      title={bn.leaderboard.partialTooltip}
+                      title={dict.leaderboard.partialTooltip}
                     >
-                      * {bn.leaderboard.partialBadge}
+                      * {dict.leaderboard.partialBadge}
                     </span>
                   )}
                 </div>
@@ -229,11 +231,11 @@ function RunsTable({ topRuns }: { topRuns: RunScorerEntry[] }) {
                   <span className="truncate">{player.teamName}</span>
                   <span>•</span>
                   <span>
-                    {bn.leaderboard.highScore}: {player.formattedHighScore}
+                    {dict.leaderboard.highScore}: {player.formattedHighScore}
                   </span>
                   <span>•</span>
                   <span>
-                    {bn.leaderboard.strikeRate}: {player.formattedStrikeRate}
+                    {dict.leaderboard.strikeRate}: {player.formattedStrikeRate}
                   </span>
                 </div>
               </div>
@@ -244,7 +246,7 @@ function RunsTable({ topRuns }: { topRuns: RunScorerEntry[] }) {
                 {player.formattedRuns}
               </div>
               <div className="text-[11px] text-muted-foreground">
-                {player.formattedSixes} {bn.leaderboard.sixesShort} • {player.formattedFours} {bn.leaderboard.fours}
+                {player.formattedSixes} {dict.leaderboard.sixesShort} • {player.formattedFours} {dict.leaderboard.fours}
               </div>
             </div>
           </div>
@@ -255,10 +257,10 @@ function RunsTable({ topRuns }: { topRuns: RunScorerEntry[] }) {
       {topRuns.some((p) => p.hasPartialStats) && (
         <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-muted-foreground">
           <span className="font-bold text-amber-500">*</span>
-          <span className="font-semibold text-foreground">{bn.leaderboard.partialBadge}</span>
+          <span className="font-semibold text-foreground">{dict.leaderboard.partialBadge}</span>
           <InfoHint
-            label={bn.leaderboard.partialBadge}
-            content={bn.leaderboard.partialFootnote}
+            label={dict.leaderboard.partialBadge}
+            content={dict.leaderboard.partialFootnote}
           />
         </div>
       )}
@@ -268,8 +270,9 @@ function RunsTable({ topRuns }: { topRuns: RunScorerEntry[] }) {
 
 // 2. Top Wickets Component
 function WicketsTable({ topWickets }: { topWickets: WicketTakerEntry[] }) {
+  const dict = useDict();
   if (topWickets.length === 0) {
-    return <EmptyCategoryMessage label={bn.leaderboard.topWickets} />;
+    return <EmptyCategoryMessage label={dict.leaderboard.topWickets} />;
   }
 
   return (
@@ -284,7 +287,7 @@ function WicketsTable({ topWickets }: { topWickets: WicketTakerEntry[] }) {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-800 dark:text-purple-300">
-                  {bn.leaderboard.purpleCapBadge}
+                  {dict.leaderboard.purpleCapBadge}
                 </span>
                 {topWickets[0].khelaghorId && (
                   <span className="text-xs text-muted-foreground">
@@ -294,9 +297,9 @@ function WicketsTable({ topWickets }: { topWickets: WicketTakerEntry[] }) {
                 {topWickets[0].hasPartialStats && (
                   <span
                     className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
-                    title={bn.leaderboard.partialTooltip}
+                    title={dict.leaderboard.partialTooltip}
                   >
-                    * {bn.leaderboard.partialBadge}
+                    * {dict.leaderboard.partialBadge}
                   </span>
                 )}
               </div>
@@ -313,7 +316,7 @@ function WicketsTable({ topWickets }: { topWickets: WicketTakerEntry[] }) {
               {topWickets[0].formattedWickets}
             </div>
             <div className="text-xs text-muted-foreground font-medium">
-              {bn.leaderboard.wickets} ({topWickets[0].formattedOvers} {bn.leaderboard.overs})
+              {dict.leaderboard.wickets} ({topWickets[0].formattedOvers} {dict.leaderboard.overs})
             </div>
           </div>
         </div>
@@ -354,9 +357,9 @@ function WicketsTable({ topWickets }: { topWickets: WicketTakerEntry[] }) {
                   {player.hasPartialStats && (
                     <span
                       className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
-                      title={bn.leaderboard.partialTooltip}
+                      title={dict.leaderboard.partialTooltip}
                     >
-                      * {bn.leaderboard.partialBadge}
+                      * {dict.leaderboard.partialBadge}
                     </span>
                   )}
                 </div>
@@ -364,15 +367,15 @@ function WicketsTable({ topWickets }: { topWickets: WicketTakerEntry[] }) {
                   <span className="truncate">{player.teamName}</span>
                   <span>•</span>
                   <span>
-                    {bn.leaderboard.overs}: {player.formattedOvers}
+                    {dict.leaderboard.overs}: {player.formattedOvers}
                   </span>
                   <span>•</span>
                   <span>
-                    {bn.leaderboard.economy}: {player.formattedEconomy}
+                    {dict.leaderboard.economy}: {player.formattedEconomy}
                   </span>
                   <span>•</span>
                   <span>
-                    {bn.leaderboard.bestBowling}: {player.formattedBestBowling}
+                    {dict.leaderboard.bestBowling}: {player.formattedBestBowling}
                   </span>
                 </div>
               </div>
@@ -383,7 +386,7 @@ function WicketsTable({ topWickets }: { topWickets: WicketTakerEntry[] }) {
                 {player.formattedWickets}
               </div>
               <div className="text-[11px] text-muted-foreground">
-                {player.formattedRunsConceded} {bn.leaderboard.runsShort}
+                {player.formattedRunsConceded} {dict.leaderboard.runsShort}
               </div>
             </div>
           </div>
@@ -394,10 +397,10 @@ function WicketsTable({ topWickets }: { topWickets: WicketTakerEntry[] }) {
       {topWickets.some((p) => p.hasPartialStats) && (
         <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-muted-foreground">
           <span className="font-bold text-amber-500">*</span>
-          <span className="font-semibold text-foreground">{bn.leaderboard.partialBadge}</span>
+          <span className="font-semibold text-foreground">{dict.leaderboard.partialBadge}</span>
           <InfoHint
-            label={bn.leaderboard.partialBadge}
-            content={bn.leaderboard.partialFootnote}
+            label={dict.leaderboard.partialBadge}
+            content={dict.leaderboard.partialFootnote}
           />
         </div>
       )}
@@ -407,8 +410,9 @@ function WicketsTable({ topWickets }: { topWickets: WicketTakerEntry[] }) {
 
 // 3. Most Sixes Component
 function SixesTable({ mostSixes }: { mostSixes: SixesEntry[] }) {
+  const dict = useDict();
   if (mostSixes.length === 0) {
-    return <EmptyCategoryMessage label={bn.leaderboard.mostSixes} />;
+    return <EmptyCategoryMessage label={dict.leaderboard.mostSixes} />;
   }
 
   return (
@@ -423,7 +427,7 @@ function SixesTable({ mostSixes }: { mostSixes: SixesEntry[] }) {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-800 dark:text-rose-300">
-                  {bn.leaderboard.sixesBadge}
+                  {dict.leaderboard.sixesBadge}
                 </span>
                 {mostSixes[0].khelaghorId && (
                   <span className="text-xs text-muted-foreground">
@@ -433,9 +437,9 @@ function SixesTable({ mostSixes }: { mostSixes: SixesEntry[] }) {
                 {mostSixes[0].hasPartialStats && (
                   <span
                     className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
-                    title={bn.leaderboard.partialTooltip}
+                    title={dict.leaderboard.partialTooltip}
                   >
-                    * {bn.leaderboard.partialBadge}
+                    * {dict.leaderboard.partialBadge}
                   </span>
                 )}
               </div>
@@ -452,7 +456,7 @@ function SixesTable({ mostSixes }: { mostSixes: SixesEntry[] }) {
               {mostSixes[0].formattedSixes}
             </div>
             <div className="text-xs text-muted-foreground font-medium">
-              {bn.leaderboard.sixes} ({mostSixes[0].formattedRuns} {bn.leaderboard.runs})
+              {dict.leaderboard.sixes} ({mostSixes[0].formattedRuns} {dict.leaderboard.runs})
             </div>
           </div>
         </div>
@@ -493,9 +497,9 @@ function SixesTable({ mostSixes }: { mostSixes: SixesEntry[] }) {
                   {player.hasPartialStats && (
                     <span
                       className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
-                      title={bn.leaderboard.partialTooltip}
+                      title={dict.leaderboard.partialTooltip}
                     >
-                      * {bn.leaderboard.partialBadge}
+                      * {dict.leaderboard.partialBadge}
                     </span>
                   )}
                 </div>
@@ -503,11 +507,11 @@ function SixesTable({ mostSixes }: { mostSixes: SixesEntry[] }) {
                   <span className="truncate">{player.teamName}</span>
                   <span>•</span>
                   <span>
-                    {bn.leaderboard.innings}: {player.formattedInnings}
+                    {dict.leaderboard.innings}: {player.formattedInnings}
                   </span>
                   <span>•</span>
                   <span>
-                    {bn.leaderboard.runs}: {player.formattedRuns}
+                    {dict.leaderboard.runs}: {player.formattedRuns}
                   </span>
                 </div>
               </div>
@@ -518,7 +522,7 @@ function SixesTable({ mostSixes }: { mostSixes: SixesEntry[] }) {
                 {player.formattedSixes}
               </div>
               <div className="text-[11px] text-muted-foreground">
-                {bn.leaderboard.sixes}
+                {dict.leaderboard.sixes}
               </div>
             </div>
           </div>
@@ -529,10 +533,10 @@ function SixesTable({ mostSixes }: { mostSixes: SixesEntry[] }) {
       {mostSixes.some((p) => p.hasPartialStats) && (
         <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-muted-foreground">
           <span className="font-bold text-amber-500">*</span>
-          <span className="font-semibold text-foreground">{bn.leaderboard.partialBadge}</span>
+          <span className="font-semibold text-foreground">{dict.leaderboard.partialBadge}</span>
           <InfoHint
-            label={bn.leaderboard.partialBadge}
-            content={bn.leaderboard.partialFootnote}
+            label={dict.leaderboard.partialBadge}
+            content={dict.leaderboard.partialFootnote}
           />
         </div>
       )}
@@ -542,8 +546,9 @@ function SixesTable({ mostSixes }: { mostSixes: SixesEntry[] }) {
 
 // 4. Most Man of the Match Component
 function MomTable({ mostMom }: { mostMom: MomEntry[] }) {
+  const dict = useDict();
   if (mostMom.length === 0) {
-    return <EmptyCategoryMessage label={bn.leaderboard.mostMom} />;
+    return <EmptyCategoryMessage label={dict.leaderboard.mostMom} />;
   }
 
   return (
@@ -558,7 +563,7 @@ function MomTable({ mostMom }: { mostMom: MomEntry[] }) {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-800 dark:text-emerald-300">
-                  {bn.leaderboard.momBadge}
+                  {dict.leaderboard.momBadge}
                 </span>
                 {mostMom[0].khelaghorId && (
                   <span className="text-xs text-muted-foreground">
@@ -568,9 +573,9 @@ function MomTable({ mostMom }: { mostMom: MomEntry[] }) {
                 {mostMom[0].hasPartialStats && (
                   <span
                     className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
-                    title={bn.leaderboard.partialTooltip}
+                    title={dict.leaderboard.partialTooltip}
                   >
-                    * {bn.leaderboard.partialBadge}
+                    * {dict.leaderboard.partialBadge}
                   </span>
                 )}
               </div>
@@ -587,7 +592,7 @@ function MomTable({ mostMom }: { mostMom: MomEntry[] }) {
               {mostMom[0].formattedMomCount}
             </div>
             <div className="text-xs text-muted-foreground font-medium">
-              {bn.leaderboard.momCount} ({mostMom[0].formattedMatchesPlayed} {bn.leaderboard.matchesPlayed})
+              {dict.leaderboard.momCount} ({mostMom[0].formattedMatchesPlayed} {dict.leaderboard.matchesPlayed})
             </div>
           </div>
         </div>
@@ -628,9 +633,9 @@ function MomTable({ mostMom }: { mostMom: MomEntry[] }) {
                   {player.hasPartialStats && (
                     <span
                       className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-muted/80 text-muted-foreground border border-border shrink-0"
-                      title={bn.leaderboard.partialTooltip}
+                      title={dict.leaderboard.partialTooltip}
                     >
-                      * {bn.leaderboard.partialBadge}
+                      * {dict.leaderboard.partialBadge}
                     </span>
                   )}
                 </div>
@@ -638,13 +643,13 @@ function MomTable({ mostMom }: { mostMom: MomEntry[] }) {
                   <span className="truncate">{player.teamName}</span>
                   <span>•</span>
                   <span>
-                    {bn.leaderboard.matchesPlayed}: {player.formattedMatchesPlayed}
+                    {dict.leaderboard.matchesPlayed}: {player.formattedMatchesPlayed}
                   </span>
                   {player.totalImpactPoints > 0 && (
                     <>
                       <span>•</span>
                       <span>
-                        {bn.leaderboard.impactPoints}: {player.formattedTotalImpactPoints}
+                        {dict.leaderboard.impactPoints}: {player.formattedTotalImpactPoints}
                       </span>
                     </>
                   )}
@@ -657,7 +662,7 @@ function MomTable({ mostMom }: { mostMom: MomEntry[] }) {
                 {player.formattedMomCount}
               </div>
               <div className="text-[11px] text-muted-foreground">
-                {bn.leaderboard.momShort}
+                {dict.leaderboard.momShort}
               </div>
             </div>
           </div>
@@ -668,10 +673,10 @@ function MomTable({ mostMom }: { mostMom: MomEntry[] }) {
       {mostMom.some((p) => p.hasPartialStats) && (
         <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-muted-foreground">
           <span className="font-bold text-amber-500">*</span>
-          <span className="font-semibold text-foreground">{bn.leaderboard.partialBadge}</span>
+          <span className="font-semibold text-foreground">{dict.leaderboard.partialBadge}</span>
           <InfoHint
-            label={bn.leaderboard.partialBadge}
-            content={bn.leaderboard.partialFootnote}
+            label={dict.leaderboard.partialBadge}
+            content={dict.leaderboard.partialFootnote}
           />
         </div>
       )}
@@ -680,11 +685,12 @@ function MomTable({ mostMom }: { mostMom: MomEntry[] }) {
 }
 
 function EmptyCategoryMessage({ label }: { label: string }) {
+  const dict = useDict();
   return (
     <div className="bg-card border border-border rounded-xl p-8 text-center space-y-2">
       <p className="text-sm font-semibold text-foreground">{label}</p>
       <p className="text-xs text-muted-foreground">
-        {bn.leaderboard.emptyCategory}
+        {dict.leaderboard.emptyCategory}
       </p>
     </div>
   );

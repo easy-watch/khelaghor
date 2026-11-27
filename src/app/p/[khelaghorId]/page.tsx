@@ -11,6 +11,8 @@ import {
 import { PlayerPassportView } from "@/components/player/player-passport-view";
 import { getClientIpFromHeaders } from "@/lib/http/client-ip";
 import { bn } from "@/lib/i18n/bn";
+import { getDictionary } from "@/lib/i18n/config";
+import { getServerLocale } from "@/lib/i18n/server";
 import { toBengaliDigits } from "@/lib/format/bangla";
 
 interface PublicPlayerPassportPageProps {
@@ -67,7 +69,8 @@ export async function generateMetadata({
 }
 
 async function PassportContent({ params }: PublicPlayerPassportPageProps) {
-  const { khelaghorId } = await params;
+  const [{ khelaghorId }, locale] = await Promise.all([params, getServerLocale()]);
+  const dict = getDictionary(locale);
 
   const reqHeaders = await headers();
   const clientIp = getClientIpFromHeaders(reqHeaders);
@@ -81,10 +84,10 @@ async function PassportContent({ params }: PublicPlayerPassportPageProps) {
     return (
       <div className="mx-auto max-w-md rounded-2xl border border-amber-500/30 bg-amber-50 p-6 text-center dark:bg-amber-950/30">
         <h1 className="text-lg font-bold text-foreground">
-          {bn.playerPassport.rateLimitedTitle}
+          {dict.playerPassport.rateLimitedTitle}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {bn.playerPassport.rateLimitedDesc}
+          {dict.playerPassport.rateLimitedDesc}
         </p>
       </div>
     );

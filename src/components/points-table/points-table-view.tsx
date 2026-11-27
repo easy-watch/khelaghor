@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { bn } from "@/lib/i18n/bn";
 import { GroupPointsTable, TeamStanding } from "@/lib/cricket/points-table";
-import { toBengaliDigits } from "@/lib/format/bangla";
+import { formatDigits } from "@/lib/i18n/config";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
 import { Trophy, Sparkles } from "lucide-react";
 import { ShareCardModal } from "@/components/cards/share-card-modal";
 import { InfoHint } from "@/components/ui/info-hint";
@@ -19,6 +19,7 @@ export function PointsTableView({
   tournamentName,
   showKnockoutIndicator = true,
 }: PointsTableViewProps) {
+  const dict = useDict();
   // If multiple groups, allow filtering or viewing all
   const [selectedGroup, setSelectedGroup] = useState<string>("ALL");
   const [cardModalGroup, setCardModalGroup] = useState<GroupPointsTable | null>(null);
@@ -30,10 +31,10 @@ export function PointsTableView({
           <Trophy className="size-6" />
         </div>
         <h3 className="font-bold text-base text-foreground">
-          {bn.pointsTable.title}
+          {dict.pointsTable.title}
         </h3>
         <p className="text-sm text-muted-foreground max-w-md mx-auto">
-          এখনও কোনো দল গ্রুপে যুক্ত হয়নি বা পয়েন্ট টেবিল তৈরি হয়নি।
+          {dict.common.empty}
         </p>
       </div>
     );
@@ -96,7 +97,7 @@ export function PointsTableView({
                 content={
                   <div className="space-y-1.5 text-xs">
                     <p className="font-semibold text-emerald-400">টাইব্রেকার ও নিয়মাবলী:</p>
-                    <p>• {bn.pointsTable.allOutRuleNotice}</p>
+                    <p>• {dict.pointsTable.allOutRuleNotice}</p>
                     <p>• সমান পয়েন্টে নেট রান রেট (NRR) অনুযায়ী অবস্থান নির্ধারিত হবে।</p>
                     {showKnockoutIndicator && (
                       <p>• প্রতিটি গ্রুপ থেকে শীর্ষ ২ দল পরবর্তী পর্বে উন্নীত হবে।</p>
@@ -113,7 +114,7 @@ export function PointsTableView({
                 title="পয়েন্টস টেবিল কার্ড ডাউনলোড বা শেয়ার করুন"
               >
                 <Sparkles className="size-3 text-emerald-600 dark:text-emerald-400" />
-                <span>{bn.pointsTable.pointsCardBtn || "পয়েন্টস কার্ড"}</span>
+                <span>{dict.pointsTable.pointsCardBtn || "পয়েন্টস কার্ড"}</span>
               </button>
               {showKnockoutIndicator && group.standings.length >= 2 && (
                 <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full hidden sm:inline-block">
@@ -129,32 +130,32 @@ export function PointsTableView({
               <thead className="bg-slate-50/50 dark:bg-slate-800/40 text-muted-foreground text-[11px] uppercase tracking-wider border-b border-slate-200 dark:border-slate-800 font-semibold">
                 <tr>
                   <th className="py-2.5 pl-3 pr-1 w-8 text-center">
-                    {bn.pointsTable.position}
+                    {dict.pointsTable.position}
                   </th>
-                  <th className="py-2.5 px-2">{bn.pointsTable.team}</th>
-                  <th className="py-2.5 px-2 text-center" title="ম্যাচ">
-                    ম্যাচ
+                  <th className="py-2.5 px-2">{dict.pointsTable.team}</th>
+                  <th className="py-2.5 px-2 text-center" title={dict.pointsTable.played}>
+                    {dict.pointsTable.played}
                   </th>
-                  <th className="py-2.5 px-2 text-center" title="জয়">
-                    জয়
+                  <th className="py-2.5 px-2 text-center" title={dict.pointsTable.won}>
+                    {dict.pointsTable.won}
                   </th>
-                  <th className="py-2.5 px-2 text-center" title="হার">
-                    হার
+                  <th className="py-2.5 px-2 text-center" title={dict.pointsTable.lost}>
+                    {dict.pointsTable.lost}
                   </th>
                   <th
                     className="py-2.5 px-2 text-center hidden xs:table-cell"
-                    title="টাই / পরিত্যক্ত"
+                    title={`${dict.pointsTable.tied} / ${dict.pointsTable.noResult}`}
                   >
-                    টাই/প
+                    {dict.pointsTable.tied}
                   </th>
                   <th
                     className="py-2.5 px-2 text-center font-bold text-foreground"
-                    title="পয়েন্ট"
+                    title={dict.pointsTable.points}
                   >
-                    পয়েন্ট
+                    {dict.pointsTable.points}
                   </th>
-                  <th className="py-2.5 pr-3 pl-2 text-right font-bold" title="Net Run Rate">
-                    NRR
+                  <th className="py-2.5 pr-3 pl-2 text-right font-bold" title={dict.pointsTable.nrr}>
+                    {dict.pointsTable.nrr}
                   </th>
                 </tr>
               </thead>
@@ -232,8 +233,10 @@ function StandingRow({
   index: number;
   isQualified: boolean;
 }) {
+  const locale = useLocale();
+  const dict = useDict();
   const [expanded, setExpanded] = useState(false);
-  const position = toBengaliDigits(index + 1);
+  const position = formatDigits(index + 1, locale);
 
   return (
     <>
@@ -283,27 +286,27 @@ function StandingRow({
 
         {/* Matches Played */}
         <td className="py-3 px-2 text-center text-muted-foreground font-medium">
-          {toBengaliDigits(team.played)}
+          {formatDigits(team.played, locale)}
         </td>
 
         {/* Won */}
         <td className="py-3 px-2 text-center text-emerald-600 dark:text-emerald-400 font-semibold">
-          {toBengaliDigits(team.won)}
+          {formatDigits(team.won, locale)}
         </td>
 
         {/* Lost */}
         <td className="py-3 px-2 text-center text-rose-600 dark:text-rose-400 font-medium">
-          {toBengaliDigits(team.lost)}
+          {formatDigits(team.lost, locale)}
         </td>
 
         {/* Tied / NR */}
         <td className="py-3 px-2 text-center text-muted-foreground hidden xs:table-cell">
-          {toBengaliDigits(team.tied + team.noResult)}
+          {formatDigits(team.tied + team.noResult, locale)}
         </td>
 
         {/* Total Points */}
         <td className="py-3 px-2 text-center font-extrabold text-foreground text-sm">
-          {toBengaliDigits(team.points)}
+          {formatDigits(team.points, locale)}
         </td>
 
         {/* NRR */}
@@ -317,7 +320,7 @@ function StandingRow({
                 : "text-muted-foreground"
             }`}
           >
-            {team.formattedNrr}
+            {formatDigits(team.formattedNrr, locale)}
           </span>
         </td>
       </tr>
@@ -328,25 +331,31 @@ function StandingRow({
           <td colSpan={8} className="px-4 py-2 border-b border-border/50">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
               <div>
-                <span className="font-semibold text-foreground">পক্ষ: </span>
+                <span className="font-semibold text-foreground">
+                  {dict.pointsTable.runRateFor}:{" "}
+                </span>
                 <span>
-                  {toBengaliDigits(team.runsFor)} রান /{" "}
-                  {toBengaliDigits(team.oversForFormatted)} ওভার (রান রেট:{" "}
-                  {toBengaliDigits(team.runRateFor.toFixed(2))})
+                  {formatDigits(team.runsFor, locale)} {dict.match.runsUnit} /{" "}
+                  {formatDigits(team.oversForFormatted, locale)} {dict.match.oversUnit} (
+                  {formatDigits(team.runRateFor.toFixed(2), locale)})
                 </span>
               </div>
               <div>
-                <span className="font-semibold text-foreground">বিপক্ষ: </span>
+                <span className="font-semibold text-foreground">
+                  {dict.pointsTable.runRateAgainst}:{" "}
+                </span>
                 <span>
-                  {toBengaliDigits(team.runsAgainst)} রান /{" "}
-                  {toBengaliDigits(team.oversAgainstFormatted)} ওভার (রান রেট:{" "}
-                  {toBengaliDigits(team.runRateAgainst.toFixed(2))})
+                  {formatDigits(team.runsAgainst, locale)} {dict.match.runsUnit} /{" "}
+                  {formatDigits(team.oversAgainstFormatted, locale)} {dict.match.oversUnit} (
+                  {formatDigits(team.runRateAgainst.toFixed(2), locale)})
                 </span>
               </div>
               {team.pointsAdjustment !== 0 && (
                 <div>
-                  <span className="font-semibold text-foreground">পয়েন্ট সমন্বয়: </span>
-                  <span>{toBengaliDigits(team.pointsAdjustment ?? 0)}</span>
+                  <span className="font-semibold text-foreground">
+                    {dict.pointsTable.points}:{" "}
+                  </span>
+                  <span>{formatDigits(team.pointsAdjustment ?? 0, locale)}</span>
                 </div>
               )}
             </div>

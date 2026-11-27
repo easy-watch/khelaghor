@@ -24,8 +24,9 @@ import { ShareCardModal } from "@/components/cards/share-card-modal";
 import { ShareButton } from "@/components/public/share-button";
 import { WebViewBanner } from "@/components/webview-banner";
 import { InfoHint } from "@/components/ui/info-hint";
-import { bn } from "@/lib/i18n/bn";
-import { toBengaliDigits, formatBanglaDate } from "@/lib/format/bangla";
+import type { Dictionary } from "@/lib/i18n/bn";
+import { formatDigits, formatLocalizedDate } from "@/lib/i18n/config";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
 
 export interface PassportAuthState {
   isLoggedIn: boolean;
@@ -39,31 +40,31 @@ interface PlayerPassportViewProps {
   initialUserAgent?: string;
 }
 
-function getRoleLabel(role: string): string {
+function getRoleLabel(role: string, dict: Dictionary): string {
   switch (role) {
     case "BATTER":
-      return bn.playerCard.roleBatter;
+      return dict.playerCard.roleBatter;
     case "BOWLER":
-      return bn.playerCard.roleBowler;
+      return dict.playerCard.roleBowler;
     case "WICKET_KEEPER":
-      return bn.playerCard.roleWicketKeeper;
+      return dict.playerCard.roleWicketKeeper;
     case "ALL_ROUNDER":
     default:
-      return bn.playerCard.roleAllRounder;
+      return dict.playerCard.roleAllRounder;
   }
 }
 
-function getBattingStyleLabel(style: string | null): string | null {
-  if (style === "RIGHT_HAND") return bn.playerCard.rightHandBat;
-  if (style === "LEFT_HAND") return bn.playerCard.leftHandBat;
+function getBattingStyleLabel(style: string | null, dict: Dictionary): string | null {
+  if (style === "RIGHT_HAND") return dict.playerCard.rightHandBat;
+  if (style === "LEFT_HAND") return dict.playerCard.leftHandBat;
   return null;
 }
 
-function getBowlingStyleLabel(style: string | null): string | null {
-  if (style === "FAST") return bn.playerCard.fastBowl;
-  if (style === "MEDIUM") return bn.playerCard.mediumBowl;
-  if (style === "SPIN") return bn.playerCard.spinBowl;
-  if (style === "UNDERARM") return bn.playerCard.underarmBowl;
+function getBowlingStyleLabel(style: string | null, dict: Dictionary): string | null {
+  if (style === "FAST") return dict.playerCard.fastBowl;
+  if (style === "MEDIUM") return dict.playerCard.mediumBowl;
+  if (style === "SPIN") return dict.playerCard.spinBowl;
+  if (style === "UNDERARM") return dict.playerCard.underarmBowl;
   return null;
 }
 
@@ -72,6 +73,8 @@ export function PlayerPassportView({
   authState,
   initialUserAgent,
 }: PlayerPassportViewProps) {
+  const locale = useLocale();
+  const dict = useDict();
   const router = useRouter();
   const [isCardModalOpen, setIsCardModalOpen] = useState(false);
 
@@ -87,9 +90,9 @@ export function PlayerPassportView({
   const isPhotoHidden = !passport.photoUrl;
   const displayPhotoUrl = passport.photoUrl;
 
-  const roleLabel = getRoleLabel(passport.playingRole);
-  const battingLabel = getBattingStyleLabel(passport.battingStyle);
-  const bowlingLabel = getBowlingStyleLabel(passport.bowlingStyle);
+  const roleLabel = getRoleLabel(passport.playingRole, dict);
+  const battingLabel = getBattingStyleLabel(passport.battingStyle, dict);
+  const bowlingLabel = getBowlingStyleLabel(passport.bowlingStyle, dict);
 
   const locationParts = [passport.area, passport.upazila, passport.district].filter(
     (part): part is string => Boolean(part && part.trim())
@@ -101,13 +104,13 @@ export function PlayerPassportView({
   const bestBowlingText =
     passport.careerStats.bestBowlingWickets !== null &&
     passport.careerStats.bestBowlingRuns !== null
-      ? `${toBengaliDigits(passport.careerStats.bestBowlingWickets)}/${toBengaliDigits(passport.careerStats.bestBowlingRuns)}`
+      ? `${formatDigits(passport.careerStats.bestBowlingWickets, locale)}/${formatDigits(passport.careerStats.bestBowlingRuns, locale)}`
       : "-";
 
   const highScoreText =
     passport.careerStats.highScore > 0
-      ? `${toBengaliDigits(passport.careerStats.highScore)}${passport.careerStats.highScoreNotOut ? "*" : ""}`
-      : toBengaliDigits(0);
+      ? `${formatDigits(passport.careerStats.highScore, locale)}${passport.careerStats.highScoreNotOut ? "*" : ""}`
+      : formatDigits(0, locale);
 
   const playerCardData = useMemo<PlayerOfficialCardData>(() => {
     return {
@@ -131,8 +134,8 @@ export function PlayerPassportView({
         momCount: passport.careerStats.momCount,
       },
       badgeText: passport.isClaimed
-        ? bn.playerPassport.verifiedBadge
-        : bn.playerCard.cardBadge,
+        ? dict.playerPassport.verifiedBadge
+        : dict.playerCard.cardBadge,
     };
   }, [
     passport,
@@ -143,6 +146,8 @@ export function PlayerPassportView({
     primaryTeam,
     locationText,
     highScoreText,
+    dict.playerCard.cardBadge,
+    dict.playerPassport.verifiedBadge,
   ]);
 
   const handleClaimSubmit = async (e: React.FormEvent) => {
@@ -168,14 +173,14 @@ export function PlayerPassportView({
 
       const data = await res.json();
       if (!res.ok) {
-        setClaimError(data?.error || bn.playerPassport.verificationRequiredError);
+        setClaimError(data?.error || dict.playerPassport.verificationRequiredError);
         return;
       }
 
       setClaimSuccess(true);
       router.refresh();
     } catch {
-      setClaimError(bn.playerPassport.verificationRequiredError);
+      setClaimError(dict.playerPassport.verificationRequiredError);
     } finally {
       setIsClaiming(false);
     }
@@ -221,18 +226,18 @@ export function PlayerPassportView({
               {passport.isClaimed || claimSuccess ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white">
                   <ShieldCheck className="h-3.5 w-3.5" />
-                  {bn.playerPassport.verifiedBadge}
+                  {dict.playerPassport.verifiedBadge}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
-                  {bn.playerPassport.shadowBadge}
+                  {dict.playerPassport.shadowBadge}
                 </span>
               )}
 
               {authState.isOwnProfile && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/30 bg-sky-50 px-2.5 py-1 text-xs font-medium text-sky-800 dark:bg-sky-950/30 dark:text-sky-300">
                   <UserCheck className="h-3.5 w-3.5" />
-                  {bn.playerPassport.ownProfileBadge}
+                  {dict.playerPassport.ownProfileBadge}
                 </span>
               )}
             </div>
@@ -270,7 +275,7 @@ export function PlayerPassportView({
         {isPhotoHidden && (
           <div className="mt-4 flex items-center gap-2 rounded-xl border border-amber-300/60 bg-amber-50/70 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
             <Shield className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-            <span>{bn.playerPassport.photoHiddenNotice}</span>
+            <span>{dict.playerPassport.photoHiddenNotice}</span>
           </div>
         )}
 
@@ -282,12 +287,12 @@ export function PlayerPassportView({
             className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-emerald-500 active:scale-[0.99]"
           >
             <CreditCard className="h-4 w-4 shrink-0" />
-            <span>{bn.playerPassport.openCardBtn}</span>
+            <span>{dict.playerPassport.openCardBtn}</span>
           </button>
 
           <ShareButton
-            title={`${passport.name} (${passport.khelaghorId}) — ${bn.playerPassport.pageTitle}`}
-            text={bn.playerCard.shareTemplate(
+            title={`${passport.name} (${passport.khelaghorId}) — ${dict.playerPassport.pageTitle}`}
+            text={dict.playerCard.shareTemplate(
               passport.name,
               passport.khelaghorId,
               roleLabel,
@@ -305,9 +310,9 @@ export function PlayerPassportView({
           <div className="flex items-start gap-3">
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
             <div>
-              <h2 className="font-bold">{bn.playerPassport.claimSuccessTitle}</h2>
+              <h2 className="font-bold">{dict.playerPassport.claimSuccessTitle}</h2>
               <p className="mt-0.5 text-sm opacity-90">
-                {bn.playerPassport.claimSuccessDesc}
+                {dict.playerPassport.claimSuccessDesc}
               </p>
             </div>
           </div>
@@ -322,12 +327,12 @@ export function PlayerPassportView({
               <UserCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
               <div className="min-w-0 flex-1">
                 <h2 className="text-base font-bold text-foreground">
-                  {bn.playerPassport.claimTitle}
+                  {dict.playerPassport.claimTitle}
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {passport.requiresPhoneVerification
-                    ? bn.playerPassport.claimDescPhone
-                    : bn.playerPassport.claimDescJoinCode}
+                    ? dict.playerPassport.claimDescPhone
+                    : dict.playerPassport.claimDescJoinCode}
                 </p>
               </div>
             </div>
@@ -339,7 +344,7 @@ export function PlayerPassportView({
                 className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-foreground shadow-xs transition hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800 active:scale-[0.99]"
               >
                 <UserCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                <span>{bn.playerPassport.claimLoginBtn}</span>
+                <span>{dict.playerPassport.claimLoginBtn}</span>
               </button>
             ) : (
               <form onSubmit={handleClaimSubmit} className="space-y-3">
@@ -349,7 +354,7 @@ export function PlayerPassportView({
                       htmlFor="claim-phone"
                       className="block text-sm font-medium text-foreground"
                     >
-                      {bn.playerPassport.claimPhoneLabel}
+                      {dict.playerPassport.claimPhoneLabel}
                     </label>
                     <input
                       id="claim-phone"
@@ -358,7 +363,7 @@ export function PlayerPassportView({
                       required
                       value={phoneInput}
                       onChange={(e) => setPhoneInput(e.target.value)}
-                      placeholder={bn.playerPassport.claimPhonePlaceholder}
+                      placeholder={dict.playerPassport.claimPhonePlaceholder}
                       className="min-h-[48px] w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                     />
                   </div>
@@ -385,7 +390,7 @@ export function PlayerPassportView({
                             : "text-muted-foreground hover:text-foreground"
                         }`}
                       >
-                        {bn.playerPassport.claimCodeLabel}
+                        {dict.playerPassport.claimCodeLabel}
                       </button>
                     </div>
 
@@ -396,7 +401,7 @@ export function PlayerPassportView({
                             htmlFor="claim-join-code"
                             className="block text-sm font-medium text-foreground"
                           >
-                            {bn.playerPassport.claimJoinCodeLabel}
+                            {dict.playerPassport.claimJoinCodeLabel}
                           </label>
                           <input
                             id="claim-join-code"
@@ -404,7 +409,7 @@ export function PlayerPassportView({
                             required
                             value={joinCodeInput}
                             onChange={(e) => setJoinCodeInput(e.target.value)}
-                            placeholder={bn.playerPassport.claimJoinCodePlaceholder}
+                            placeholder={dict.playerPassport.claimJoinCodePlaceholder}
                             className="min-h-[48px] w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                           />
                         </div>
@@ -413,7 +418,7 @@ export function PlayerPassportView({
                             htmlFor="claim-phone-bind"
                             className="block text-sm font-medium text-foreground"
                           >
-                            {bn.playerPassport.claimPhoneLabel}
+                            {dict.playerPassport.claimPhoneLabel}
                           </label>
                           <input
                             id="claim-phone-bind"
@@ -422,7 +427,7 @@ export function PlayerPassportView({
                             required
                             value={phoneInput}
                             onChange={(e) => setPhoneInput(e.target.value)}
-                            placeholder={bn.playerPassport.claimPhonePlaceholder}
+                            placeholder={dict.playerPassport.claimPhonePlaceholder}
                             className="min-h-[48px] w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                           />
                         </div>
@@ -433,7 +438,7 @@ export function PlayerPassportView({
                           htmlFor="claim-code"
                           className="block text-sm font-medium text-foreground"
                         >
-                          {bn.playerPassport.claimCodeLabel}
+                          {dict.playerPassport.claimCodeLabel}
                         </label>
                         <input
                           id="claim-code"
@@ -441,7 +446,7 @@ export function PlayerPassportView({
                           required
                           value={claimCodeInput}
                           onChange={(e) => setClaimCodeInput(e.target.value)}
-                          placeholder={bn.playerPassport.claimCodePlaceholder}
+                          placeholder={dict.playerPassport.claimCodePlaceholder}
                           className="min-h-[48px] w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                         />
                       </div>
@@ -464,12 +469,12 @@ export function PlayerPassportView({
                   {isClaiming ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>{bn.playerPassport.claiming}</span>
+                      <span>{dict.playerPassport.claiming}</span>
                     </>
                   ) : (
                     <>
                       <ShieldCheck className="h-4 w-4" />
-                      <span>{bn.playerPassport.claimSubmitBtn}</span>
+                      <span>{dict.playerPassport.claimSubmitBtn}</span>
                     </>
                   )}
                 </button>
@@ -484,35 +489,35 @@ export function PlayerPassportView({
         <div className="mb-3 flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
             <Trophy className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-            <span>{bn.playerPassport.careerStatsTitle}</span>
+            <span>{dict.playerPassport.careerStatsTitle}</span>
           </h2>
-          <InfoHint content="সকল টুর্নামেন্ট ও ম্যাচের সমন্বিত ক্যারিয়ার পারফরম্যান্স।" />
+          <InfoHint content={dict.playerPassport.careerStatsTitle} />
         </div>
 
         <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
           <StatTile
-            label={bn.playerPassport.statMatches}
-            value={toBengaliDigits(passport.careerStats.matchesPlayed)}
+            label={dict.playerPassport.statMatches}
+            value={formatDigits(passport.careerStats.matchesPlayed, locale)}
           />
           <StatTile
-            label={bn.playerPassport.statRuns}
-            value={toBengaliDigits(passport.careerStats.runs)}
+            label={dict.playerPassport.statRuns}
+            value={formatDigits(passport.careerStats.runs, locale)}
           />
           <StatTile
-            label={bn.playerPassport.statHighScore}
+            label={dict.playerPassport.statHighScore}
             value={highScoreText}
           />
           <StatTile
-            label={bn.playerPassport.statWickets}
-            value={toBengaliDigits(passport.careerStats.wickets)}
+            label={dict.playerPassport.statWickets}
+            value={formatDigits(passport.careerStats.wickets, locale)}
           />
           <StatTile
-            label={bn.playerPassport.statBestBowling}
+            label={dict.playerPassport.statBestBowling}
             value={bestBowlingText}
           />
           <StatTile
-            label={bn.playerPassport.statMom}
-            value={toBengaliDigits(passport.careerStats.momCount)}
+            label={dict.playerPassport.statMom}
+            value={formatDigits(passport.careerStats.momCount, locale)}
             highlight={passport.careerStats.momCount > 0}
           />
         </div>
@@ -522,12 +527,12 @@ export function PlayerPassportView({
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-5">
         <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-foreground">
           <Award className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-          <span>{bn.playerPassport.recentMatchesTitle}</span>
+          <span>{dict.playerPassport.recentMatchesTitle}</span>
         </h2>
 
         {passport.recentMatches.length === 0 ? (
           <p className="py-4 text-center text-sm text-muted-foreground">
-            {bn.playerPassport.noMatchesYet}
+            {dict.playerPassport.noMatchesYet}
           </p>
         ) : (
           <div className="space-y-2.5">
@@ -544,14 +549,14 @@ export function PlayerPassportView({
                     </p>
                     <p className="truncate text-sm font-semibold text-foreground">
                       {m.teamName}
-                      {m.opponentName ? ` vs ${m.opponentName}` : ""}
+                      {m.opponentName ? ` ${dict.match.vs} ${m.opponentName}` : ""}
                     </p>
                   </div>
 
                   {m.isMom && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">
                       <Award className="h-3 w-3" />
-                      {bn.playerPassport.momTag}
+                      {dict.playerPassport.momTag}
                     </span>
                   )}
                 </div>
@@ -559,27 +564,27 @@ export function PlayerPassportView({
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   {m.ballsFaced > 0 || m.runs > 0 ? (
                     <span>
-                      {bn.playerPassport.battingLabel}{" "}
+                      {dict.playerPassport.battingLabel}{" "}
                       <strong className="text-foreground">
-                        {toBengaliDigits(m.runs)}
+                        {formatDigits(m.runs, locale)}
                         {!m.isOut && m.ballsFaced > 0 ? "*" : ""}
                       </strong>{" "}
-                      ({toBengaliDigits(m.ballsFaced)})
+                      ({formatDigits(m.ballsFaced, locale)})
                     </span>
                   ) : null}
 
                   {m.ballsBowled > 0 || m.wickets > 0 ? (
                     <span>
-                      {bn.playerPassport.bowlingLabel}{" "}
+                      {dict.playerPassport.bowlingLabel}{" "}
                       <strong className="text-foreground">
-                        {toBengaliDigits(m.wickets)}/{toBengaliDigits(m.runsConceded)}
+                        {formatDigits(m.wickets, locale)}/{formatDigits(m.runsConceded, locale)}
                       </strong>
                     </span>
                   ) : null}
 
                   {m.dateIso && (
                     <span className="ml-auto text-[11px]">
-                      {formatBanglaDate(m.dateIso)}
+                      {formatLocalizedDate(m.dateIso, locale)}
                     </span>
                   )}
                 </div>
@@ -592,12 +597,12 @@ export function PlayerPassportView({
       {/* Enrolled Teams / Tournaments */}
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-5">
         <h2 className="mb-3 text-base font-bold text-foreground">
-          {bn.playerPassport.teamsTitle}
+          {dict.playerPassport.teamsTitle}
         </h2>
 
         {passport.teams.length === 0 ? (
           <p className="py-3 text-center text-sm text-muted-foreground">
-            {bn.playerPassport.noTeamsYet}
+            {dict.playerPassport.noTeamsYet}
           </p>
         ) : (
           <div className="space-y-2">
@@ -612,7 +617,7 @@ export function PlayerPassportView({
                     {t.teamName}
                     {t.jerseyNo !== null && (
                       <span className="ml-2 text-xs font-normal text-muted-foreground">
-                        #{toBengaliDigits(t.jerseyNo)}
+                        #{formatDigits(t.jerseyNo, locale)}
                       </span>
                     )}
                   </p>

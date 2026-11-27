@@ -1,6 +1,9 @@
+import React, { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Hind_Siliguri } from "next/font/google";
 import { bn } from "@/lib/i18n/bn";
+import { getServerLocale } from "@/lib/i18n/server";
+import { LocaleProvider } from "@/components/i18n/locale-provider";
 import "./globals.css";
 
 const hindSiliguri = Hind_Siliguri({
@@ -70,6 +73,11 @@ export const metadata: Metadata = {
   },
 };
 
+async function LocaleWrapper({ children }: { children: React.ReactNode }) {
+  const locale = await getServerLocale();
+  return <LocaleProvider initialLocale={locale}>{children}</LocaleProvider>;
+}
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -78,7 +86,9 @@ export default function RootLayout({
   return (
     <html lang="bn" className={`${hindSiliguri.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans bg-background text-foreground">
-        {children}
+        <Suspense fallback={<LocaleProvider>{children}</LocaleProvider>}>
+          <LocaleWrapper>{children}</LocaleWrapper>
+        </Suspense>
       </body>
     </html>
   );

@@ -140,13 +140,15 @@ describe("Step 3 Minimal UI Redesign - Public & Player Passport Views", () => {
 
     expect(headerContent).toContain("sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200");
     expect(headerContent).toContain("<Suspense");
-    expect(headerContent).toContain("await auth()");
+    expect(headerContent).toContain("auth()");
+    expect(headerContent).toContain("getServerLocale()");
     expect(headerContent).toContain("OrganizerProfileMenu");
+    expect(headerContent).toContain("LanguageToggle");
     expect(headerContent).toContain("min-h-[44px]");
     expect(headerContent).toContain('href="/tournaments"');
     expect(headerContent).toContain('href="/organizer/tournaments/new"');
-    expect(headerContent).toContain("aria-label={bn.tournament.createTournament}");
-    expect(headerContent).toContain("title={bn.tournament.createTournament}");
+    expect(headerContent).toContain("aria-label={dict.tournament.createTournament}");
+    expect(headerContent).toContain("title={dict.tournament.createTournament}");
     expect(headerContent).toContain(
       "bg-emerald-600 text-white hover:bg-emerald-700 rounded-full min-h-[44px] min-w-[44px]"
     );
@@ -154,9 +156,15 @@ describe("Step 3 Minimal UI Redesign - Public & Player Passport Views", () => {
 
     const homePath = resolve(process.cwd(), "src/app/page.tsx");
     const homeContent = readFileSync(homePath, "utf-8");
+    const landingSectionsPath = resolve(
+      process.cwd(),
+      "src/components/public/landing-sections.tsx"
+    );
+    const landingSectionsContent = readFileSync(landingSectionsPath, "utf-8");
     expect(homeContent).toContain("PublicTopHeader");
     expect(homeContent).toContain("max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8");
-    expect(homeContent).toContain('<h1 className="sr-only">');
+    expect(homeContent).toContain("LandingSrHeading");
+    expect(landingSectionsContent).toContain('<h1 className="sr-only">');
     expect(homeContent).toContain("bg-slate-50");
     expect(homeContent).not.toContain("heroTitle");
     expect(homeContent).not.toContain("heroSubtitle");

@@ -12,8 +12,8 @@ import {
   Target,
   CircleDot,
 } from "lucide-react";
-import { bn } from "@/lib/i18n/bn";
-import { toBengaliDigits } from "@/lib/format/bangla";
+import { formatDigits } from "@/lib/i18n/config";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
 import {
   PublicMatchScorecardData,
   PublicLiveBallDto,
@@ -51,6 +51,8 @@ export function LiveScorecardShell({
   isStaff,
   isFinalMatch,
 }: LiveScorecardShellProps) {
+  const locale = useLocale();
+  const dict = useDict();
   const [scorecard, setScorecard] =
     useState<PublicMatchScorecardData>(initialData);
   const [liveOver, setLiveOver] =
@@ -352,7 +354,7 @@ export function LiveScorecardShell({
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2">
             <span className="font-extrabold text-foreground">
-              {bn.publicHub.matchNoPrefix} {match.formattedMatchNo}
+              {dict.publicHub.matchNoPrefix} {match.formattedMatchNo}
             </span>
             <span>•</span>
             <span className="font-semibold text-emerald-700 dark:text-emerald-400">
@@ -463,12 +465,12 @@ export function LiveScorecardShell({
             <div className="flex items-center gap-2">
               <span className="size-2 rounded-full bg-emerald-400 animate-ping inline-block" />
               <span className="text-xs font-black tracking-wider text-emerald-400 uppercase">
-                {isMatchLive ? bn.publicHub.liveIndicator : bn.publicHub.recentBalls}
+                {isMatchLive ? dict.publicHub.liveIndicator : dict.publicHub.recentBalls}
               </span>
             </div>
             {liveOver && (
               <span className="text-xs font-semibold text-slate-400">
-                {bn.publicHub.thisOver}: {toBengaliDigits(liveOver.overNo + 1)}
+                {dict.publicHub.thisOver}: {formatDigits(liveOver.overNo + 1, locale)}
               </span>
             )}
           </div>
@@ -490,13 +492,13 @@ export function LiveScorecardShell({
                       : "bg-slate-800 text-slate-100 border-slate-700"
                   )}
                 >
-                  {toBengaliDigits(b.label)}
+                  {formatDigits(b.label, locale)}
                 </span>
               ))}
             </div>
           ) : (
             <div className="text-xs text-slate-400 italic">
-              {bn.publicHub.noBallsYet}
+              {dict.publicHub.noBallsYet}
             </div>
           )}
 
@@ -506,7 +508,7 @@ export function LiveScorecardShell({
               {currentBatters && (
                 <div className="space-y-1">
                   <span className="text-[10px] uppercase font-bold text-slate-400">
-                    {bn.publicHub.currentBatters}
+                    {dict.publicHub.currentBatters}
                   </span>
                   <div className="space-y-0.5">
                     {currentBatters.striker && (
@@ -516,8 +518,8 @@ export function LiveScorecardShell({
                           <span>{currentBatters.striker.name} *</span>
                         </span>
                         <span className="font-mono text-slate-300">
-                          {toBengaliDigits(currentBatters.striker.runs)} (
-                          {toBengaliDigits(currentBatters.striker.balls)})
+                          {formatDigits(currentBatters.striker.runs, locale)} (
+                          {formatDigits(currentBatters.striker.balls, locale)})
                         </span>
                       </div>
                     )}
@@ -525,8 +527,8 @@ export function LiveScorecardShell({
                       <div className="flex items-center justify-between text-slate-400">
                         <span>{currentBatters.nonStriker.name}</span>
                         <span className="font-mono">
-                          {toBengaliDigits(currentBatters.nonStriker.runs)} (
-                          {toBengaliDigits(currentBatters.nonStriker.balls)})
+                          {formatDigits(currentBatters.nonStriker.runs, locale)} (
+                          {formatDigits(currentBatters.nonStriker.balls, locale)})
                         </span>
                       </div>
                     )}
@@ -537,14 +539,14 @@ export function LiveScorecardShell({
               {currentBowler && (
                 <div className="space-y-1 sm:border-l sm:border-slate-800 sm:pl-3">
                   <span className="text-[10px] uppercase font-bold text-slate-400">
-                    {bn.publicHub.currentBowler}
+                    {dict.publicHub.currentBowler}
                   </span>
                   <div className="flex items-center justify-between text-slate-200">
                     <span className="font-bold">{currentBowler.name}</span>
                     <span className="font-mono text-slate-300">
-                      {toBengaliDigits(currentBowler.overs)} ও•{" "}
-                      {toBengaliDigits(currentBowler.wickets)}/
-                      {toBengaliDigits(currentBowler.runsConceded)}
+                      {formatDigits(currentBowler.overs, locale)} {dict.match.oversUnit} •{" "}
+                      {formatDigits(currentBowler.wickets, locale)}/
+                      {formatDigits(currentBowler.runsConceded, locale)}
                     </span>
                   </div>
                 </div>
@@ -558,33 +560,33 @@ export function LiveScorecardShell({
               <div className="flex items-center gap-2">
                 <Target className="size-4 text-emerald-400" />
                 <span>
-                  {bn.publicHub.target}:{" "}
+                  {dict.publicHub.target}:{" "}
                   <strong className="text-white text-sm">
-                    {toBengaliDigits(chase.target)}
+                    {formatDigits(chase.target, locale)}
                   </strong>
                 </span>
               </div>
               <div className="flex items-center gap-1.5 text-slate-300">
                 <span>
-                  {bn.publicHub.needRuns}{" "}
+                  {dict.publicHub.needRuns}{" "}
                   <strong className="text-emerald-400 font-extrabold">
-                    {toBengaliDigits(chase.ballsRemaining)}
+                    {formatDigits(chase.ballsRemaining, locale)}
                   </strong>{" "}
-                  {bn.publicHub.inBalls}{" "}
+                  {dict.publicHub.inBalls}{" "}
                   <strong className="text-white font-extrabold">
-                    {toBengaliDigits(chase.requiredRuns)}
+                    {formatDigits(chase.requiredRuns, locale)}
                   </strong>{" "}
-                  {bn.publicHub.runs}
+                  {dict.publicHub.runs}
                 </span>
                 {chase.requiredRunRate !== null && (
                   <span className="ml-1 text-slate-400 text-[11px]">
-                    ({bn.publicHub.rrr}:{" "}
-                    {toBengaliDigits(chase.requiredRunRate.toFixed(2))})
+                    ({dict.publicHub.rrr}:{" "}
+                    {formatDigits(chase.requiredRunRate.toFixed(2), locale)})
                   </span>
                 )}
                 <InfoHint
-                  label="টার্গেট ও রান রেট"
-                  content={`টার্গেট: ${toBengaliDigits(chase.target)} রান। প্রয়োজনীয় রান রেট (RRR): ${toBengaliDigits(chase.requiredRunRate?.toFixed(2) ?? "—")}`}
+                  label={`${dict.publicHub.target} & ${dict.publicHub.rrr}`}
+                  content={`${dict.publicHub.target}: ${formatDigits(chase.target, locale)} ${dict.match.runsUnit}. ${dict.publicHub.rrr}: ${formatDigits(chase.requiredRunRate?.toFixed(2) ?? "—", locale)}`}
                 />
               </div>
             </div>
@@ -602,7 +604,7 @@ export function LiveScorecardShell({
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300">
-                  {bn.publicHub.momAward}
+                  {dict.publicHub.momAward}
                 </span>
                 {match.momPlayer.khelaghorId && (
                   <span className="text-xs text-muted-foreground font-mono">
@@ -624,7 +626,7 @@ export function LiveScorecardShell({
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <div>
               <span className="text-xs font-semibold text-muted-foreground">
-                {bn.publicHub.innings1}
+                {dict.publicHub.innings1}
               </span>
               <h3 className="font-extrabold text-base text-foreground">
                 {innings1.battingTeam?.name}
@@ -641,18 +643,18 @@ export function LiveScorecardShell({
           {innings1.batters.length > 0 && (
             <div className="space-y-2">
               <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wide">
-                {bn.publicHub.battingCard}
+                {dict.publicHub.battingCard}
               </h4>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-muted/50 text-muted-foreground">
                     <tr>
-                      <th className="py-2 px-3">{bn.leaderboard.player}</th>
-                      <th className="py-2 px-2 text-right">{bn.leaderboard.runs}</th>
-                      <th className="py-2 px-2 text-right">{bn.leaderboard.ballsFaced}</th>
-                      <th className="py-2 px-2 text-right">{bn.leaderboard.fours}</th>
-                      <th className="py-2 px-2 text-right">{bn.leaderboard.sixes}</th>
-                      <th className="py-2 px-3 text-right">{bn.leaderboard.strikeRate}</th>
+                      <th className="py-2 px-3">{dict.leaderboard.player}</th>
+                      <th className="py-2 px-2 text-right">{dict.leaderboard.runs}</th>
+                      <th className="py-2 px-2 text-right">{dict.leaderboard.ballsFaced}</th>
+                      <th className="py-2 px-2 text-right">{dict.leaderboard.fours}</th>
+                      <th className="py-2 px-2 text-right">{dict.leaderboard.sixes}</th>
+                      <th className="py-2 px-3 text-right">{dict.leaderboard.strikeRate}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -695,18 +697,18 @@ export function LiveScorecardShell({
           {innings1.bowlers.length > 0 && (
             <div className="space-y-2 pt-2">
               <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wide">
-                {bn.publicHub.bowlingCard}
+                {dict.publicHub.bowlingCard}
               </h4>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-muted/50 text-muted-foreground">
                     <tr>
-                      <th className="py-2 px-3">{bn.leaderboard.player}</th>
-                      <th className="py-2 px-2 text-right">{bn.leaderboard.overs}</th>
-                      <th className="py-2 px-2 text-right">{bn.leaderboard.maidens}</th>
-                      <th className="py-2 px-2 text-right">{bn.leaderboard.runsConceded}</th>
-                      <th className="py-2 px-2 text-right">{bn.leaderboard.wickets}</th>
-                      <th className="py-2 px-3 text-right">{bn.leaderboard.economy}</th>
+                      <th className="py-2 px-3">{dict.leaderboard.player}</th>
+                      <th className="py-2 px-2 text-right">{dict.leaderboard.overs}</th>
+                      <th className="py-2 px-2 text-right">{dict.leaderboard.maidens}</th>
+                      <th className="py-2 px-2 text-right">{dict.leaderboard.runsConceded}</th>
+                      <th className="py-2 px-2 text-right">{dict.leaderboard.wickets}</th>
+                      <th className="py-2 px-3 text-right">{dict.leaderboard.economy}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -746,7 +748,7 @@ export function LiveScorecardShell({
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <div>
               <span className="text-xs font-semibold text-muted-foreground">
-                {bn.publicHub.innings2}
+                {dict.publicHub.innings2}
               </span>
               <h3 className="font-extrabold text-base text-foreground">
                 {innings2.battingTeam?.name}
@@ -763,18 +765,18 @@ export function LiveScorecardShell({
           {innings2.batters.length > 0 && (
             <div className="space-y-2">
               <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wide">
-                {bn.publicHub.battingCard}
+                {dict.publicHub.battingCard}
               </h4>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-muted/50 text-muted-foreground">
                     <tr>
-                      <th className="py-2 px-3">{bn.leaderboard.player}</th>
-                      <th className="py-2 px-2 text-right">{bn.leaderboard.runs}</th>
-                      <th className="py-2 px-2 text-right">{bn.leaderboard.ballsFaced}</th>
-                      <th className="py-2 px-2 text-right">{bn.leaderboard.fours}</th>
-                      <th className="py-2 px-2 text-right">{bn.leaderboard.sixes}</th>
-                      <th className="py-2 px-3 text-right">{bn.leaderboard.strikeRate}</th>
+                      <th className="py-2 px-3">{dict.leaderboard.player}</th>
+                      <th className="py-2 px-2 text-right">{dict.leaderboard.runs}</th>
+                      <th className="py-2 px-2 text-right">{dict.leaderboard.ballsFaced}</th>
+                      <th className="py-2 px-2 text-right">{dict.leaderboard.fours}</th>
+                      <th className="py-2 px-2 text-right">{dict.leaderboard.sixes}</th>
+                      <th className="py-2 px-3 text-right">{dict.leaderboard.strikeRate}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -817,18 +819,18 @@ export function LiveScorecardShell({
           {innings2.bowlers.length > 0 && (
             <div className="space-y-2 pt-2">
               <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wide">
-                {bn.publicHub.bowlingCard}
+                {dict.publicHub.bowlingCard}
               </h4>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-muted/50 text-muted-foreground">
                     <tr>
-                      <th className="py-2 px-3">{bn.leaderboard.player}</th>
-                      <th className="py-2 px-2 text-right">{bn.leaderboard.overs}</th>
-                      <th className="py-2 px-2 text-right">{bn.leaderboard.maidens}</th>
-                      <th className="py-2 px-2 text-right">{bn.leaderboard.runsConceded}</th>
-                      <th className="py-2 px-2 text-right">{bn.leaderboard.wickets}</th>
-                      <th className="py-2 px-3 text-right">{bn.leaderboard.economy}</th>
+                      <th className="py-2 px-3">{dict.leaderboard.player}</th>
+                      <th className="py-2 px-2 text-right">{dict.leaderboard.overs}</th>
+                      <th className="py-2 px-2 text-right">{dict.leaderboard.maidens}</th>
+                      <th className="py-2 px-2 text-right">{dict.leaderboard.runsConceded}</th>
+                      <th className="py-2 px-2 text-right">{dict.leaderboard.wickets}</th>
+                      <th className="py-2 px-3 text-right">{dict.leaderboard.economy}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -869,7 +871,7 @@ export function LiveScorecardShell({
           className="text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-1"
         >
           <ChevronLeft className="size-4" />
-          <span>{bn.publicHub.backToTournament}</span>
+          <span>{dict.publicHub.backToTournament}</span>
         </Link>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
