@@ -6,7 +6,8 @@ import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { getTeamJoinDetails, TeamServiceError } from "@/lib/team/team-service";
 import { PlayerJoinShell } from "./player-join-shell";
-import { bn } from "@/lib/i18n/bn";
+import { getServerLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/config";
 
 export async function generateMetadata({
   params,
@@ -14,10 +15,12 @@ export async function generateMetadata({
   params: Promise<{ joinCode: string }>;
 }): Promise<Metadata> {
   const { joinCode } = await params;
+  const locale = await getServerLocale();
+  const dict = getDictionary(locale);
   try {
     const data = await getTeamJoinDetails(joinCode);
-    const title = `${data.team.name} দলে যোগ দিন | ${data.tournament.name}`;
-    const description = `"${data.tournament.name}" টুর্নামেন্টে "${data.team.name}" দলের সদস্য হতে সরাসরি যোগ দিন।`;
+    const title = dict.playerJoin.metaTitle(data.team.name, data.tournament.name);
+    const description = dict.playerJoin.metaDescription(data.team.name, data.tournament.name);
 
     return {
       title,
@@ -29,7 +32,7 @@ export async function generateMetadata({
     };
   } catch {
     return {
-      title: `${bn.playerJoin.pageTitle} | ${bn.app.name}`,
+      title: `${dict.playerJoin.pageTitle} | ${dict.app.name}`,
       robots: {
         index: false,
         follow: false,

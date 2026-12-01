@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { getTeamByJoinCode, TeamServiceError } from "@/lib/team/team-service";
 import { SquadForm } from "./squad-form";
 import { bn } from "@/lib/i18n/bn";
+import { getDictionary } from "@/lib/i18n/config";
+import { getServerLocale } from "@/lib/i18n/server";
+import { LanguageToggle } from "@/components/i18n/language-toggle";
 
 export const metadata: Metadata = {
   title: `${bn.squad.captainSquadTitle} | ${bn.app.name}`,
@@ -19,6 +22,8 @@ interface SquadPageProps {
 
 async function SquadContent({ params }: SquadPageProps) {
   const { joinCode } = await params;
+  const locale = await getServerLocale();
+  const dict = getDictionary(locale);
 
   let data;
   try {
@@ -36,10 +41,13 @@ async function SquadContent({ params }: SquadPageProps) {
   return (
     <div className="min-h-screen bg-slate-50/60 py-6 px-3 sm:px-4 dark:bg-slate-950 font-sans">
       <div className="mx-auto max-w-lg space-y-4">
+        <div className="flex justify-end">
+          <LanguageToggle />
+        </div>
         {/* Header Branding */}
         <div className="text-center space-y-1">
           <span className="inline-block text-xs font-bold tracking-wider text-emerald-600 uppercase">
-            {bn.app.name} • {bn.squad.captainSquadTitle}
+            {dict.app.name} • {dict.squad.captainSquadTitle}
           </span>
           <h1 className="text-xl font-black tracking-tight text-foreground sm:text-2xl">
             {data.team.name}

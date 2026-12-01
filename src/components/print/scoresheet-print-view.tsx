@@ -3,8 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toBengaliDigits } from "@/lib/format/bangla";
-import { bn } from "@/lib/i18n/bn";
+import { formatDigits } from "@/lib/i18n/config";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
 import type { ScoresheetData } from "@/lib/print/scoresheet-service";
 import { Button } from "@/components/ui/button";
 import { Printer, ChevronLeft } from "lucide-react";
@@ -14,6 +14,8 @@ interface ScoresheetPrintViewProps {
 }
 
 export function ScoresheetPrintView({ data }: ScoresheetPrintViewProps) {
+  const dict = useDict();
+  const locale = useLocale();
   const router = useRouter();
   const { tournament, availableMatches, selectedMatch } = data;
   const { rules } = tournament;
@@ -55,11 +57,11 @@ export function ScoresheetPrintView({ data }: ScoresheetPrintViewProps) {
               className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >
               <ChevronLeft className="size-4" />
-              <span>{bn.common.back}</span>
+              <span>{dict.common.back}</span>
             </Link>
             <span className="text-slate-300 dark:text-slate-700">|</span>
             <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
-              {bn.scoresheet.title}
+              {dict.scoresheet.title}
             </span>
           </div>
 
@@ -67,7 +69,7 @@ export function ScoresheetPrintView({ data }: ScoresheetPrintViewProps) {
             {/* Match Selector */}
             <div className="flex items-center gap-1.5 text-xs">
               <label htmlFor="match-select" className="font-medium text-slate-700 dark:text-slate-300">
-                {bn.scoresheet.matchLabel}
+                {dict.scoresheet.matchLabel}
               </label>
               <select
                 id="match-select"
@@ -75,7 +77,7 @@ export function ScoresheetPrintView({ data }: ScoresheetPrintViewProps) {
                 onChange={handleMatchChange}
                 className="min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-800 dark:text-slate-200 shadow-2xs focus:border-emerald-600 focus:outline-hidden"
               >
-                <option value="">-- {bn.scoresheet.blankSheetOption} --</option>
+                <option value="">-- {dict.scoresheet.blankSheetOption} --</option>
                 {availableMatches.map((m) => (
                   <option key={m.id} value={m.id}>
                     ম্যাচ {m.formattedMatchNo}: {m.teamAName} বনাম {m.teamBName} ({m.roundName})
@@ -92,7 +94,7 @@ export function ScoresheetPrintView({ data }: ScoresheetPrintViewProps) {
               className="min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white gap-2 text-xs font-bold shadow-xs active:scale-[0.99]"
             >
               <Printer className="size-4" />
-              <span>{bn.scoresheet.printBtn}</span>
+              <span>{dict.scoresheet.printBtn}</span>
             </Button>
           </div>
         </div>
@@ -100,7 +102,7 @@ export function ScoresheetPrintView({ data }: ScoresheetPrintViewProps) {
         {/* Print Tip */}
         <div className="mx-auto max-w-[210mm] pt-2">
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            💡 {bn.scoresheet.printTips}
+            💡 {dict.scoresheet.printTips}
           </p>
         </div>
       </div>
@@ -159,10 +161,10 @@ export function ScoresheetPrintView({ data }: ScoresheetPrintViewProps) {
                 {selectedMatch ? ` • ম্যাচ ${selectedMatch.formattedMatchNo}` : ""}
               </div>
               <div className="text-[9px] font-medium pt-0.5">
-                {toBengaliDigits(rules.oversPerMatch)} ওভার • {toBengaliDigits(rules.playersPerTeam)} জন খেলোয়াড়
+                {formatDigits(rules.oversPerMatch, locale)} ওভার • {formatDigits(rules.playersPerTeam, locale)} জন খেলোয়াড়
               </div>
               <div className="text-[8px] text-slate-600 print:text-black">
-                সর্বোচ্চ বোলার কোটা: {toBengaliDigits(rules.maxBowlerOvers)} ওভার
+                সর্বোচ্চ বোলার কোটা: {formatDigits(rules.maxBowlerOvers, locale)} ওভার
               </div>
             </div>
           </div>
@@ -265,6 +267,7 @@ function InningsScoresheetSection({
   overBoxesCount,
   ballsPerOverCount = 6,
 }: InningsSectionProps) {
+  const locale = useLocale();
   // Pre-fill existing players or render empty slots
   const batterRows = Array.from({ length: batterRowsCount }, (_, idx) => {
     const p = players[idx];
@@ -278,7 +281,7 @@ function InningsScoresheetSection({
     <div className="page-break-avoid border border-black p-1 space-y-1">
       {/* Innings Title Bar */}
       <div className="flex items-center justify-between bg-black text-white px-1.5 py-0.5 text-[10px] font-bold">
-        <span>{toBengaliDigits(inningsNumber)}ম ইনিংস ব্যাটিং: {teamName}</span>
+        <span>{formatDigits(inningsNumber, locale)}ম ইনিংস ব্যাটিং: {teamName}</span>
         <span className="text-[9px] font-normal text-slate-200 print:text-white">
           মোট রান: ________ / ____ উইকেট &nbsp; (ওভার: ________)
         </span>
@@ -302,7 +305,7 @@ function InningsScoresheetSection({
           {batterRows.map((row) => (
             <tr key={row.index} className="border-b border-black h-[17px]">
               <td className="border border-black font-semibold text-[8px]">
-                {toBengaliDigits(row.index)}
+                {formatDigits(row.index, locale)}
               </td>
               <td className="border border-black text-left px-1 truncate font-medium">
                 {row.name ? (
@@ -338,7 +341,7 @@ function InningsScoresheetSection({
           <span className="font-bold text-[8.5px] mr-1">পতন:</span>
           {Array.from({ length: Math.min(batterRowsCount - 1, 9) }, (_, i) => (
             <span key={i} className="border-r border-slate-300 last:border-none pr-0.5">
-              {toBengaliDigits(i + 1)}[ &nbsp; / &nbsp; ]
+              {formatDigits(i + 1, locale)}[ &nbsp; / &nbsp; ]
             </span>
           ))}
         </div>
@@ -387,7 +390,7 @@ function InningsScoresheetSection({
             {Array.from({ length: overBoxesCount }, (_, overIdx) => (
               <div key={overIdx} className="flex items-center text-[7.5px] gap-1 justify-between">
                 <span className="font-bold w-[28px] text-right">
-                  ওভার {toBengaliDigits(overIdx + 1)}:
+                  ওভার {formatDigits(overIdx + 1, locale)}:
                 </span>
                 <div className="flex items-center gap-0.5">
                   {Array.from({ length: ballsPerOverCount }, (_, ballIdx) => (

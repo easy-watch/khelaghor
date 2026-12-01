@@ -11,8 +11,8 @@ import {
   Sparkles,
   Camera,
 } from "lucide-react";
-import { bn } from "@/lib/i18n/bn";
-import { toBengaliDigits } from "@/lib/format/bangla";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
+import { formatDigits } from "@/lib/i18n/config";
 import {
   CropArea,
   CompressCropResult,
@@ -40,6 +40,8 @@ export function PhotoCropperModal({
   onClose,
   onCropComplete,
 }: PhotoCropperModalProps) {
+  const dict = useDict();
+  const locale = useLocale();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
 
@@ -69,7 +71,7 @@ export function PhotoCropperModal({
       setErrorMessage(null);
     };
     img.onerror = () => {
-      setErrorMessage(bn.photoUpload.cropFailedError);
+      setErrorMessage(dict.photoUpload.cropFailedError);
     };
     img.src = imageSrc;
   }, [isOpen, imageSrc]);
@@ -265,7 +267,7 @@ export function PhotoCropperModal({
     const img = imageRef.current;
     const cropArea = calculateCurrentCropArea();
     if (!img || !cropArea) {
-      setErrorMessage(bn.photoUpload.cropFailedError);
+      setErrorMessage(dict.photoUpload.cropFailedError);
       return;
     }
 
@@ -282,7 +284,7 @@ export function PhotoCropperModal({
       onClose();
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : bn.photoUpload.cropFailedError
+        err instanceof Error ? err.message : dict.photoUpload.cropFailedError
       );
     } finally {
       setIsProcessing(false);
@@ -316,17 +318,17 @@ export function PhotoCropperModal({
                 id="cropper-dialog-title"
                 className="text-base font-extrabold text-slate-900 dark:text-slate-100 leading-tight"
               >
-                {bn.photoUpload.cropperTitle}
+                {dict.photoUpload.cropperTitle}
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {bn.photoUpload.cropperSubtitle}
+                {dict.photoUpload.cropperSubtitle}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label={bn.photoUpload.cancelBtn}
+            aria-label={dict.photoUpload.cancelBtn}
             className="size-10 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           >
             <X className="size-5" />
@@ -338,7 +340,7 @@ export function PhotoCropperModal({
           <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-2.5 flex items-start gap-2 text-xs text-amber-900 dark:text-amber-200">
             <ShieldAlert className="size-4 shrink-0 text-amber-600 mt-0.5" />
             <p className="text-[11px] leading-tight font-medium">
-              {bn.photoUpload.u18Notice}
+              {dict.photoUpload.u18Notice}
             </p>
           </div>
         )}
@@ -359,7 +361,7 @@ export function PhotoCropperModal({
           />
           <div className="absolute bottom-2 left-0 right-0 text-center pointer-events-none">
             <span className="text-[10px] bg-slate-900/80 text-slate-300 px-2 py-0.5 rounded-full backdrop-blur-xs font-medium">
-              {bn.photoUpload.dragHint}
+              {dict.photoUpload.dragHint}
             </span>
           </div>
         </div>
@@ -374,7 +376,7 @@ export function PhotoCropperModal({
               onClick={handleZoomOut}
               disabled={zoom <= 1.0}
               className="size-12 min-h-[48px] min-w-[48px] rounded-xl shrink-0"
-              title={bn.photoUpload.zoomOut}
+              title={dict.photoUpload.zoomOut}
             >
               <ZoomOut className="size-5" />
             </Button>
@@ -393,7 +395,7 @@ export function PhotoCropperModal({
               <div className="flex justify-between text-[10px] text-slate-400 font-mono pt-1">
                 <span>১.০x</span>
                 <span className="font-bold text-emerald-600">
-                  {toBengaliDigits(zoom.toFixed(1))}x
+                  {formatDigits(zoom.toFixed(1), locale)}x
                 </span>
                 <span>৩.০x</span>
               </div>
@@ -406,7 +408,7 @@ export function PhotoCropperModal({
               onClick={handleZoomIn}
               disabled={zoom >= 3.0}
               className="size-12 min-h-[48px] min-w-[48px] rounded-xl shrink-0"
-              title={bn.photoUpload.zoomIn}
+              title={dict.photoUpload.zoomIn}
             >
               <ZoomIn className="size-5" />
             </Button>
@@ -417,7 +419,7 @@ export function PhotoCropperModal({
               size="icon"
               onClick={handleReset}
               className="size-12 min-h-[48px] min-w-[48px] rounded-xl shrink-0 text-slate-500"
-              title={bn.photoUpload.reset}
+              title={dict.photoUpload.reset}
             >
               <RotateCcw className="size-4" />
             </Button>
@@ -428,7 +430,7 @@ export function PhotoCropperModal({
         <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 flex items-center justify-between text-xs">
           <div className="space-y-0.5">
             <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
-              {bn.photoUpload.originalSizeLabel}{" "}
+              {dict.photoUpload.originalSizeLabel}{" "}
               <strong className="text-slate-700 dark:text-slate-300 font-mono">
                 {originalSizeText}
               </strong>
@@ -436,7 +438,7 @@ export function PhotoCropperModal({
             <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1">
               <Sparkles className="size-3 shrink-0" />
               <span>
-                {bn.photoUpload.compressedSizeLabel}{" "}
+                {dict.photoUpload.compressedSizeLabel}{" "}
                 <strong className="font-mono">{compressedSizeText}</strong>
               </span>
             </span>
@@ -445,10 +447,10 @@ export function PhotoCropperModal({
           <div className="flex items-center gap-2">
             {reductionPercent !== null && reductionPercent > 0 && (
               <div className="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 font-extrabold text-[11px] border border-emerald-200 dark:border-emerald-800">
-                {toBengaliDigits(reductionPercent)}% ছাড়
+                {formatDigits(reductionPercent, locale)}% ছাড়
               </div>
             )}
-            <InfoHint content={bn.photoUpload.compressionHint} label="কম্প্রেশন তথ্য" />
+            <InfoHint content={dict.photoUpload.compressionHint} label="কম্প্রেশন তথ্য" />
           </div>
         </div>
 
@@ -467,7 +469,7 @@ export function PhotoCropperModal({
             disabled={isProcessing}
             className="flex-1 h-12 min-h-[48px] text-sm font-semibold rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
-            {bn.photoUpload.cancelBtn}
+            {dict.photoUpload.cancelBtn}
           </Button>
 
           <Button
@@ -477,11 +479,11 @@ export function PhotoCropperModal({
             className="flex-1 h-12 min-h-[48px] text-sm font-extrabold gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs"
           >
             {isProcessing ? (
-              <span>{bn.photoUpload.compressing}</span>
+              <span>{dict.photoUpload.compressing}</span>
             ) : (
               <>
                 <Check className="size-4" />
-                <span>{bn.photoUpload.saveAndUploadBtn}</span>
+                <span>{dict.photoUpload.saveAndUploadBtn}</span>
               </>
             )}
           </Button>

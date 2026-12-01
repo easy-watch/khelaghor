@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { bn } from "@/lib/i18n/bn";
+import { getServerLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/config";
 import {
   getScoresheetData,
   ScoresheetServiceError,
@@ -12,13 +13,17 @@ import { ScoresheetPrintView } from "@/components/print/scoresheet-print-view";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = {
-  title: `A4 পেপার স্কোরশিট | ${bn.app.name}`,
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getServerLocale();
+  const dict = getDictionary(locale);
+  return {
+    title: `${dict.scoresheet.printBtn} | ${dict.app.name}`,
+    robots: {
+      index: false,
+      follow: false,
+    },
+  };
+}
 
 interface PrintSheetPageProps {
   params: Promise<{ id: string }>;
@@ -62,7 +67,7 @@ async function PrintSheetContent({
               href={`/organizer/tournaments/${tournamentId}`}
               className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
             >
-              {bn.common.back}
+              {"←"}
             </Link>
           </div>
         </div>
@@ -82,7 +87,7 @@ export default function OrganizerPrintSheetPage({
     <Suspense
       fallback={
         <div className="min-h-screen flex items-center justify-center p-8 text-sm text-muted-foreground bg-slate-50">
-          {bn.common.loading}
+          {"..."}
         </div>
       }
     >

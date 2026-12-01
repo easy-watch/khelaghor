@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { bn } from "@/lib/i18n/bn";
-import { toBengaliDigits } from "@/lib/format/bangla";
+import { formatDigits } from "@/lib/i18n/config";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -80,6 +80,8 @@ export function SquadForm({
   initialSquad,
   isLocked,
 }: SquadFormProps) {
+  const dict = useDict();
+  const locale = useLocale();
   const maxPlayers = tournament.playersPerTeam || 9;
 
   // Initialize rows from initialSquad or default empty rows
@@ -173,7 +175,7 @@ export function SquadForm({
     // Validate that at least one player with a valid name is present
     const validPlayers = rows.filter((r) => r.name.trim().length > 0);
     if (validPlayers.length === 0) {
-      setErrorMsg(bn.squad.enterPlayerName);
+      setErrorMsg(dict.squad.enterPlayerName);
       return;
     }
 
@@ -205,14 +207,14 @@ export function SquadForm({
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || bn.common.error);
+        throw new Error(data.error || dict.common.error);
       }
 
-      setSuccessMsg(bn.squad.squadSubmitted);
+      setSuccessMsg(dict.squad.squadSubmitted);
       // Smooth scroll to top
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : bn.common.error;
+      const msg = err instanceof Error ? err.message : dict.common.error;
       setErrorMsg(msg);
     } finally {
       setIsSubmitting(false);
@@ -239,12 +241,12 @@ export function SquadForm({
               {isLocked ? (
                 <Badge variant="destructive" className="gap-1 text-xs">
                   <Lock className="size-3" />
-                  {bn.squad.squadLocked}
+                  {dict.squad.squadLocked}
                 </Badge>
               ) : (
                 <Badge variant="outline" className="gap-1 border-emerald-200 text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300 text-xs">
                   <ShieldCheck className="size-3" />
-                  {bn.teams.squadOpenBadge}
+                  {dict.teams.squadOpenBadge}
                 </Badge>
               )}
             </div>
@@ -259,9 +261,9 @@ export function SquadForm({
 
           <div className="flex items-center justify-between text-xs text-muted-foreground border-t border-border pt-2.5">
             <span>
-              {bn.squad.playersCount}{" "}
+              {dict.squad.playersCount}{" "}
               <strong className="text-foreground font-semibold">
-                {toBengaliDigits(filledCount)} / {toBengaliDigits(maxPlayers)} জন
+                {formatDigits(filledCount, locale)} / {formatDigits(maxPlayers, locale)} জন
               </strong>
             </span>
             <span className="font-mono text-slate-500">
@@ -276,8 +278,8 @@ export function SquadForm({
         <div className="rounded-2xl border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 p-4 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
           <Lock className="size-4 shrink-0 text-amber-700 dark:text-amber-400 mt-0.5" />
           <div>
-            <h4 className="font-bold">{bn.squad.squadLocked}</h4>
-            <p className="mt-0.5 leading-relaxed">{bn.squad.squadLockedDesc}</p>
+            <h4 className="font-bold">{dict.squad.squadLocked}</h4>
+            <p className="mt-0.5 leading-relaxed">{dict.squad.squadLockedDesc}</p>
           </div>
         </div>
       )}
@@ -287,7 +289,7 @@ export function SquadForm({
         <div className="rounded-2xl border border-rose-300 bg-rose-50 dark:bg-rose-950/30 dark:border-rose-900 p-4 text-xs text-rose-900 dark:text-rose-200 flex items-start gap-2">
           <AlertCircle className="size-4 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
           <div>
-            <h4 className="font-bold">{bn.common.error}</h4>
+            <h4 className="font-bold">{dict.common.error}</h4>
             <p className="mt-0.5">{errorMsg}</p>
           </div>
         </div>
@@ -322,10 +324,10 @@ export function SquadForm({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                      {toBengaliDigits(idx + 1)}
+                      {formatDigits(idx + 1, locale)}
                     </span>
                     <span className="text-xs font-bold text-foreground">
-                      খেলোয়াড় {toBengaliDigits(idx + 1)}
+                      খেলোয়াড় {formatDigits(idx + 1, locale)}
                     </span>
                   </div>
 
@@ -346,7 +348,7 @@ export function SquadForm({
                           row.isCaptain ? "text-amber-600 fill-amber-500" : "text-slate-400"
                         }`}
                       />
-                      <span>{bn.squad.isCaptain}</span>
+                      <span>{dict.squad.isCaptain}</span>
                     </button>
 
                     {/* Card Preview Button (for named players) */}
@@ -369,7 +371,7 @@ export function SquadForm({
                             location: row.area,
                           });
                         }}
-                        title={bn.playerCard.viewSquadCardBtn}
+                        title={dict.playerCard.viewSquadCardBtn}
                         className="inline-flex items-center gap-1 px-2.5 min-h-[44px] rounded-xl text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 transition-colors cursor-pointer"
                       >
                         <CreditCard className="size-3.5" />
@@ -383,8 +385,8 @@ export function SquadForm({
                         type="button"
                         onClick={() => handleRemovePlayer(idx)}
                         className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-slate-400 hover:text-rose-600 rounded-xl transition-colors cursor-pointer"
-                        title={bn.squad.removePlayer}
-                        aria-label={bn.squad.removePlayer}
+                        title={dict.squad.removePlayer}
+                        aria-label={dict.squad.removePlayer}
                       >
                         <Trash2 className="size-4" />
                       </button>
@@ -397,7 +399,7 @@ export function SquadForm({
                   <input
                     type="text"
                     disabled={isLocked}
-                    placeholder={bn.squad.enterPlayerName}
+                    placeholder={dict.squad.enterPlayerName}
                     value={row.name}
                     onChange={(e) => handleRowChange(idx, "name", e.target.value)}
                     required
@@ -420,10 +422,10 @@ export function SquadForm({
                       }
                       className="w-full h-11 px-2.5 rounded-xl border border-input bg-background text-xs sm:text-sm font-medium text-foreground focus:outline-hidden focus:ring-2 focus:ring-emerald-500 disabled:opacity-75"
                     >
-                      <option value="ALL_ROUNDER">{bn.squad.roleAllRounder}</option>
-                      <option value="BATTER">{bn.squad.roleBatter}</option>
-                      <option value="BOWLER">{bn.squad.roleBowler}</option>
-                      <option value="WICKET_KEEPER">{bn.squad.roleWicketKeeper}</option>
+                      <option value="ALL_ROUNDER">{dict.squad.roleAllRounder}</option>
+                      <option value="BATTER">{dict.squad.roleBatter}</option>
+                      <option value="BOWLER">{dict.squad.roleBowler}</option>
+                      <option value="WICKET_KEEPER">{dict.squad.roleWicketKeeper}</option>
                     </select>
                   </div>
 
@@ -431,7 +433,7 @@ export function SquadForm({
                     <input
                       type="number"
                       disabled={isLocked}
-                      placeholder={bn.squad.jerseyNoPlaceholder}
+                      placeholder={dict.squad.jerseyNoPlaceholder}
                       value={row.jerseyNo}
                       onChange={(e) => handleRowChange(idx, "jerseyNo", e.target.value)}
                       min={0}
@@ -447,7 +449,7 @@ export function SquadForm({
                     <input
                       type="text"
                       disabled={isLocked}
-                      placeholder={bn.squad.areaPlaceholder}
+                      placeholder={dict.squad.areaPlaceholder}
                       value={row.area}
                       onChange={(e) => handleRowChange(idx, "area", e.target.value)}
                       className="w-full h-11 px-2.5 rounded-xl border border-input bg-background text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-emerald-500 disabled:opacity-75"
@@ -458,7 +460,7 @@ export function SquadForm({
                     <input
                       type="text"
                       disabled={isLocked}
-                      placeholder={bn.squad.khelaghorIdPlaceholder}
+                      placeholder={dict.squad.khelaghorIdPlaceholder}
                       value={row.khelaghorId}
                       onChange={(e) => handleRowChange(idx, "khelaghorId", e.target.value.toUpperCase())}
                       className="w-full h-11 pl-2.5 pr-8 rounded-xl border border-input bg-background text-xs sm:text-sm font-mono uppercase text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-emerald-500 disabled:opacity-75"
@@ -483,7 +485,7 @@ export function SquadForm({
                     className="size-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                   />
                   <div className="text-xs">
-                    <span className="font-semibold text-foreground">{bn.squad.isMinor}</span>
+                    <span className="font-semibold text-foreground">{dict.squad.isMinor}</span>
                     <span className="text-[11px] text-muted-foreground ml-1.5">(ছবি ও তথ্য সুরক্ষিত থাকবে)</span>
                   </div>
                 </label>
@@ -503,7 +505,7 @@ export function SquadForm({
                 className="w-full sm:w-auto h-12 text-xs sm:text-sm font-semibold gap-1.5 border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 hover:bg-emerald-50/50 text-slate-700 dark:text-slate-300 rounded-xl cursor-pointer"
               >
                 <Plus className="size-4" />
-                <span>{bn.squad.addPlayer}</span>
+                <span>{dict.squad.addPlayer}</span>
               </Button>
             )}
 
@@ -512,7 +514,7 @@ export function SquadForm({
               disabled={isSubmitting}
               className="w-full sm:flex-1 h-12 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-xs gap-2 cursor-pointer"
             >
-              <span>{isSubmitting ? bn.squad.updating : bn.squad.submitSquad}</span>
+              <span>{isSubmitting ? dict.squad.updating : dict.squad.submitSquad}</span>
             </Button>
           </div>
         )}

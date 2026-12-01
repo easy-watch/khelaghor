@@ -1,4 +1,5 @@
-import { toBengaliDigits } from "@/lib/format/bangla";
+import { formatDigits } from "@/lib/i18n/config";
+import { type Locale } from "@/lib/i18n/config";
 
 export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 630;
@@ -530,7 +531,8 @@ function drawCardWatermark(ctx: CanvasRenderingContext2D) {
  */
 export async function renderFixtureCardToCanvas(
   canvas: HTMLCanvasElement,
-  data: FixtureCardData
+  data: FixtureCardData,
+  locale: Locale = "bn"
 ): Promise<void> {
   await waitForBanglaFonts();
 
@@ -543,7 +545,7 @@ export async function renderFixtureCardToCanvas(
 
   drawCardBackground(ctx);
 
-  const roundBadge = `${data.roundName} • ম্যাচ ${toBengaliDigits(data.matchNo)}`;
+  const roundBadge = `${data.roundName} • ম্যাচ ${formatDigits(data.matchNo, locale)}`;
   drawCardHeader(ctx, data.tournamentName, roundBadge);
 
   // Match Hero Announcement Banner
@@ -669,7 +671,8 @@ export async function renderFixtureCardToCanvas(
  */
 export async function renderDayFixtureListCardToCanvas(
   canvas: HTMLCanvasElement,
-  data: DayFixtureListCardData
+  data: DayFixtureListCardData,
+  locale: Locale = "bn"
 ): Promise<void> {
   await waitForBanglaFonts();
 
@@ -699,7 +702,7 @@ export async function renderDayFixtureListCardToCanvas(
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(
-    `📅  ${data.title || "আজকের খেলার সূচি"} (${toBengaliDigits(data.matches.length)}টি ম্যাচ)`,
+    `📅  ${data.title || "আজকের খেলার সূচি"} (${formatDigits(data.matches.length, locale)}টি ম্যাচ)`,
     CARD_WIDTH / 2,
     115
   );
@@ -745,7 +748,7 @@ export async function renderDayFixtureListCardToCanvas(
       ctx.font = getCanvasFont(700, 16);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(`ম্যাচ ${toBengaliDigits(m.matchNo)}`, rowX + 62, y + 34);
+      ctx.fillText(`ম্যাচ ${formatDigits(m.matchNo, locale)}`, rowX + 62, y + 34);
 
       // Teams
       ctx.fillStyle = "#ffffff";
@@ -806,7 +809,7 @@ export async function renderDayFixtureListCardToCanvas(
       ctx.font = getCanvasFont(700, 14);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(`ম্যাচ ${toBengaliDigits(m.matchNo)}`, x + 47, y + 29);
+      ctx.fillText(`ম্যাচ ${formatDigits(m.matchNo, locale)}`, x + 47, y + 29);
 
       // Matchup
       ctx.fillStyle = "#ffffff";
@@ -840,7 +843,8 @@ export async function renderDayFixtureListCardToCanvas(
  */
 export async function renderResultCardToCanvas(
   canvas: HTMLCanvasElement,
-  data: ResultCardData
+  data: ResultCardData,
+  locale: Locale = "bn"
 ): Promise<void> {
   await waitForBanglaFonts();
 
@@ -853,7 +857,7 @@ export async function renderResultCardToCanvas(
 
   drawCardBackground(ctx);
 
-  const roundBadge = `${data.roundName} • ম্যাচ ${toBengaliDigits(data.matchNo)}`;
+  const roundBadge = `${data.roundName} • ম্যাচ ${formatDigits(data.matchNo, locale)}`;
   drawCardHeader(ctx, data.tournamentName, roundBadge);
 
   // Match Time & Venue Bar
@@ -1024,7 +1028,8 @@ export async function renderResultCardToCanvas(
  */
 export async function renderChampionCardToCanvas(
   canvas: HTMLCanvasElement,
-  data: ChampionCardData
+  data: ChampionCardData,
+  locale: Locale = "bn"
 ): Promise<void> {
   await waitForBanglaFonts();
 
@@ -1129,7 +1134,7 @@ export async function renderChampionCardToCanvas(
   ctx.font = getCanvasFont(600, 20);
   ctx.fillText(venueText, CARD_WIDTH - 85, summaryBoxY + 45);
 
-  const teamCountText = `${toBengaliDigits(data.totalTeams || 24)} দলের নকআউট ক্রিকেট টুর্নামেন্ট`;
+  const teamCountText = `${formatDigits(data.totalTeams || 24, locale)} দলের নকআউট ক্রিকেট টুর্নামেন্ট`;
   ctx.fillStyle = "#a7f3d0";
   ctx.font = getCanvasFont(500, 18);
   ctx.fillText(teamCountText, CARD_WIDTH - 85, summaryBoxY + 85);
@@ -1217,7 +1222,8 @@ export async function renderChampionCardToCanvas(
  */
 export async function renderPointsTableCardToCanvas(
   canvas: HTMLCanvasElement,
-  data: PointsTableCardData
+  data: PointsTableCardData,
+  locale: Locale = "bn"
 ): Promise<void> {
   await waitForBanglaFonts();
 
@@ -1340,7 +1346,7 @@ export async function renderPointsTableCardToCanvas(
       ctx.fillStyle = "#94a3b8";
       ctx.font = getCanvasFont(700, 16);
     }
-    ctx.fillText(toBengaliDigits(s.rank), colX.pos, rowMidY);
+    ctx.fillText(formatDigits(s.rank, locale), colX.pos, rowMidY);
 
     // Team Name
     ctx.textAlign = "left";
@@ -1361,18 +1367,18 @@ export async function renderPointsTableCardToCanvas(
     ctx.font = getCanvasFont(600, 16);
 
     ctx.fillStyle = "#cbd5e1";
-    ctx.fillText(toBengaliDigits(s.played), colX.played, rowMidY);
+    ctx.fillText(formatDigits(s.played, locale), colX.played, rowMidY);
 
     ctx.fillStyle = "#34d399";
-    ctx.fillText(toBengaliDigits(s.won), colX.won, rowMidY);
+    ctx.fillText(formatDigits(s.won, locale), colX.won, rowMidY);
 
     ctx.fillStyle = "#f87171";
-    ctx.fillText(toBengaliDigits(s.lost), colX.lost, rowMidY);
+    ctx.fillText(formatDigits(s.lost, locale), colX.lost, rowMidY);
 
     // Points
     ctx.fillStyle = "#fbbf24";
     ctx.font = getCanvasFont(800, 20);
-    ctx.fillText(toBengaliDigits(s.points), colX.points, rowMidY);
+    ctx.fillText(formatDigits(s.points, locale), colX.points, rowMidY);
 
     // NRR
     ctx.textAlign = "right";
@@ -1456,7 +1462,8 @@ export function formatBowlingStyleBn(style?: string | null): string | null {
  */
 export async function renderPlayerCardToCanvas(
   canvas: HTMLCanvasElement,
-  data: PlayerOfficialCardData
+  data: PlayerOfficialCardData,
+  locale: Locale = "bn"
 ): Promise<void> {
   await waitForBanglaFonts();
 
@@ -1570,7 +1577,7 @@ export async function renderPlayerCardToCanvas(
   ctx.textBaseline = "middle";
 
   if (data.jerseyNo !== null && data.jerseyNo !== undefined && String(data.jerseyNo).trim() !== "") {
-    ctx.fillText(`জার্সি #${toBengaliDigits(data.jerseyNo)}`, avatarCenterX, jerseyY + jerseyH / 2);
+    ctx.fillText(`জার্সি #${formatDigits(data.jerseyNo, locale)}`, avatarCenterX, jerseyY + jerseyH / 2);
   } else {
     ctx.fillText("ভেরিফাইড প্লেয়ার পাসপোর্ট", avatarCenterX, jerseyY + jerseyH / 2);
   }
@@ -1702,19 +1709,19 @@ export async function renderPlayerCardToCanvas(
   if (data.stats) {
     // 5 Columns: Matches, Runs, Wickets, High Score, MoM
     const statCols = [
-      { label: "ম্যাচ", value: toBengaliDigits(data.stats.matches ?? 0) },
-      { label: "মোট রান", value: toBengaliDigits(data.stats.runs ?? 0) },
-      { label: "উইকেট", value: toBengaliDigits(data.stats.wickets ?? 0) },
+      { label: "ম্যাচ", value: formatDigits(data.stats.matches ?? 0, locale) },
+      { label: "মোট রান", value: formatDigits(data.stats.runs ?? 0, locale) },
+      { label: "উইকেট", value: formatDigits(data.stats.wickets ?? 0, locale) },
       {
         label: "সেরা স্কোর",
         value:
           data.stats.highScore !== undefined && data.stats.highScore !== null
-            ? toBengaliDigits(data.stats.highScore)
+            ? formatDigits(data.stats.highScore, locale)
             : "-",
       },
       {
         label: "ম্যাচ সেরা",
-        value: toBengaliDigits(data.stats.momCount ?? 0),
+        value: formatDigits(data.stats.momCount ?? 0, locale),
         highlight: true,
       },
     ];

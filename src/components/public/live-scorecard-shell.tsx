@@ -230,8 +230,8 @@ export function LiveScorecardShell({
     };
   }, [matchId, isMatchFinished]);
 
-  const teamAName = match.teamA?.name ?? "দল ১";
-  const teamBName = match.teamB?.name ?? "দল ২";
+  const teamAName = match.teamA?.name ?? dict.cards.team1Fallback;
+  const teamBName = match.teamB?.name ?? dict.cards.team2Fallback;
 
   const teamAScore =
     innings1?.battingTeam?.id === match.teamA?.id
@@ -260,16 +260,24 @@ export function LiveScorecardShell({
     const parts: string[] = [];
     if (momBatter && momBatter.runs > 0) {
       parts.push(
-        `${momBatter.formattedBallsFaced} বলে ${momBatter.formattedRuns}${!momBatter.isOut ? "*" : ""} রান`
+        dict.scorecard.momBatterSummary(
+          formatDigits(momBatter.ballsFaced, locale),
+          formatDigits(momBatter.runs, locale),
+          !momBatter.isOut
+        )
       );
     }
     if (momBowler && momBowler.ballsBowled > 0) {
       parts.push(
-        `${momBowler.formattedOvers} ওভারে ${momBowler.formattedWickets}/${momBowler.formattedRunsConceded}`
+        dict.scorecard.momBowlerSummary(
+          formatDigits(momBowler.overs, locale),
+          formatDigits(momBowler.wickets, locale),
+          formatDigits(momBowler.runsConceded, locale)
+        )
       );
     }
     momStatsSummary =
-      parts.length > 0 ? parts.join(" এবং ") : "ম্যাচজয়ী অলরাউন্ড পারফরম্যান্স";
+      parts.length > 0 ? parts.join(dict.scorecard.andJoiner) : dict.cards.momDefaultSummary;
   }
 
   // Display balls: either live over balls, or recent balls fallback
@@ -307,7 +315,7 @@ export function LiveScorecardShell({
               )}
             >
               <Printer className="size-3.5" />
-              <span className="hidden sm:inline">স্কোরশিট</span>
+              <span className="hidden sm:inline">{dict.scorecard.scoresheetBtn}</span>
             </Link>
           )}
           <MatchCardButton
@@ -320,10 +328,10 @@ export function LiveScorecardShell({
             variant="compact"
           />
           <ShareButton
-            title={`${teamAName} বনাম ${teamBName} (${match.roundName})`}
+            title={`${teamAName} ${dict.cards.vs} ${teamBName} (${match.roundName})`}
             text={
               match.resultText ??
-              `${teamAName} বনাম ${teamBName} ম্যাচের স্কোরকার্ড`
+              dict.scorecard.shareMatchText(teamAName, teamBName)
             }
             url={matchShareUrl}
             variant="compact"
@@ -366,13 +374,13 @@ export function LiveScorecardShell({
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 text-[11px] font-black border border-rose-300 animate-pulse ml-1">
                 <span className="size-1.5 rounded-full bg-rose-600 animate-ping inline-block" />
                 <Radio className="size-3" />
-                <span>লাইভ</span>
+                <span>{dict.scorecard.liveBadge}</span>
               </span>
             )}
             {isMatchLive && (
               <InfoHint
-                label="লাইভ আপডেট তথ্য"
-                content="পেজটি খোলা থাকলে প্রতি ১২ সেকেন্ডে স্বয়ংক্রিয়ভাবে নতুন বল ও স্কোর আপডেট হবে।"
+                label={dict.scorecard.liveUpdateInfoLabel}
+                content={dict.scorecard.liveUpdateInfoContent}
               />
             )}
           </div>
@@ -886,10 +894,10 @@ export function LiveScorecardShell({
             className="flex-1 sm:flex-none"
           />
           <ShareButton
-            title={`${teamAName} বনাম ${teamBName} (${match.roundName})`}
+            title={`${teamAName} ${dict.cards.vs} ${teamBName} (${match.roundName})`}
             text={
               match.resultText ??
-              `${teamAName} বনাম ${teamBName} স্কোরকার্ড`
+              dict.scorecard.shareMatchText(teamAName, teamBName)
             }
             url={matchShareUrl}
             variant="outline"

@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import * as Sentry from "@sentry/nextjs";
 import { AlertTriangle, RotateCcw, Home } from "lucide-react";
-import { bn } from "@/lib/i18n/bn";
+import { useDict } from "@/components/i18n/locale-provider";
 
 export default function ErrorPage({
   error,
@@ -13,6 +13,8 @@ export default function ErrorPage({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const dict = useDict();
+
   useEffect(() => {
     Sentry.captureException(error);
   }, [error]);
@@ -24,10 +26,10 @@ export default function ErrorPage({
           <AlertTriangle className="h-7 w-7" />
         </div>
         <h1 className="text-xl font-bold text-foreground">
-          {bn.errorPages.errorTitle}
+          {dict.errorPages.errorTitle}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground break-words">
-          {bn.errorPages.errorDesc}
+          {dict.errorPages.errorDesc}
         </p>
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
@@ -37,7 +39,7 @@ export default function ErrorPage({
             className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-500 active:scale-[0.99] cursor-pointer"
           >
             <RotateCcw className="h-4 w-4 shrink-0" />
-            <span>{bn.errorPages.retryBtn}</span>
+            <span>{dict.errorPages.retryBtn}</span>
           </button>
 
           <Link
@@ -45,7 +47,7 @@ export default function ErrorPage({
             className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 py-3 text-sm font-semibold text-foreground transition hover:bg-muted"
           >
             <Home className="h-4 w-4 shrink-0" />
-            <span>{bn.errorPages.homeBtn}</span>
+            <span>{dict.errorPages.homeBtn}</span>
           </Link>
         </div>
       </div>

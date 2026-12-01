@@ -4,15 +4,20 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getMatchForQuickResult } from "@/lib/match/quick-result-service";
 import { QuickResultForm } from "./quick-result-form";
-import { bn } from "@/lib/i18n/bn";
+import { getServerLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/config";
 
-export const metadata: Metadata = {
-  title: `${bn.quickResult.title} | ${bn.app.name}`,
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getServerLocale();
+  const dict = getDictionary(locale);
+  return {
+    title: `${dict.quickResult.title} | ${dict.app.name}`,
+    robots: {
+      index: false,
+      follow: false,
+    },
+  };
+}
 
 interface QuickResultPageProps {
   params: Promise<{ id: string; matchId: string }>;
@@ -58,7 +63,7 @@ export default function QuickResultPage({ params }: QuickResultPageProps) {
     <Suspense
       fallback={
         <div className="p-8 text-center text-sm text-muted-foreground">
-          {bn.common.loading}
+          {"..."}
         </div>
       }
     >

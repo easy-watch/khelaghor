@@ -9,14 +9,22 @@ import {
   FounderStatsSkeleton,
 } from "./founder-stats-view";
 
-export const metadata = {
-  title: "ফাউন্ডার অ্যানালিটিক্স | খেলাঘর",
-  description: "খেলাঘর প্ল্যাটফর্ম মেট্রিক্স ও গ্রোথ ট্র্যাকার",
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+import type { Metadata } from "next";
+import { getServerLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/config";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getServerLocale();
+  const dict = getDictionary(locale);
+  return {
+    title: `${dict.founder.pageTitle} | ${dict.app.name}`,
+    description: dict.founder.pageSubtitle,
+    robots: {
+      index: false,
+      follow: false,
+    },
+  };
+}
 
 async function FounderProtectedContent() {
   const session = await auth();

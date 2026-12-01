@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { ShareCardModal } from "./share-card-modal";
 import { ChampionCardData } from "@/lib/cards/canvas-card";
-import { bn } from "@/lib/i18n/bn";
+import { useDict } from "@/components/i18n/locale-provider";
 import { Trophy, Sparkles } from "lucide-react";
 
 export interface ChampionCardButtonProps {
@@ -40,6 +40,7 @@ export function ChampionCardButton({
   variant = "banner",
   className = "",
 }: ChampionCardButtonProps) {
+  const dict = useDict();
   const [isOpen, setIsOpen] = useState(false);
 
   const championData: ChampionCardData = {
@@ -76,7 +77,7 @@ export function ChampionCardButton({
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-black/20 text-yellow-100">
-                    {bn.cards.championCardTitle}
+                    {dict.cards.championCardTitle}
                   </span>
                 </div>
                 <h3 className="text-lg sm:text-2xl font-black tracking-tight text-white drop-shadow-xs">
@@ -84,7 +85,7 @@ export function ChampionCardButton({
                 </h3>
                 {runnerUpTeamName && (
                   <p className="text-xs text-amber-100 font-semibold">
-                    রানার-আপ: {runnerUpTeamName}
+                    {dict.cards.runnerUpLabel}: {runnerUpTeamName}
                   </p>
                 )}
               </div>
@@ -92,7 +93,7 @@ export function ChampionCardButton({
 
             <div className="shrink-0 flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-xs font-bold text-xs transition-colors">
               <Sparkles className="size-4" />
-              <span className="hidden sm:inline">{bn.cards.championCardBtn}</span>
+              <span className="hidden sm:inline">{dict.cards.championCardBtn}</span>
             </div>
           </div>
         </div>
@@ -103,7 +104,7 @@ export function ChampionCardButton({
           className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm shadow-xs transition-colors active:scale-[0.99] ${className}`}
         >
           <Trophy className="size-4" />
-          <span>{bn.cards.championCardBtn}</span>
+          <span>{dict.cards.championCardBtn}</span>
         </button>
       )}
 

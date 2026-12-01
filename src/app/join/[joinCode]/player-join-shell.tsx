@@ -22,8 +22,9 @@ import {
   CreditCard,
   Loader2,
 } from "lucide-react";
-import { bn } from "@/lib/i18n/bn";
-import { toBengaliDigits } from "@/lib/format/bangla";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
+import { LanguageToggle } from "@/components/i18n/language-toggle";
+import { formatDigits } from "@/lib/i18n/config";
 import { detectEmbeddedWebView, getAndroidChromeIntentUrl } from "@/lib/webview";
 import { TeamJoinDetails } from "@/lib/team/team-service";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -84,6 +85,8 @@ export function PlayerJoinShell({
   userPlayer,
   isLoggedIn,
 }: PlayerJoinShellProps) {
+  const dict = useDict();
+  const locale = useLocale();
   const { team, tournament, squad, isLocked, maxPlayers } = teamData;
   const isSquadFull = squad.length >= maxPlayers;
 
@@ -215,7 +218,7 @@ export function PlayerJoinShell({
       const blob = await exportCanvasToWebp(canvas, 0.85);
       const filename = `khelaghor-player-${playerCardData.khelaghorId || "card"}`;
       downloadWebpBlob(blob, filename);
-      setCardStatusMessage(bn.playerCard.downloadSuccess);
+      setCardStatusMessage(dict.playerCard.downloadSuccess);
       setTimeout(() => setCardStatusMessage(null), 3000);
     } catch (err) {
       console.error("Player card download failed:", err);
@@ -236,7 +239,7 @@ export function PlayerJoinShell({
     });
 
     const shareUrl = typeof window !== "undefined" ? window.location.href : "";
-    const shareText = bn.playerCard.shareTemplate(
+    const shareText = dict.playerCard.shareTemplate(
       playerCardData.playerName,
       playerCardData.khelaghorId,
       playerCardData.playingRole,
@@ -317,13 +320,13 @@ export function PlayerJoinShell({
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || bn.common.error);
+        throw new Error(data.error || dict.common.error);
       }
 
       setJoinedResult(data);
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : bn.common.error
+        err instanceof Error ? err.message : dict.common.error
       );
     } finally {
       setLoading(false);
@@ -349,13 +352,13 @@ export function PlayerJoinShell({
             <div className="flex items-center gap-2 font-bold text-sm text-amber-900 dark:text-amber-300">
               <AlertTriangle className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
               <span>
-                {bn.playerJoin.webviewWarningTitle(
+                {dict.playerJoin.webviewWarningTitle(
                   detectedAppName || "In-App"
                 )}
               </span>
             </div>
             <p className="text-[11px] text-amber-800/90 dark:text-amber-300/80 leading-relaxed">
-              {bn.playerJoin.webviewWarningDesc}
+              {dict.playerJoin.webviewWarningDesc}
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {chromeIntentUrl && (
@@ -367,7 +370,7 @@ export function PlayerJoinShell({
                   )}
                 >
                   <ExternalLink className="size-3.5" />
-                  <span>{bn.playerJoin.openInExternalBrowser}</span>
+                  <span>{dict.playerJoin.openInExternalBrowser}</span>
                 </a>
               )}
               <Button
@@ -380,18 +383,22 @@ export function PlayerJoinShell({
                 {copiedLink ? (
                   <>
                     <Check className="size-3.5 text-emerald-600" />
-                    <span>{bn.playerJoin.inviteLinkCopied}</span>
+                    <span>{dict.playerJoin.inviteLinkCopied}</span>
                   </>
                 ) : (
                   <>
                     <Copy className="size-3.5" />
-                    <span>{bn.playerJoin.copyInviteLink}</span>
+                    <span>{dict.playerJoin.copyInviteLink}</span>
                   </>
                 )}
               </Button>
             </div>
           </div>
         )}
+
+        <div className="flex justify-end">
+          <LanguageToggle />
+        </div>
 
         {/* 2. Team Branding Card (Crisp white surface, minimal subtle borders) */}
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs text-center space-y-3">
@@ -409,7 +416,7 @@ export function PlayerJoinShell({
               <span>{team.name}</span>
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {bn.playerJoin.subheading(team.name, tournament.name)}
+              {dict.playerJoin.subheading(team.name, tournament.name)}
             </p>
           </div>
 
@@ -417,8 +424,8 @@ export function PlayerJoinShell({
             <div className="flex items-center gap-1">
               <Users className="size-3.5 text-slate-400" />
               <span>
-                স্কোয়াড: {toBengaliDigits(squad.length)} /{" "}
-                {toBengaliDigits(maxPlayers)} জন
+                স্কোয়াড: {formatDigits(squad.length, locale)} /{" "}
+                {formatDigits(maxPlayers, locale)} জন
               </span>
             </div>
             {team.captainName && (
@@ -439,16 +446,16 @@ export function PlayerJoinShell({
 
             <div className="space-y-1">
               <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                {bn.playerJoin.joinSuccessTitle}
+                {dict.playerJoin.joinSuccessTitle}
               </h2>
               <p className="text-xs text-slate-600 dark:text-slate-300">
-                {bn.playerJoin.joinSuccessDesc(team.name)}
+                {dict.playerJoin.joinSuccessDesc(team.name)}
               </p>
             </div>
 
             <div className="bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl p-3 inline-block mx-auto text-center space-y-0.5">
               <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
-                {bn.playerJoin.khelaghorIdBadge}
+                {dict.playerJoin.khelaghorIdBadge}
               </span>
               <span className="text-base font-black font-mono text-emerald-700 dark:text-emerald-400 tracking-wider">
                 {joinedResult.player.khelaghorId}
@@ -458,7 +465,7 @@ export function PlayerJoinShell({
             {/* 1:1 Photo Cropper & Direct R2 Uploader */}
             <div className="py-2 flex flex-col items-center border-t border-slate-100 dark:border-slate-800">
               <span className="text-xs font-bold text-slate-600 dark:text-slate-300 mb-2">
-                {bn.photoUpload.uploadPhotoTitle}
+                {dict.photoUpload.uploadPhotoTitle}
               </span>
               <PlayerPhotoUploader
                 playerId={joinedResult.player.id}
@@ -494,10 +501,10 @@ export function PlayerJoinShell({
               <div className="space-y-0.5 text-center">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center justify-center gap-1.5">
                   <CreditCard className="size-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>{bn.playerCard.previewTitle}</span>
+                  <span>{dict.playerCard.previewTitle}</span>
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  {bn.playerCard.previewSubtitle}
+                  {dict.playerCard.previewSubtitle}
                 </p>
               </div>
 
@@ -506,13 +513,13 @@ export function PlayerJoinShell({
                 {isPlayerCardRendering || !playerCardDataUrl ? (
                   <div className="flex flex-col items-center gap-2 text-slate-400">
                     <Loader2 className="size-7 animate-spin text-emerald-500" />
-                    <span className="text-xs font-semibold">{bn.playerCard.generating}</span>
+                    <span className="text-xs font-semibold">{dict.playerCard.generating}</span>
                   </div>
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={playerCardDataUrl}
-                    alt={bn.playerCard.title}
+                    alt={dict.playerCard.title}
                     className="w-full h-full object-contain"
                   />
                 )}
@@ -538,7 +545,7 @@ export function PlayerJoinShell({
                   ) : (
                     <Download className="size-4" />
                   )}
-                  <span>{bn.playerCard.downloadCardBtn}</span>
+                  <span>{dict.playerCard.downloadCardBtn}</span>
                 </Button>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -550,7 +557,7 @@ export function PlayerJoinShell({
                     className="w-full h-11 text-xs font-semibold gap-2 rounded-xl border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
                   >
                     <Send className="size-3.5" />
-                    <span>{bn.playerCard.shareCardWhatsApp}</span>
+                    <span>{dict.playerCard.shareCardWhatsApp}</span>
                   </Button>
 
                   <Button
@@ -561,7 +568,7 @@ export function PlayerJoinShell({
                     className="w-full h-11 text-xs font-semibold gap-1.5 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
                   >
                     <Share2 className="size-3.5" />
-                    <span>{bn.playerCard.viewModalBtn}</span>
+                    <span>{dict.playerCard.viewModalBtn}</span>
                   </Button>
                 </div>
               </div>
@@ -575,7 +582,7 @@ export function PlayerJoinShell({
                   "w-full h-11 text-xs font-semibold gap-1.5 border-slate-200 dark:border-slate-700 rounded-xl"
                 )}
               >
-                <span>{bn.playerJoin.viewTournamentBtn}</span>
+                <span>{dict.playerJoin.viewTournamentBtn}</span>
                 <ArrowRight className="size-3.5" />
               </Link>
             </div>
@@ -588,7 +595,7 @@ export function PlayerJoinShell({
             </div>
             <div className="space-y-1">
               <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                {bn.playerJoin.alreadyInSquad}
+                {dict.playerJoin.alreadyInSquad}
               </h2>
               <p className="text-xs text-slate-500">
                 আপনি ইতিপূর্বে এই দলের স্কোয়াড তালিকায় অন্তর্ভুক্ত হয়েছেন।
@@ -601,7 +608,7 @@ export function PlayerJoinShell({
                 "h-10 text-xs font-semibold gap-1.5 border-slate-200 dark:border-slate-700 rounded-xl"
               )}
             >
-              <span>{bn.playerJoin.viewSquadBtn}</span>
+              <span>{dict.playerJoin.viewSquadBtn}</span>
               <ChevronRight className="size-4" />
             </Link>
           </div>
@@ -613,7 +620,7 @@ export function PlayerJoinShell({
             </div>
             <div className="space-y-1">
               <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                {bn.playerJoin.squadLocked}
+                {dict.playerJoin.squadLocked}
               </h2>
               <p className="text-xs text-slate-500 leading-relaxed">
                 ম্যাচ শুরু হয়ে যাওয়ায় বা আয়োজক কর্তৃক স্কোয়াড লক থাকায় নতুন সদস্য নেওয়া বন্ধ রয়েছে।
@@ -626,7 +633,7 @@ export function PlayerJoinShell({
                 "h-10 text-xs font-semibold border-slate-200 dark:border-slate-700 rounded-xl"
               )}
             >
-              <span>{bn.playerJoin.viewTournamentBtn}</span>
+              <span>{dict.playerJoin.viewTournamentBtn}</span>
             </Link>
           </div>
         ) : isSquadFull ? (
@@ -637,10 +644,10 @@ export function PlayerJoinShell({
             </div>
             <div className="space-y-1">
               <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                {bn.playerJoin.squadFull}
+                {dict.playerJoin.squadFull}
               </h2>
               <p className="text-xs text-slate-500 leading-relaxed">
-                দলের নির্ধারিত {toBengaliDigits(maxPlayers)} জন খেলোয়াড়ের কোটা পূরণ হয়ে গেছে।
+                দলের নির্ধারিত {formatDigits(maxPlayers, locale)} জন খেলোয়াড়ের কোটা পূরণ হয়ে গেছে।
               </p>
             </div>
             <Link
@@ -650,7 +657,7 @@ export function PlayerJoinShell({
                 "h-10 text-xs font-semibold border-slate-200 dark:border-slate-700 rounded-xl"
               )}
             >
-              <span>{bn.playerJoin.viewSquadBtn}</span>
+              <span>{dict.playerJoin.viewSquadBtn}</span>
             </Link>
           </div>
         ) : userPlayer ? (
@@ -667,7 +674,7 @@ export function PlayerJoinShell({
               />
               <div className="space-y-0.5 min-w-0">
                 <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-wide block">
-                  {bn.playerJoin.welcomeReturning(userPlayer.name)}
+                  {dict.playerJoin.welcomeReturning(userPlayer.name)}
                 </span>
                 <h3 className="font-bold text-base text-slate-900 dark:text-slate-100 truncate">
                   {userPlayer.name}
@@ -679,18 +686,18 @@ export function PlayerJoinShell({
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              {bn.playerJoin.returningDesc}
+              {dict.playerJoin.returningDesc}
             </p>
 
             {/* Optional Jersey Number */}
             <div className="space-y-1">
               <label htmlFor="oneTapJersey" className="text-xs font-semibold">
-                {bn.playerJoin.jerseyNoLabel}
+                {dict.playerJoin.jerseyNoLabel}
               </label>
               <Input
                 id="oneTapJersey"
                 type="number"
-                placeholder={bn.playerJoin.jerseyNoPlaceholder}
+                placeholder={dict.playerJoin.jerseyNoPlaceholder}
                 value={jerseyNo}
                 onChange={(e) => setJerseyNo(e.target.value)}
                 min="0"
@@ -714,8 +721,8 @@ export function PlayerJoinShell({
               <UserCheck className="size-4" />
               <span>
                 {loading
-                  ? bn.playerJoin.joining
-                  : bn.playerJoin.oneTapJoinBtn}
+                  ? dict.playerJoin.joining
+                  : dict.playerJoin.oneTapJoinBtn}
               </span>
             </Button>
           </div>
@@ -726,7 +733,7 @@ export function PlayerJoinShell({
             {!isLoggedIn && !isWebView && (
               <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-xl p-3.5 text-center space-y-2">
                 <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
-                  {bn.playerJoin.loginWithGooglePrompt}
+                  {dict.playerJoin.loginWithGooglePrompt}
                 </p>
                 <Button
                   type="button"
@@ -753,12 +760,12 @@ export function PlayerJoinShell({
                       d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
                     />
                   </svg>
-                  <span>{bn.playerJoin.loginWithGoogleBtn}</span>
+                  <span>{dict.playerJoin.loginWithGoogleBtn}</span>
                 </Button>
                 <div className="relative flex py-1 items-center">
                   <div className="flex-grow border-t border-slate-200 dark:border-slate-700" />
                   <span className="flex-shrink mx-2 text-[10px] text-slate-400 uppercase">
-                    {bn.playerJoin.orFillForm}
+                    {dict.playerJoin.orFillForm}
                   </span>
                   <div className="flex-grow border-t border-slate-200 dark:border-slate-700" />
                 </div>
@@ -769,11 +776,11 @@ export function PlayerJoinShell({
               {/* Name */}
               <div className="space-y-1">
                 <label htmlFor="playerName" className="text-xs font-semibold text-foreground">
-                  {bn.playerJoin.nameLabel}
+                  {dict.playerJoin.nameLabel}
                 </label>
                 <Input
                   id="playerName"
-                  placeholder={bn.playerJoin.namePlaceholder}
+                  placeholder={dict.playerJoin.namePlaceholder}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
@@ -787,7 +794,7 @@ export function PlayerJoinShell({
               <div className="space-y-1.5">
                 <div className="flex items-center gap-1.5">
                   <label className="text-xs font-semibold text-foreground">
-                    {bn.playerJoin.roleLabel}
+                    {dict.playerJoin.roleLabel}
                   </label>
                   <InfoHint
                     content="দলে আপনার প্রধান ভূমিকা নির্বাচন করুন (যেমন: অলরাউন্ডার, ব্যাটার, বোলার অথবা উইকেটকিপার)।"
@@ -821,11 +828,11 @@ export function PlayerJoinShell({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label htmlFor="playerArea" className="text-xs font-semibold text-foreground">
-                    {bn.playerJoin.areaLabel}
+                    {dict.playerJoin.areaLabel}
                   </label>
                   <Input
                     id="playerArea"
-                    placeholder={bn.playerJoin.areaPlaceholder}
+                    placeholder={dict.playerJoin.areaPlaceholder}
                     value={area}
                     onChange={(e) => setArea(e.target.value)}
                     maxLength={60}
@@ -834,12 +841,12 @@ export function PlayerJoinShell({
                 </div>
                 <div className="space-y-1">
                   <label htmlFor="playerJersey" className="text-xs font-semibold text-foreground">
-                    {bn.playerJoin.jerseyNoLabel}
+                    {dict.playerJoin.jerseyNoLabel}
                   </label>
                   <Input
                     id="playerJersey"
                     type="number"
-                    placeholder={bn.playerJoin.jerseyNoPlaceholder}
+                    placeholder={dict.playerJoin.jerseyNoPlaceholder}
                     value={jerseyNo}
                     onChange={(e) => setJerseyNo(e.target.value)}
                     min="0"
@@ -854,7 +861,7 @@ export function PlayerJoinShell({
                 <div className="space-y-1">
                   <div className="flex items-center gap-1.5">
                     <label className="text-xs font-semibold text-muted-foreground">
-                      {bn.playerJoin.battingStyleLabel}
+                      {dict.playerJoin.battingStyleLabel}
                     </label>
                     <InfoHint
                       content="ব্যাটিং ও বোলিং স্টাইল ঐচ্ছিক — এগুলো আপনার ডিজিটাল প্লেয়ার কার্ড ও ম্যাচ স্কোরকার্ডে প্রদর্শিত হবে।"
@@ -877,7 +884,7 @@ export function PlayerJoinShell({
                 </div>
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-muted-foreground">
-                    {bn.playerJoin.bowlingStyleLabel}
+                    {dict.playerJoin.bowlingStyleLabel}
                   </label>
                   <select
                     value={bowlingStyle}
@@ -904,10 +911,10 @@ export function PlayerJoinShell({
                 />
                 <div className="space-y-0.5 text-xs">
                   <span className="font-bold text-slate-800 dark:text-slate-200 block">
-                    {bn.playerJoin.isMinorLabel}
+                    {dict.playerJoin.isMinorLabel}
                   </span>
                   <span className="text-[11px] text-slate-500 block">
-                    {bn.playerJoin.isMinorDesc}
+                    {dict.playerJoin.isMinorDesc}
                   </span>
                 </div>
               </label>
@@ -919,7 +926,7 @@ export function PlayerJoinShell({
                     htmlFor="existingId"
                     className="text-xs font-semibold text-muted-foreground"
                   >
-                    {bn.playerJoin.existingKhelaghorIdLabel}
+                    {dict.playerJoin.existingKhelaghorIdLabel}
                   </label>
                   <InfoHint
                     content="পূর্বে ব্যবহৃত খেলাঘর আইডি (যেমন: KG-1042K) থাকলে লিখুন। পূর্বের সব রেকর্ড নতুন দলের সাথে যুক্ত হবে।"
@@ -929,7 +936,7 @@ export function PlayerJoinShell({
                 </div>
                 <Input
                   id="existingId"
-                  placeholder={bn.playerJoin.existingKhelaghorIdPlaceholder}
+                  placeholder={dict.playerJoin.existingKhelaghorIdPlaceholder}
                   value={khelaghorId}
                   onChange={(e) => setKhelaghorId(e.target.value.toUpperCase())}
                   maxLength={15}
@@ -951,8 +958,8 @@ export function PlayerJoinShell({
               >
                 <span>
                   {loading
-                    ? bn.playerJoin.joining
-                    : bn.playerJoin.submitJoinBtn}
+                    ? dict.playerJoin.joining
+                    : dict.playerJoin.submitJoinBtn}
                 </span>
                 <ChevronRight className="size-4" />
               </Button>
@@ -964,7 +971,7 @@ export function PlayerJoinShell({
         {squad.length > 0 && !joinedResult && (
           <div id="squad-list" className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3 shadow-xs">
             <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center justify-between">
-              <span>দলের বর্তমান স্কোয়াড ({toBengaliDigits(squad.length)} জন)</span>
+              <span>দলের বর্তমান স্কোয়াড ({formatDigits(squad.length, locale)} জন)</span>
             </h4>
             <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
               {squad.map((item, idx) => (
@@ -974,7 +981,7 @@ export function PlayerJoinShell({
                 >
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-slate-400 text-[11px] w-4">
-                      {toBengaliDigits(idx + 1)}.
+                      {formatDigits(idx + 1, locale)}.
                     </span>
                     <span className="font-bold text-slate-800 dark:text-slate-200">
                       {item.player.name}
@@ -1006,9 +1013,9 @@ export function PlayerJoinShell({
                           hidePhotoPublicly: item.player.hidePhotoPublicly,
                         });
                       }}
-                      title={bn.playerCard.viewSquadCardBtn}
+                      title={dict.playerCard.viewSquadCardBtn}
                       className="min-w-[44px] min-h-[44px] rounded-xl text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors inline-flex items-center justify-center gap-1 cursor-pointer"
-                      aria-label={bn.playerCard.viewSquadCardBtn}
+                      aria-label={dict.playerCard.viewSquadCardBtn}
                     >
                       <CreditCard className="size-4" />
                     </button>

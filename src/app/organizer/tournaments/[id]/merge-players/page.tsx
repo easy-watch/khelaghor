@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
-import { bn } from "@/lib/i18n/bn";
+import { getServerLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/config";
 import { checkStaffAuthority } from "@/lib/auth/staff";
 import {
   getPlayerMergePreview,
@@ -11,13 +12,17 @@ import {
 } from "@/lib/player/player-merge-service";
 import { PlayerMergeView } from "@/components/player/player-merge-view";
 
-export const metadata: Metadata = {
-  title: `${bn.playerMerge.pageTitle} | ${bn.app.name}`,
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getServerLocale();
+  const dict = getDictionary(locale);
+  return {
+    title: `${dict.playerMerge.pageTitle} | ${dict.app.name}`,
+    robots: {
+      index: false,
+      follow: false,
+    },
+  };
+}
 
 interface MergePlayersPageProps {
   params: Promise<{ id: string }>;
@@ -112,7 +117,7 @@ export default function OrganizerMergePlayersPage({
     <Suspense
       fallback={
         <div className="min-h-screen flex items-center justify-center p-8 text-sm text-muted-foreground bg-slate-50">
-          {bn.common.loading}
+          {"..."}
         </div>
       }
     >

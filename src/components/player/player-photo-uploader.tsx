@@ -11,7 +11,7 @@ import {
   Loader2,
   Check,
 } from "lucide-react";
-import { bn } from "@/lib/i18n/bn";
+import { useDict } from "@/components/i18n/locale-provider";
 import {
   fileToDataUrl,
   validateRawImageFile,
@@ -46,6 +46,7 @@ export function PlayerPhotoUploader({
   onPhotoUploaded,
   onPhotoRemoved,
 }: PlayerPhotoUploaderProps) {
+  const dict = useDict();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [photoUrl, setPhotoUrl] = useState<string | null>(currentPhotoUrl ?? null);
@@ -74,7 +75,7 @@ export function PlayerPhotoUploader({
 
     const validation = validateRawImageFile(file);
     if (!validation.valid) {
-      setErrorMessage(validation.error || bn.photoUpload.invalidMimeError);
+      setErrorMessage(validation.error || dict.photoUpload.invalidMimeError);
       return;
     }
 
@@ -85,7 +86,7 @@ export function PlayerPhotoUploader({
       setIsCropperOpen(true);
       setErrorMessage(null);
     } catch {
-      setErrorMessage(bn.photoUpload.cropFailedError);
+      setErrorMessage(dict.photoUpload.cropFailedError);
     }
   };
 
@@ -109,7 +110,7 @@ export function PlayerPhotoUploader({
 
       const presignData = await presignRes.json();
       if (!presignRes.ok) {
-        throw new Error(presignData.error || bn.photoUpload.uploadFailedError);
+        throw new Error(presignData.error || dict.photoUpload.uploadFailedError);
       }
 
       // 2. Direct client-side PUT upload to Cloudflare R2
@@ -144,7 +145,7 @@ export function PlayerPhotoUploader({
 
       const saveData = await saveRes.json();
       if (!saveRes.ok) {
-        throw new Error(saveData.error || bn.photoUpload.uploadFailedError);
+        throw new Error(saveData.error || dict.photoUpload.uploadFailedError);
       }
 
       setPhotoUrl(presignData.publicUrl);
@@ -153,7 +154,7 @@ export function PlayerPhotoUploader({
       onPhotoUploaded?.(presignData.publicUrl);
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : bn.photoUpload.uploadFailedError
+        err instanceof Error ? err.message : dict.photoUpload.uploadFailedError
       );
     } finally {
       setIsUploading(false);
@@ -177,14 +178,14 @@ export function PlayerPhotoUploader({
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.error || bn.photoUpload.uploadFailedError);
+        throw new Error(data.error || dict.photoUpload.uploadFailedError);
       }
 
       setPhotoUrl(null);
       onPhotoRemoved?.();
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : bn.photoUpload.uploadFailedError
+        err instanceof Error ? err.message : dict.photoUpload.uploadFailedError
       );
     } finally {
       setIsUploading(false);
@@ -262,7 +263,7 @@ export function PlayerPhotoUploader({
             type="button"
             onClick={handleTriggerPicker}
             disabled={isUploading}
-            aria-label={photoUrl ? bn.photoUpload.changePhotoBtn : bn.photoUpload.addPhotoBtn}
+            aria-label={photoUrl ? dict.photoUpload.changePhotoBtn : dict.photoUpload.addPhotoBtn}
             className="absolute -bottom-1 -right-1 size-11 min-h-[44px] min-w-[44px] rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-md flex items-center justify-center border-2 border-white dark:border-slate-900 transition-transform active:scale-95 cursor-pointer"
           >
             {isUploading ? (
@@ -290,8 +291,8 @@ export function PlayerPhotoUploader({
             <Camera className="size-3.5 text-emerald-600" />
             <span>
               {photoUrl
-                ? bn.photoUpload.changePhotoBtn
-                : bn.photoUpload.addPhotoBtn}
+                ? dict.photoUpload.changePhotoBtn
+                : dict.photoUpload.addPhotoBtn}
             </span>
           </Button>
 
@@ -305,7 +306,7 @@ export function PlayerPhotoUploader({
               className="min-h-[44px] text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-xl"
             >
               <Trash2 className="size-3.5" />
-              <span>{bn.photoUpload.removePhotoBtn}</span>
+              <span>{dict.photoUpload.removePhotoBtn}</span>
             </Button>
           )}
         </div>
@@ -315,7 +316,7 @@ export function PlayerPhotoUploader({
       {uploadSuccess && (
         <div className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 animate-fade-in">
           <Check className="size-3.5" />
-          <span>{bn.photoUpload.successMsg}</span>
+          <span>{dict.photoUpload.successMsg}</span>
         </div>
       )}
 

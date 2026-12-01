@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { bn } from "@/lib/i18n/bn";
-import { toBengaliDigits } from "@/lib/format/bangla";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
+import { formatDigits } from "@/lib/i18n/config";
 import {
   GitMerge,
   Search,
@@ -35,6 +35,8 @@ export function PlayerMergeView({
   initialPrimaryPlayer = null,
   initialDuplicatePlayer = null,
 }: PlayerMergeViewProps) {
+  const dict = useDict();
+  const locale = useLocale();
   const [primaryPlayer, setPrimaryPlayer] = useState<PlayerSearchItem | null>(
     initialPrimaryPlayer
   );
@@ -86,14 +88,14 @@ export function PlayerMergeView({
   const handleSelectPlayer = (player: PlayerSearchItem) => {
     if (searchTarget === "PRIMARY") {
       if (duplicatePlayer?.id === player.id) {
-        setErrorMessage(bn.playerMerge.samePlayerError);
+        setErrorMessage(dict.playerMerge.samePlayerError);
         return;
       }
       setPrimaryPlayer(player);
       setErrorMessage(null);
     } else {
       if (primaryPlayer?.id === player.id) {
-        setErrorMessage(bn.playerMerge.samePlayerError);
+        setErrorMessage(dict.playerMerge.samePlayerError);
         return;
       }
       setDuplicatePlayer(player);
@@ -106,7 +108,7 @@ export function PlayerMergeView({
   const handleExecuteMerge = async () => {
     if (!primaryPlayer || !duplicatePlayer) return;
     if (primaryPlayer.id === duplicatePlayer.id) {
-      setErrorMessage(bn.playerMerge.samePlayerError);
+      setErrorMessage(dict.playerMerge.samePlayerError);
       return;
     }
 
@@ -125,12 +127,12 @@ export function PlayerMergeView({
 
       const data = await res.json();
       if (!res.ok) {
-        setErrorMessage(data.error || bn.common.error);
+        setErrorMessage(data.error || dict.common.error);
       } else {
         setMergeResult(data);
       }
     } catch {
-      setErrorMessage(bn.common.error);
+      setErrorMessage(dict.common.error);
     } finally {
       setIsMerging(false);
     }
@@ -152,7 +154,7 @@ export function PlayerMergeView({
             <span>{tournamentName}</span>
           </Link>
           <Badge variant="outline" className="border-emerald-300 text-emerald-800 bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:bg-emerald-950/40">
-            {bn.playerMerge.pageTitle}
+            {dict.playerMerge.pageTitle}
           </Badge>
         </div>
 
@@ -160,10 +162,10 @@ export function PlayerMergeView({
         <div className="space-y-1.5">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
             <GitMerge className="size-6 text-emerald-600" />
-            <span>{bn.playerMerge.pageTitle}</span>
+            <span>{dict.playerMerge.pageTitle}</span>
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            {bn.playerMerge.modalDescription}
+            {dict.playerMerge.modalDescription}
           </p>
         </div>
 
@@ -183,40 +185,40 @@ export function PlayerMergeView({
             </div>
             <div className="space-y-1">
               <h2 className="text-lg sm:text-xl font-bold text-foreground">
-                {bn.playerMerge.successTitle}
+                {dict.playerMerge.successTitle}
               </h2>
               <p className="text-xs sm:text-sm text-muted-foreground">
-                {bn.playerMerge.successSummary}
+                {dict.playerMerge.successSummary}
               </p>
             </div>
 
             <div className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/20 p-4 text-left text-xs sm:text-sm space-y-2.5">
               <div className="font-semibold text-emerald-950 dark:text-emerald-200">
-                {bn.playerMerge.statsSummary}
+                {dict.playerMerge.statsSummary}
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs sm:text-sm text-emerald-900 dark:text-emerald-300">
                 <div>
-                  • {bn.playerMerge.squadsUpdated}:{" "}
+                  • {dict.playerMerge.squadsUpdated}:{" "}
                   <strong>
-                    {toBengaliDigits(mergeResult.statsPreserved.reassignedSquads)}
+                    {formatDigits(mergeResult.statsPreserved.reassignedSquads, locale)}
                   </strong>
                 </div>
                 <div>
-                  • {bn.playerMerge.lineupsUpdated}:{" "}
+                  • {dict.playerMerge.lineupsUpdated}:{" "}
                   <strong>
-                    {toBengaliDigits(mergeResult.statsPreserved.reassignedLineups)}
+                    {formatDigits(mergeResult.statsPreserved.reassignedLineups, locale)}
                   </strong>
                 </div>
                 <div>
-                  • {bn.playerMerge.statsUpdated}:{" "}
+                  • {dict.playerMerge.statsUpdated}:{" "}
                   <strong>
-                    {toBengaliDigits(mergeResult.statsPreserved.reassignedStats)}
+                    {formatDigits(mergeResult.statsPreserved.reassignedStats, locale)}
                   </strong>
                 </div>
                 <div>
-                  • {bn.playerMerge.momUpdated}:{" "}
+                  • {dict.playerMerge.momUpdated}:{" "}
                   <strong>
-                    {toBengaliDigits(mergeResult.statsPreserved.updatedMomMatches)}
+                    {formatDigits(mergeResult.statsPreserved.updatedMomMatches, locale)}
                   </strong>
                 </div>
               </div>
@@ -230,7 +232,7 @@ export function PlayerMergeView({
                   "w-full sm:w-auto min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-6 shadow-xs"
                 )}
               >
-                {bn.common.back}
+                {dict.common.back}
               </Link>
               <Button
                 variant="outline"
@@ -260,10 +262,10 @@ export function PlayerMergeView({
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
-                    {bn.playerMerge.primaryPlayerLabel}
+                    {dict.playerMerge.primaryPlayerLabel}
                   </span>
                   <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
-                    {bn.playerMerge.statusActive}
+                    {dict.playerMerge.statusActive}
                   </Badge>
                 </div>
 
@@ -284,18 +286,18 @@ export function PlayerMergeView({
                     )}
                     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground pt-1 border-t border-slate-100 dark:border-slate-800">
                       <span>
-                        {bn.playerMerge.matchesCount}{" "}
-                        <strong>{toBengaliDigits(primaryPlayer.matchesCount)}</strong>
+                        {dict.playerMerge.matchesCount}{" "}
+                        <strong>{formatDigits(primaryPlayer.matchesCount, locale)}</strong>
                       </span>
                       <span>•</span>
                       <span>
-                        {bn.playerMerge.runsCount}{" "}
-                        <strong>{toBengaliDigits(primaryPlayer.totalRuns)}</strong>
+                        {dict.playerMerge.runsCount}{" "}
+                        <strong>{formatDigits(primaryPlayer.totalRuns, locale)}</strong>
                       </span>
                       <span>•</span>
                       <span>
-                        {bn.playerMerge.wicketsCount}{" "}
-                        <strong>{toBengaliDigits(primaryPlayer.totalWickets)}</strong>
+                        {dict.playerMerge.wicketsCount}{" "}
+                        <strong>{formatDigits(primaryPlayer.totalWickets, locale)}</strong>
                       </span>
                     </div>
                     <Button
@@ -307,13 +309,13 @@ export function PlayerMergeView({
                       }}
                       className="text-xs text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 p-0 h-auto font-medium"
                     >
-                      {bn.playerMerge.changeSelection}
+                      {dict.playerMerge.changeSelection}
                     </Button>
                   </div>
                 ) : (
                   <div className="space-y-3 text-center py-4">
                     <p className="text-xs text-muted-foreground leading-relaxed">
-                      {bn.playerMerge.primaryPlayerDesc}
+                      {dict.playerMerge.primaryPlayerDesc}
                     </p>
                     <Button
                       variant="outline"
@@ -325,7 +327,7 @@ export function PlayerMergeView({
                           : "border-slate-200 dark:border-slate-800"
                       }`}
                     >
-                      {bn.playerMerge.selectPrimaryBtn}
+                      {dict.playerMerge.selectPrimaryBtn}
                     </Button>
                   </div>
                 )}
@@ -341,10 +343,10 @@ export function PlayerMergeView({
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
-                    {bn.playerMerge.duplicatePlayerLabel}
+                    {dict.playerMerge.duplicatePlayerLabel}
                   </span>
                   <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
-                    {bn.playerMerge.statusMerged}
+                    {dict.playerMerge.statusMerged}
                   </Badge>
                 </div>
 
@@ -365,18 +367,18 @@ export function PlayerMergeView({
                     )}
                     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground pt-1 border-t border-slate-100 dark:border-slate-800">
                       <span>
-                        {bn.playerMerge.matchesCount}{" "}
-                        <strong>{toBengaliDigits(duplicatePlayer.matchesCount)}</strong>
+                        {dict.playerMerge.matchesCount}{" "}
+                        <strong>{formatDigits(duplicatePlayer.matchesCount, locale)}</strong>
                       </span>
                       <span>•</span>
                       <span>
-                        {bn.playerMerge.runsCount}{" "}
-                        <strong>{toBengaliDigits(duplicatePlayer.totalRuns)}</strong>
+                        {dict.playerMerge.runsCount}{" "}
+                        <strong>{formatDigits(duplicatePlayer.totalRuns, locale)}</strong>
                       </span>
                       <span>•</span>
                       <span>
-                        {bn.playerMerge.wicketsCount}{" "}
-                        <strong>{toBengaliDigits(duplicatePlayer.totalWickets)}</strong>
+                        {dict.playerMerge.wicketsCount}{" "}
+                        <strong>{formatDigits(duplicatePlayer.totalWickets, locale)}</strong>
                       </span>
                     </div>
                     <Button
@@ -388,13 +390,13 @@ export function PlayerMergeView({
                       }}
                       className="text-xs text-amber-700 hover:text-amber-800 dark:text-amber-400 p-0 h-auto font-medium"
                     >
-                      {bn.playerMerge.changeSelection}
+                      {dict.playerMerge.changeSelection}
                     </Button>
                   </div>
                 ) : (
                   <div className="space-y-3 text-center py-4">
                     <p className="text-xs text-muted-foreground leading-relaxed">
-                      {bn.playerMerge.duplicatePlayerDesc}
+                      {dict.playerMerge.duplicatePlayerDesc}
                     </p>
                     <Button
                       variant="outline"
@@ -406,7 +408,7 @@ export function PlayerMergeView({
                           : "border-slate-200 dark:border-slate-800"
                       }`}
                     >
-                      {bn.playerMerge.selectDuplicateBtn}
+                      {dict.playerMerge.selectDuplicateBtn}
                     </Button>
                   </div>
                 )}
@@ -421,8 +423,8 @@ export function PlayerMergeView({
                   <Input
                     placeholder={
                       searchTarget === "PRIMARY"
-                        ? bn.playerMerge.searchPrimaryPlaceholder
-                        : bn.playerMerge.searchDuplicatePlaceholder
+                        ? dict.playerMerge.searchPrimaryPlaceholder
+                        : dict.playerMerge.searchDuplicatePlaceholder
                     }
                     value={searchQuery}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
@@ -456,7 +458,7 @@ export function PlayerMergeView({
                               {player.area && <span>{player.area}</span>}
                               {player.teams.length > 0 && (
                                 <span>
-                                  {bn.playerMerge.teamLabel}{" "}
+                                  {dict.playerMerge.teamLabel}{" "}
                                   {player.teams.map((t) => t.teamName).join(", ")}
                                 </span>
                               )}
@@ -488,7 +490,7 @@ export function PlayerMergeView({
                 )}
                 {searchQuery.trim().length >= 2 && !isSearching && displayedSearchResults.length === 0 && (
                   <p className="text-xs text-muted-foreground text-center py-2">
-                    {bn.playerMerge.noPlayersFound}
+                    {dict.playerMerge.noPlayersFound}
                   </p>
                 )}
               </div>
@@ -498,10 +500,10 @@ export function PlayerMergeView({
             <div className="rounded-2xl border border-amber-300 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/30 p-4 text-xs sm:text-sm text-amber-950 dark:text-amber-200 space-y-1.5 shadow-xs">
               <div className="flex items-center gap-2 font-bold text-amber-950 dark:text-amber-200">
                 <AlertTriangle className="size-4.5 text-amber-700 dark:text-amber-400 shrink-0" />
-                <span>{bn.playerMerge.warningTitle}</span>
+                <span>{dict.playerMerge.warningTitle}</span>
               </div>
               <p className="leading-relaxed text-amber-900 dark:text-amber-300 text-xs sm:text-sm">
-                {bn.playerMerge.warningText}
+                {dict.playerMerge.warningText}
               </p>
             </div>
 
@@ -514,7 +516,7 @@ export function PlayerMergeView({
                   "min-h-[44px] rounded-xl border-slate-200 dark:border-slate-800 font-medium px-4"
                 )}
               >
-                {bn.playerMerge.cancelBtn}
+                {dict.playerMerge.cancelBtn}
               </Link>
               <Button
                 size="sm"
@@ -525,12 +527,12 @@ export function PlayerMergeView({
                 {isMerging ? (
                   <>
                     <RefreshCw className="size-3.5 animate-spin" />
-                    <span>{bn.playerMerge.mergingBtn}</span>
+                    <span>{dict.playerMerge.mergingBtn}</span>
                   </>
                 ) : (
                   <>
                     <GitMerge className="size-4" />
-                    <span>{bn.playerMerge.confirmBtn}</span>
+                    <span>{dict.playerMerge.confirmBtn}</span>
                   </>
                 )}
               </Button>

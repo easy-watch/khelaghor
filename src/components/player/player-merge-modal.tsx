@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { bn } from "@/lib/i18n/bn";
-import { toBengaliDigits } from "@/lib/format/bangla";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
+import { formatDigits } from "@/lib/i18n/config";
 import {
   GitMerge,
   Search,
@@ -38,6 +38,8 @@ export function PlayerMergeModal({
   preSelectedPrimaryPlayerId,
   preSelectedDuplicatePlayerId,
 }: PlayerMergeModalProps) {
+  const dict = useDict();
+  const locale = useLocale();
   const [primaryPlayer, setPrimaryPlayer] = useState<PlayerSearchItem | null>(null);
   const [duplicatePlayer, setDuplicatePlayer] = useState<PlayerSearchItem | null>(null);
 
@@ -140,14 +142,14 @@ export function PlayerMergeModal({
   const handleSelectPlayer = (player: PlayerSearchItem) => {
     if (searchTarget === "PRIMARY") {
       if (duplicatePlayer?.id === player.id) {
-        setErrorMessage(bn.playerMerge.samePlayerError);
+        setErrorMessage(dict.playerMerge.samePlayerError);
         return;
       }
       setPrimaryPlayer(player);
       setErrorMessage(null);
     } else {
       if (primaryPlayer?.id === player.id) {
-        setErrorMessage(bn.playerMerge.samePlayerError);
+        setErrorMessage(dict.playerMerge.samePlayerError);
         return;
       }
       setDuplicatePlayer(player);
@@ -160,7 +162,7 @@ export function PlayerMergeModal({
   const handleExecuteMerge = async () => {
     if (!primaryPlayer || !duplicatePlayer) return;
     if (primaryPlayer.id === duplicatePlayer.id) {
-      setErrorMessage(bn.playerMerge.samePlayerError);
+      setErrorMessage(dict.playerMerge.samePlayerError);
       return;
     }
 
@@ -179,7 +181,7 @@ export function PlayerMergeModal({
 
       const data = await res.json();
       if (!res.ok) {
-        setErrorMessage(data.error || bn.common.error);
+        setErrorMessage(data.error || dict.common.error);
       } else {
         setMergeResult(data);
         if (onSuccess) {
@@ -187,7 +189,7 @@ export function PlayerMergeModal({
         }
       }
     } catch {
-      setErrorMessage(bn.common.error);
+      setErrorMessage(dict.common.error);
     } finally {
       setIsMerging(false);
     }
@@ -206,11 +208,11 @@ export function PlayerMergeModal({
                 <GitMerge className="size-4.5" />
               </div>
               <h2 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
-                {bn.playerMerge.modalTitle}
+                {dict.playerMerge.modalTitle}
               </h2>
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground">
-              {bn.playerMerge.modalDescription}
+              {dict.playerMerge.modalDescription}
             </p>
           </div>
           <button
@@ -238,40 +240,40 @@ export function PlayerMergeModal({
             </div>
             <div className="space-y-1">
               <h3 className="text-base sm:text-lg font-bold text-foreground">
-                {bn.playerMerge.successTitle}
+                {dict.playerMerge.successTitle}
               </h3>
               <p className="text-xs sm:text-sm text-muted-foreground">
-                {bn.playerMerge.successSummary}
+                {dict.playerMerge.successSummary}
               </p>
             </div>
 
             <div className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/20 p-3.5 text-left text-xs sm:text-sm space-y-2">
               <div className="font-semibold text-emerald-950 dark:text-emerald-200">
-                {bn.playerMerge.statsSummary}
+                {dict.playerMerge.statsSummary}
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs text-emerald-900 dark:text-emerald-300">
                 <div>
-                  • {bn.playerMerge.squadsUpdated}:{" "}
+                  • {dict.playerMerge.squadsUpdated}:{" "}
                   <strong>
-                    {toBengaliDigits(mergeResult.statsPreserved.reassignedSquads)}
+                    {formatDigits(mergeResult.statsPreserved.reassignedSquads, locale)}
                   </strong>
                 </div>
                 <div>
-                  • {bn.playerMerge.lineupsUpdated}:{" "}
+                  • {dict.playerMerge.lineupsUpdated}:{" "}
                   <strong>
-                    {toBengaliDigits(mergeResult.statsPreserved.reassignedLineups)}
+                    {formatDigits(mergeResult.statsPreserved.reassignedLineups, locale)}
                   </strong>
                 </div>
                 <div>
-                  • {bn.playerMerge.statsUpdated}:{" "}
+                  • {dict.playerMerge.statsUpdated}:{" "}
                   <strong>
-                    {toBengaliDigits(mergeResult.statsPreserved.reassignedStats)}
+                    {formatDigits(mergeResult.statsPreserved.reassignedStats, locale)}
                   </strong>
                 </div>
                 <div>
-                  • {bn.playerMerge.momUpdated}:{" "}
+                  • {dict.playerMerge.momUpdated}:{" "}
                   <strong>
-                    {toBengaliDigits(mergeResult.statsPreserved.updatedMomMatches)}
+                    {formatDigits(mergeResult.statsPreserved.updatedMomMatches, locale)}
                   </strong>
                 </div>
               </div>
@@ -282,7 +284,7 @@ export function PlayerMergeModal({
                 onClick={handleClose}
                 className="w-full min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold"
               >
-                {bn.common.close}
+                {dict.common.close}
               </Button>
             </div>
           </div>
@@ -301,10 +303,10 @@ export function PlayerMergeModal({
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
-                    {bn.playerMerge.primaryPlayerLabel}
+                    {dict.playerMerge.primaryPlayerLabel}
                   </span>
                   <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
-                    {bn.playerMerge.statusActive}
+                    {dict.playerMerge.statusActive}
                   </Badge>
                 </div>
 
@@ -325,18 +327,18 @@ export function PlayerMergeModal({
                     )}
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground pt-1 border-t border-slate-100 dark:border-slate-800">
                       <span>
-                        {bn.playerMerge.matchesCount}{" "}
-                        <strong>{toBengaliDigits(primaryPlayer.matchesCount)}</strong>
+                        {dict.playerMerge.matchesCount}{" "}
+                        <strong>{formatDigits(primaryPlayer.matchesCount, locale)}</strong>
                       </span>
                       <span>•</span>
                       <span>
-                        {bn.playerMerge.runsCount}{" "}
-                        <strong>{toBengaliDigits(primaryPlayer.totalRuns)}</strong>
+                        {dict.playerMerge.runsCount}{" "}
+                        <strong>{formatDigits(primaryPlayer.totalRuns, locale)}</strong>
                       </span>
                       <span>•</span>
                       <span>
-                        {bn.playerMerge.wicketsCount}{" "}
-                        <strong>{toBengaliDigits(primaryPlayer.totalWickets)}</strong>
+                        {dict.playerMerge.wicketsCount}{" "}
+                        <strong>{formatDigits(primaryPlayer.totalWickets, locale)}</strong>
                       </span>
                     </div>
                     <Button
@@ -348,13 +350,13 @@ export function PlayerMergeModal({
                       }}
                       className="text-xs text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 p-0 h-auto font-medium"
                     >
-                      {bn.playerMerge.changeSelection}
+                      {dict.playerMerge.changeSelection}
                     </Button>
                   </div>
                 ) : (
                   <div className="space-y-2 text-center py-3">
                     <p className="text-xs text-muted-foreground">
-                      {bn.playerMerge.primaryPlayerDesc}
+                      {dict.playerMerge.primaryPlayerDesc}
                     </p>
                     <Button
                       variant="outline"
@@ -366,7 +368,7 @@ export function PlayerMergeModal({
                           : "border-slate-200 dark:border-slate-800"
                       }`}
                     >
-                      {bn.playerMerge.selectPrimaryBtn}
+                      {dict.playerMerge.selectPrimaryBtn}
                     </Button>
                   </div>
                 )}
@@ -382,10 +384,10 @@ export function PlayerMergeModal({
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
-                    {bn.playerMerge.duplicatePlayerLabel}
+                    {dict.playerMerge.duplicatePlayerLabel}
                   </span>
                   <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
-                    {bn.playerMerge.statusMerged}
+                    {dict.playerMerge.statusMerged}
                   </Badge>
                 </div>
 
@@ -406,18 +408,18 @@ export function PlayerMergeModal({
                     )}
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground pt-1 border-t border-slate-100 dark:border-slate-800">
                       <span>
-                        {bn.playerMerge.matchesCount}{" "}
-                        <strong>{toBengaliDigits(duplicatePlayer.matchesCount)}</strong>
+                        {dict.playerMerge.matchesCount}{" "}
+                        <strong>{formatDigits(duplicatePlayer.matchesCount, locale)}</strong>
                       </span>
                       <span>•</span>
                       <span>
-                        {bn.playerMerge.runsCount}{" "}
-                        <strong>{toBengaliDigits(duplicatePlayer.totalRuns)}</strong>
+                        {dict.playerMerge.runsCount}{" "}
+                        <strong>{formatDigits(duplicatePlayer.totalRuns, locale)}</strong>
                       </span>
                       <span>•</span>
                       <span>
-                        {bn.playerMerge.wicketsCount}{" "}
-                        <strong>{toBengaliDigits(duplicatePlayer.totalWickets)}</strong>
+                        {dict.playerMerge.wicketsCount}{" "}
+                        <strong>{formatDigits(duplicatePlayer.totalWickets, locale)}</strong>
                       </span>
                     </div>
                     <Button
@@ -429,13 +431,13 @@ export function PlayerMergeModal({
                       }}
                       className="text-xs text-amber-700 hover:text-amber-800 dark:text-amber-400 p-0 h-auto font-medium"
                     >
-                      {bn.playerMerge.changeSelection}
+                      {dict.playerMerge.changeSelection}
                     </Button>
                   </div>
                 ) : (
                   <div className="space-y-2 text-center py-3">
                     <p className="text-xs text-muted-foreground">
-                      {bn.playerMerge.duplicatePlayerDesc}
+                      {dict.playerMerge.duplicatePlayerDesc}
                     </p>
                     <Button
                       variant="outline"
@@ -447,7 +449,7 @@ export function PlayerMergeModal({
                           : "border-slate-200 dark:border-slate-800"
                       }`}
                     >
-                      {bn.playerMerge.selectDuplicateBtn}
+                      {dict.playerMerge.selectDuplicateBtn}
                     </Button>
                   </div>
                 )}
@@ -462,8 +464,8 @@ export function PlayerMergeModal({
                   <Input
                     placeholder={
                       searchTarget === "PRIMARY"
-                        ? bn.playerMerge.searchPrimaryPlaceholder
-                        : bn.playerMerge.searchDuplicatePlaceholder
+                        ? dict.playerMerge.searchPrimaryPlaceholder
+                        : dict.playerMerge.searchDuplicatePlaceholder
                     }
                     value={searchQuery}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
@@ -498,7 +500,7 @@ export function PlayerMergeModal({
                               {player.area && <span>{player.area}</span>}
                               {player.teams.length > 0 && (
                                 <span>
-                                  {bn.playerMerge.teamLabel}{" "}
+                                  {dict.playerMerge.teamLabel}{" "}
                                   {player.teams.map((t) => t.teamName).join(", ")}
                                 </span>
                               )}
@@ -530,7 +532,7 @@ export function PlayerMergeModal({
                 )}
                 {searchQuery.trim().length >= 2 && !isSearching && displayedSearchResults.length === 0 && (
                   <p className="text-xs text-muted-foreground text-center py-2">
-                    {bn.playerMerge.noPlayersFound}
+                    {dict.playerMerge.noPlayersFound}
                   </p>
                 )}
               </div>
@@ -540,10 +542,10 @@ export function PlayerMergeModal({
             <div className="rounded-xl border border-amber-300 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/30 p-3.5 text-xs text-amber-950 dark:text-amber-200 space-y-1 shadow-xs">
               <div className="flex items-center gap-1.5 font-bold text-amber-950 dark:text-amber-200">
                 <AlertTriangle className="size-4 text-amber-700 dark:text-amber-400 shrink-0" />
-                <span>{bn.playerMerge.warningTitle}</span>
+                <span>{dict.playerMerge.warningTitle}</span>
               </div>
               <p className="leading-relaxed text-amber-900 dark:text-amber-300 text-xs">
-                {bn.playerMerge.warningText}
+                {dict.playerMerge.warningText}
               </p>
             </div>
 
@@ -557,7 +559,7 @@ export function PlayerMergeModal({
                 disabled={isMerging}
                 className="min-h-[44px] rounded-xl px-4 text-xs font-medium border-slate-200 dark:border-slate-700"
               >
-                {bn.playerMerge.cancelBtn}
+                {dict.playerMerge.cancelBtn}
               </Button>
               <Button
                 type="button"
@@ -569,12 +571,12 @@ export function PlayerMergeModal({
                 {isMerging ? (
                   <>
                     <RefreshCw className="size-3.5 animate-spin" />
-                    <span>{bn.playerMerge.mergingBtn}</span>
+                    <span>{dict.playerMerge.mergingBtn}</span>
                   </>
                 ) : (
                   <>
                     <GitMerge className="size-3.5" />
-                    <span>{bn.playerMerge.confirmBtn}</span>
+                    <span>{dict.playerMerge.confirmBtn}</span>
                   </>
                 )}
               </Button>

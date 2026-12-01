@@ -153,7 +153,7 @@ describe("Step 6: Final Polish Minimal UI Redesign", () => {
 
     it("STRICT SAFETY RULE: never hides critical safety warnings or errors inside InfoHint", () => {
       // U18 minor notice must be visibly rendered directly on-screen in cropper modal
-      expect(photoCropperModalContent).toContain("bn.photoUpload.u18Notice");
+      expect(photoCropperModalContent).toContain("photoUpload.u18Notice");
       expect(photoCropperModalContent).toContain("isMinor &&");
 
       // Error message in cropper modal must be visibly rendered on-screen

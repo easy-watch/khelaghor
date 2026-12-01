@@ -2,7 +2,7 @@
 
 import React, { useState, useSyncExternalStore } from "react";
 import { AlertTriangle, Copy, Check, ExternalLink, X } from "lucide-react";
-import { bn } from "@/lib/i18n/bn";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
 import { detectEmbeddedWebView, getAndroidChromeIntentUrl } from "@/lib/webview";
 
 interface WebViewBannerProps {
@@ -15,6 +15,8 @@ interface WebViewBannerProps {
 const emptySubscribe = () => () => {};
 
 export function WebViewBanner({ initialUserAgent, forceVisible = false }: WebViewBannerProps) {
+  const dict = useDict();
+  const locale = useLocale();
   const [copied, setCopied] = useState<boolean>(false);
   const [dismissed, setDismissed] = useState<boolean>(false);
 
@@ -72,11 +74,15 @@ export function WebViewBanner({ initialUserAgent, forceVisible = false }: WebVie
           </div>
           <div>
             <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
-              {detectedAppName ? `${detectedAppName}-এ ` : ""}
-              {bn.webview.bannerTitle}
+              {detectedAppName
+                ? locale === "en"
+                  ? `In ${detectedAppName}: `
+                  : `${detectedAppName}-এ `
+                : ""}
+              {dict.webview.bannerTitle}
             </p>
             <p className="text-xs text-amber-800/90 dark:text-amber-300/80">
-              {bn.webview.bannerDescription}
+              {dict.webview.bannerDescription}
             </p>
           </div>
         </div>
@@ -88,7 +94,7 @@ export function WebViewBanner({ initialUserAgent, forceVisible = false }: WebVie
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-amber-700 active:scale-95 dark:bg-amber-500 dark:text-black dark:hover:bg-amber-400"
           >
             <ExternalLink className="size-3.5" />
-            <span>{bn.webview.openInChrome}</span>
+            <span>{dict.webview.openInChrome}</span>
           </a>
 
           {/* Copy Link Button */}
@@ -100,12 +106,12 @@ export function WebViewBanner({ initialUserAgent, forceVisible = false }: WebVie
             {copied ? (
               <>
                 <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                <span className="text-emerald-700 dark:text-emerald-300">{bn.webview.copied}</span>
+                <span className="text-emerald-700 dark:text-emerald-300">{dict.webview.copied}</span>
               </>
             ) : (
               <>
                 <Copy className="size-3.5" />
-                <span>{bn.webview.copyLink}</span>
+                <span>{dict.webview.copyLink}</span>
               </>
             )}
           </button>
@@ -114,7 +120,7 @@ export function WebViewBanner({ initialUserAgent, forceVisible = false }: WebVie
           <button
             type="button"
             onClick={() => setDismissed(true)}
-            aria-label={bn.common.close}
+            aria-label={dict.common.close}
             className="ml-auto min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-amber-800/70 hover:bg-amber-200/50 hover:text-amber-950 dark:text-amber-300/70 dark:hover:bg-amber-900 transition-colors"
           >
             <X className="size-4" />

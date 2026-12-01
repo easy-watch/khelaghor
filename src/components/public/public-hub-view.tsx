@@ -371,7 +371,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
         </div>
         <ShareButton
           title={tournament.name}
-          text={`${tournament.name} টুর্নামেন্টের ফলাফল ও লিডারবোর্ড দেখুন`}
+          text={dict.publicHub.shareTournamentText(tournament.name)}
           variant="outline"
           tournamentId={tournament.id}
           className="w-full sm:w-auto"
@@ -476,7 +476,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
                           />
                         ) : (
                           <div className="size-10 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold text-sm flex items-center justify-center shrink-0 border border-emerald-200 dark:border-emerald-800">
-                            {player.name.trim().charAt(0) || "খ"}
+                            {player.name.trim().charAt(0) || dict.publicHub.playerInitialFallback}
                           </div>
                         )}
 

@@ -18,7 +18,7 @@ import {
   exportCanvasToDataUrl,
   downloadWebpBlob,
 } from "@/lib/cards/canvas-card";
-import { bn } from "@/lib/i18n/bn";
+import { useDict, useLocale } from "@/components/i18n/locale-provider";
 import { InfoHint } from "@/components/ui/info-hint";
 import {
   Download,
@@ -66,6 +66,8 @@ export function ShareCardModal({
   pointsTableData,
   playerData,
 }: ShareCardModalProps) {
+  const dict = useDict();
+  const locale = useLocale();
   // Determine available types
   const availableTypes = useMemo<CardType[]>(() => {
     const list: CardType[] = [];
@@ -109,25 +111,25 @@ export function ShareCardModal({
 
     try {
       if (activeType === "FIXTURE" && fixtureData) {
-        await renderFixtureCardToCanvas(canvas, fixtureData);
+        await renderFixtureCardToCanvas(canvas, fixtureData, locale);
       } else if (activeType === "DAY_FIXTURES" && dayFixturesData) {
-        await renderDayFixtureListCardToCanvas(canvas, dayFixturesData);
+        await renderDayFixtureListCardToCanvas(canvas, dayFixturesData, locale);
       } else if (activeType === "RESULT" && resultData) {
-        await renderResultCardToCanvas(canvas, resultData);
+        await renderResultCardToCanvas(canvas, resultData, locale);
       } else if (activeType === "CHAMPION" && championData) {
-        await renderChampionCardToCanvas(canvas, championData);
+        await renderChampionCardToCanvas(canvas, championData, locale);
       } else if (activeType === "POINTS_TABLE" && pointsTableData) {
-        await renderPointsTableCardToCanvas(canvas, pointsTableData);
+        await renderPointsTableCardToCanvas(canvas, pointsTableData, locale);
       } else if (activeType === "PLAYER" && playerData) {
-        await renderPlayerCardToCanvas(canvas, playerData);
+        await renderPlayerCardToCanvas(canvas, playerData, locale);
       } else if (playerData) {
-        await renderPlayerCardToCanvas(canvas, playerData);
+        await renderPlayerCardToCanvas(canvas, playerData, locale);
       } else if (resultData) {
-        await renderResultCardToCanvas(canvas, resultData);
+        await renderResultCardToCanvas(canvas, resultData, locale);
       } else if (dayFixturesData) {
-        await renderDayFixtureListCardToCanvas(canvas, dayFixturesData);
+        await renderDayFixtureListCardToCanvas(canvas, dayFixturesData, locale);
       } else if (fixtureData) {
-        await renderFixtureCardToCanvas(canvas, fixtureData);
+        await renderFixtureCardToCanvas(canvas, fixtureData, locale);
       }
 
       const previewUrl = exportCanvasToDataUrl(canvas, 0.88);
@@ -137,7 +139,7 @@ export function ShareCardModal({
     } finally {
       setIsRendering(false);
     }
-  }, [activeType, fixtureData, dayFixturesData, resultData, championData, pointsTableData, playerData]);
+  }, [activeType, fixtureData, dayFixturesData, resultData, championData, pointsTableData, playerData, locale]);
 
   useEffect(() => {
     if (isOpen) {
@@ -168,7 +170,7 @@ export function ShareCardModal({
           ? `khelaghor-player-${playerData.khelaghorId || "card"}`
           : `khelaghor-${matchId || tournamentSlug || "card"}-${activeType.toLowerCase()}`;
       downloadWebpBlob(blob, filename);
-      setStatusMessage(bn.cards.downloadSuccess);
+      setStatusMessage(dict.cards.downloadSuccess);
       setTimeout(() => setStatusMessage(null), 3000);
     } catch (err) {
       console.error("Failed to download card:", err);
@@ -197,7 +199,7 @@ export function ShareCardModal({
       shareUrl = `${origin}/p/${playerData.khelaghorId}`;
     }
 
-    let shareText: string = bn.cards.watermark;
+    let shareText: string = dict.cards.watermark;
 
     if (activeType === "FIXTURE" && fixtureData) {
       shareText = `🏏 ${fixtureData.tournamentName}\n${fixtureData.teamAName} বনাম ${fixtureData.teamBName}\nসময়: ${fixtureData.matchTime} • ${fixtureData.groundName}\nলাইভ স্কোর দেখুন:`;
@@ -206,7 +208,7 @@ export function ShareCardModal({
     } else if (activeType === "CHAMPION" && championData) {
       shareText = `🎉 ${championData.tournamentName} চ্যাম্পিয়ন: ${championData.championTeamName}!\nটুর্নামেন্ট ফাইনাল স্কোর ও সেরা খেলোয়াড়দের তালিকা:`;
     } else if (activeType === "PLAYER" && playerData) {
-      shareText = bn.playerCard.shareTemplate(
+      shareText = dict.playerCard.shareTemplate(
         playerData.playerName,
         playerData.khelaghorId,
         playerData.playingRole,
@@ -247,7 +249,7 @@ export function ShareCardModal({
 
     setIsSettingOg(true);
     setHasOgError(false);
-    setStatusMessage(bn.cards.settingOg);
+    setStatusMessage(dict.cards.settingOg);
 
     try {
       const blob = await exportCanvasToWebp(canvas, 0.85);
@@ -295,7 +297,7 @@ export function ShareCardModal({
         }
 
         setOgSuccess(true);
-        setStatusMessage(bn.cards.ogSetSuccess);
+        setStatusMessage(dict.cards.ogSetSuccess);
       } else {
         // Tournament-level OG upload (Champion card or tournament banner)
         const presignRes = await fetch(
@@ -333,7 +335,7 @@ export function ShareCardModal({
         }
 
         setOgSuccess(true);
-        setStatusMessage(bn.cards.ogSetSuccess);
+        setStatusMessage(dict.cards.ogSetSuccess);
       }
     } catch (err) {
       console.error("Failed to set OG image:", err);
@@ -361,19 +363,19 @@ export function ShareCardModal({
           <div className="flex items-center gap-2">
             <Sparkles className="size-5 text-emerald-600" />
             <h3 className="font-extrabold text-base sm:text-lg text-slate-900 dark:text-slate-100">
-              {activeType === "FIXTURE" && bn.cards.fixtureCardTitle}
-              {activeType === "DAY_FIXTURES" && bn.cards.dayFixtureListTitle}
-              {activeType === "RESULT" && bn.cards.resultCardTitle}
-              {activeType === "CHAMPION" && bn.cards.championCardTitle}
-              {activeType === "POINTS_TABLE" && (bn.pointsTable.title || "পয়েন্টস টেবিল")}
-              {activeType === "PLAYER" && (bn.playerCard.title || "অফিসিয়াল প্লেয়ার কার্ড")}
+              {activeType === "FIXTURE" && dict.cards.fixtureCardTitle}
+              {activeType === "DAY_FIXTURES" && dict.cards.dayFixtureListTitle}
+              {activeType === "RESULT" && dict.cards.resultCardTitle}
+              {activeType === "CHAMPION" && dict.cards.championCardTitle}
+              {activeType === "POINTS_TABLE" && (dict.pointsTable.title || "পয়েন্টস টেবিল")}
+              {activeType === "PLAYER" && (dict.playerCard.title || "অফিসিয়াল প্লেয়ার কার্ড")}
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="p-2 min-h-[44px] min-w-[44px] rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center justify-center"
-            aria-label={bn.common.close}
+            aria-label={dict.common.close}
           >
             <X className="size-5" />
           </button>
@@ -392,7 +394,7 @@ export function ShareCardModal({
                     : "border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
                 }`}
               >
-                {bn.cards.fixtureCardBtn}
+                {dict.cards.fixtureCardBtn}
               </button>
             )}
             {resultData && (
@@ -405,7 +407,7 @@ export function ShareCardModal({
                     : "border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
                 }`}
               >
-                {bn.cards.resultCardBtn}
+                {dict.cards.resultCardBtn}
               </button>
             )}
             {championData && (
@@ -418,7 +420,7 @@ export function ShareCardModal({
                     : "border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
                 }`}
               >
-                {bn.cards.championCardBtn}
+                {dict.cards.championCardBtn}
               </button>
             )}
             {pointsTableData && (
@@ -431,7 +433,7 @@ export function ShareCardModal({
                     : "border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
                 }`}
               >
-                {bn.pointsTable.pointsCardBtn || "পয়েন্টস টেবিল কার্ড"}
+                {dict.pointsTable.pointsCardBtn || "পয়েন্টস টেবিল কার্ড"}
               </button>
             )}
             {playerData && (
@@ -444,7 +446,7 @@ export function ShareCardModal({
                     : "border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
                 }`}
               >
-                {bn.playerCard.tabTitle}
+                {dict.playerCard.tabTitle}
               </button>
             )}
           </div>
@@ -456,7 +458,7 @@ export function ShareCardModal({
             {isRendering || !dataUrl ? (
               <div className="flex flex-col items-center gap-2 text-muted-foreground">
                 <Loader2 className="size-8 animate-spin text-emerald-500" />
-                <span className="text-xs font-semibold">{bn.cards.generatingCard}</span>
+                <span className="text-xs font-semibold">{dict.cards.generatingCard}</span>
               </div>
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
@@ -497,7 +499,7 @@ export function ShareCardModal({
               ) : (
                 <Download className="size-4" />
               )}
-              <span>{bn.cards.downloadCard}</span>
+              <span>{dict.cards.downloadCard}</span>
             </button>
 
             {/* Direct WhatsApp Share (Calm Outline) */}
@@ -508,7 +510,7 @@ export function ShareCardModal({
               className="flex min-h-[44px] items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm shadow-2xs transition-colors disabled:opacity-50"
             >
               <Send className="size-4 text-emerald-600" />
-              <span>{bn.cards.shareWhatsApp}</span>
+              <span>{dict.cards.shareWhatsApp}</span>
             </button>
 
             {/* Native Web Share (Calm Outline) */}
@@ -519,7 +521,7 @@ export function ShareCardModal({
               className="col-span-2 sm:col-span-1 flex min-h-[44px] items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm shadow-2xs transition-colors disabled:opacity-50"
             >
               <Share2 className="size-4 text-slate-600 dark:text-slate-400" />
-              <span>{bn.cards.shareNative}</span>
+              <span>{dict.cards.shareNative}</span>
             </button>
           </div>
 
@@ -539,9 +541,9 @@ export function ShareCardModal({
                 ) : (
                   <UploadCloud className="size-4 text-emerald-600" />
                 )}
-                <span>{hasOgError ? "পুনরায় চেষ্টা" : bn.cards.setAsOg}</span>
+                <span>{hasOgError ? dict.common.retry : dict.cards.setAsOg}</span>
               </button>
-              <InfoHint content={bn.cards.socialPreviewHint} label="সোশ্যাল প্রিভিউ তথ্য" />
+              <InfoHint content={dict.cards.socialPreviewHint} label={dict.cards.socialPreviewInfoLabel} />
             </div>
           )}
         </div>
