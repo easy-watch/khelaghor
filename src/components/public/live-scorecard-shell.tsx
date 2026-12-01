@@ -362,7 +362,7 @@ export function LiveScorecardShell({
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2">
             <span className="font-extrabold text-foreground">
-              {dict.publicHub.matchNoPrefix} {match.formattedMatchNo}
+              {dict.publicHub.matchNoPrefix} {formatDigits(match.matchNo, locale)}
             </span>
             <span>•</span>
             <span className="font-semibold text-emerald-700 dark:text-emerald-400">
