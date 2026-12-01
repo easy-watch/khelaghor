@@ -405,7 +405,8 @@ export async function drawPlayerAvatarBadge(
 function drawCardHeader(
   ctx: CanvasRenderingContext2D,
   tournamentName: string,
-  badgeText?: string
+  badgeText?: string,
+  locale: Locale = "bn"
 ) {
   // Mini Wickets Logo
   ctx.save();
@@ -438,7 +439,7 @@ function drawCardHeader(
   ctx.font = getCanvasFont(700, 28);
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText("খেলাঘর", 100, 62);
+  ctx.fillText(locale === "en" ? "Khelaghor" : "খেলাঘর", 100, 62);
 
   // Tournament Name
   ctx.fillStyle = "#fef08a";
@@ -510,13 +511,13 @@ function drawCardBackground(ctx: CanvasRenderingContext2D) {
 /**
  * Draws bottom watermark strip.
  */
-function drawCardWatermark(ctx: CanvasRenderingContext2D) {
+function drawCardWatermark(ctx: CanvasRenderingContext2D, locale: Locale = "bn") {
   ctx.fillStyle = "rgba(110, 231, 183, 0.6)";
   ctx.font = getCanvasFont(400, 13);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(
-    "khelaghor.app • তৃণমূল ক্রিকেটের ডিজিটাল মঞ্চ • Hind Siliguri Canvas Render Verified",
+    locale === "en" ? "khelaghor.app • Digital Platform for Grassroots Cricket" : "khelaghor.app • তৃণমূল ক্রিকেটের ডিজিটাল মঞ্চ",
     CARD_WIDTH / 2,
     596
   );
@@ -545,8 +546,8 @@ export async function renderFixtureCardToCanvas(
 
   drawCardBackground(ctx);
 
-  const roundBadge = `${data.roundName} • ম্যাচ ${formatDigits(data.matchNo, locale)}`;
-  drawCardHeader(ctx, data.tournamentName, roundBadge);
+  const roundBadge = `${data.roundName} • ${locale === "en" ? "Match" : "ম্যাচ"} ${formatDigits(data.matchNo, locale)}`;
+  drawCardHeader(ctx, data.tournamentName, roundBadge, locale);
 
   // Match Hero Announcement Banner
   ctx.fillStyle = "rgba(245, 158, 11, 0.18)";
@@ -561,7 +562,7 @@ export async function renderFixtureCardToCanvas(
   ctx.font = getCanvasFont(700, 22);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("🏏  আজকের খেলা (Today's Match)", CARD_WIDTH / 2, 127);
+  ctx.fillText(locale === "en" ? "🏏  Today's Match" : "🏏  আজকের খেলা", CARD_WIDTH / 2, 127);
 
   // Time & Ground Subtitle
   ctx.fillStyle = "#93c5fd";
@@ -609,7 +610,7 @@ export async function renderFixtureCardToCanvas(
   ctx.font = getCanvasFont(700, 26);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("বনাম", 0, 2);
+  ctx.fillText(locale === "en" ? "VS" : "বনাম", 0, 2);
   ctx.restore();
 
   // Team B Box (Right)
@@ -646,7 +647,7 @@ export async function renderFixtureCardToCanvas(
   ctx.font = getCanvasFont(600, 18);
   ctx.textAlign = "center";
   ctx.fillText(
-    `📍 ভেন্যু: ${data.groundName}  •  ${data.pitchInfo || "শর্ট-পিচ নকআউট ক্রিকেট"}`,
+    `📍 ${locale === "en" ? "Venue" : "ভেন্যু"}: ${data.groundName}  •  ${data.pitchInfo || (locale === "en" ? "Short-Pitch Knockout Cricket" : "শর্ট-পিচ নকআউট ক্রিকেট")}`,
     CARD_WIDTH / 2,
     481
   );
@@ -655,9 +656,9 @@ export async function renderFixtureCardToCanvas(
   ctx.fillStyle = "#fef08a";
   ctx.font = getCanvasFont(600, 17);
   ctx.textAlign = "center";
-  ctx.fillText("লাইভ স্কোর ও বল-বাই-বল আপডেট দেখুন: khelaghor.app", CARD_WIDTH / 2, 545);
+  ctx.fillText(locale === "en" ? "Watch live score & ball-by-ball updates: khelaghor.app" : "লাইভ স্কোর ও বল-বাই-বল আপডেট দেখুন: khelaghor.app", CARD_WIDTH / 2, 545);
 
-  drawCardWatermark(ctx);
+  drawCardWatermark(ctx, locale);
 }
 
 // ============================================================================
@@ -713,7 +714,7 @@ export async function renderDayFixtureListCardToCanvas(
     ctx.font = getCanvasFont(600, 24);
     ctx.textAlign = "center";
     ctx.fillText("কোনো ম্যাচ পাওয়া যায়নি", CARD_WIDTH / 2, 330);
-    drawCardWatermark(ctx);
+    drawCardWatermark(ctx, locale);
     return;
   }
 
@@ -830,7 +831,7 @@ export async function renderDayFixtureListCardToCanvas(
     });
   }
 
-  drawCardWatermark(ctx);
+  drawCardWatermark(ctx, locale);
 }
 
 // ============================================================================
@@ -858,7 +859,7 @@ export async function renderResultCardToCanvas(
   drawCardBackground(ctx);
 
   const roundBadge = `${data.roundName} • ম্যাচ ${formatDigits(data.matchNo, locale)}`;
-  drawCardHeader(ctx, data.tournamentName, roundBadge);
+  drawCardHeader(ctx, data.tournamentName, roundBadge, locale);
 
   // Match Time & Venue Bar
   ctx.fillStyle = "#93c5fd";
@@ -901,7 +902,7 @@ export async function renderResultCardToCanvas(
   ctx.font = getCanvasFont(700, 22);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("বনাম", 0, 1);
+  ctx.fillText(locale === "en" ? "VS" : "বনাম", 0, 1);
   ctx.restore();
 
   // Team B
@@ -944,7 +945,7 @@ export async function renderResultCardToCanvas(
   ctx.fillStyle = "#fbbf24";
   ctx.font = getCanvasFont(700, 20);
   ctx.textAlign = "left";
-  ctx.fillText("⭐  ম্যান অব দ্য ম্যাচ (Man of the Match)", 85, momBoxY + 30);
+  ctx.fillText(locale === "en" ? "⭐  Man of the Match" : "⭐  ম্যান অব দ্য ম্যাচ", 85, momBoxY + 30);
 
   // Avatar Badge (U18 and CORS safe)
   const avatarCenterX = 130;
@@ -1016,7 +1017,7 @@ export async function renderResultCardToCanvas(
   ctx.textAlign = "center";
   ctx.fillText(conjunctTestString, CARD_WIDTH / 2, 536);
 
-  drawCardWatermark(ctx);
+  drawCardWatermark(ctx, locale);
 }
 
 // ============================================================================
@@ -1213,7 +1214,7 @@ export async function renderChampionCardToCanvas(
     542
   );
 
-  drawCardWatermark(ctx);
+  drawCardWatermark(ctx, locale);
 }
 
 /**
@@ -1238,7 +1239,7 @@ export async function renderPointsTableCardToCanvas(
   drawCardBackground(ctx);
 
   // 2. Header
-  drawCardHeader(ctx, data.tournamentName, data.groupName || "পয়েন্টস টেবিল");
+  drawCardHeader(ctx, data.tournamentName, data.groupName || (locale === "en" ? "Points Table" : "পয়েন্টস টেবিল"), locale);
 
   // 3. Subtitle / Group Badge Banner
   ctx.save();
@@ -1413,7 +1414,7 @@ export async function renderPointsTableCardToCanvas(
   );
   ctx.restore();
 
-  drawCardWatermark(ctx);
+  drawCardWatermark(ctx, locale);
 }
 
 // ============================================================================
@@ -1779,7 +1780,7 @@ export async function renderPlayerCardToCanvas(
   }
 
   // 9. Bottom Watermark Strip
-  drawCardWatermark(ctx);
+  drawCardWatermark(ctx, locale);
 }
 
 // ============================================================================
