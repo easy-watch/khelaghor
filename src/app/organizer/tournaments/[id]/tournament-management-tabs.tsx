@@ -16,6 +16,7 @@ import {
   OrganizerProfileUser,
 } from "@/components/organizer/organizer-profile-menu";
 import { LanguageToggle } from "@/components/i18n/language-toggle";
+import { HeaderCricketBackdrop } from "@/components/public/header-cricket-backdrop";
 import {
   Trophy,
   Users,
@@ -229,8 +230,9 @@ export function TournamentManagementTabs({
   return (
     <div className="min-h-screen">
       {/* Unified Sticky Top Header */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
-        <div className="container mx-auto px-4">
+      <header className="sticky top-0 z-30 relative overflow-hidden bg-emerald-950 text-white border-b border-emerald-800/60 shadow-sm">
+        <HeaderCricketBackdrop />
+        <div className="relative z-10 container mx-auto px-4 [&_a]:text-white [&_a:hover]:text-amber-300">
           {/* Desktop (lg+): Single crisp row */}
           <div className="hidden lg:flex items-center justify-between gap-3 h-16">
             {/* Left: Brand Mark */}

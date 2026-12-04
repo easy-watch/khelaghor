@@ -7,6 +7,7 @@ import { getDictionary } from "@/lib/i18n/config";
 import { getServerLocale } from "@/lib/i18n/server";
 import { OrganizerProfileMenu } from "@/components/organizer/organizer-profile-menu";
 import { LanguageToggle } from "@/components/i18n/language-toggle";
+import { HeaderCricketBackdrop } from "@/components/public/header-cricket-backdrop";
 import {
   OrganizerDashboardClient,
   OrganizerTournamentItem,
@@ -26,8 +27,9 @@ function OrganizerTopHeader({
   dict: Dictionary;
 }) {
   return (
-    <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
+    <header className="sticky top-0 z-30 relative overflow-hidden bg-emerald-950 text-white border-b border-emerald-800/60 shadow-sm">
+      <HeaderCricketBackdrop />
+      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3 [&_a]:text-white [&_a:hover]:text-amber-300">
         <Link
           href="/organizer"
           aria-label={dict.organizerHeader.myTournaments}
