@@ -195,11 +195,29 @@ export function PlayerPassportView({
     <div className="mx-auto w-full max-w-2xl space-y-5 overflow-x-hidden pb-12">
       <WebViewBanner initialUserAgent={initialUserAgent} />
 
-      {/* Hero Passport Card */}
-      <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
+      {/* Hero Passport Card — Pro Cricket Trading Card Vibe */}
+      <section className="relative overflow-hidden rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950 via-emerald-900 to-slate-950 p-5 text-white shadow-xl sm:p-7">
+        {/* Top 20% Cricket Action Background */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[24%] bg-[url('/images/cricket-card-header-bg.png')] bg-cover bg-center opacity-40"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[26%] bg-gradient-to-b from-emerald-950/20 via-emerald-950/60 to-emerald-950"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-14 -top-14 size-52 rounded-full bg-emerald-400/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-16 left-6 size-44 rounded-full bg-amber-400/15 blur-3xl"
+        />
+
+        <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
           {/* Avatar / Shield */}
-          <div className="relative mx-auto flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-emerald-500/20 bg-emerald-50/50 shadow-inner dark:border-emerald-500/30 dark:bg-emerald-950/40 sm:mx-0 sm:h-28 sm:w-28">
+          <div className="relative mx-auto flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-amber-400/60 bg-emerald-900/60 shadow-lg sm:mx-0 sm:h-28 sm:w-28">
             {displayPhotoUrl ? (
               <Image
                 src={displayPhotoUrl}
@@ -210,47 +228,47 @@ export function PlayerPassportView({
                 className="h-full w-full object-cover"
               />
             ) : (
-              <div className="flex flex-col items-center justify-center gap-1 text-emerald-600 dark:text-emerald-400">
+              <div className="flex flex-col items-center justify-center gap-1 text-amber-300">
                 <Shield className="h-10 w-10" />
               </div>
             )}
           </div>
 
           {/* Identity Info */}
-          <div className="min-w-0 flex-1 space-y-2 text-center sm:text-left">
+          <div className="min-w-0 flex-1 space-y-2.5 text-center sm:text-left">
             <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-              <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-50 px-3 py-1 font-mono text-xs font-bold tracking-wider text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <span className="inline-flex items-center rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-1 font-mono text-xs font-bold tracking-wider text-amber-300">
                 {passport.khelaghorId}
               </span>
 
               {passport.isClaimed || claimSuccess ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-1 text-xs font-bold text-slate-950 shadow-xs">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   {dict.playerPassport.verifiedBadge}
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/30 bg-amber-500/15 px-2.5 py-1 text-xs font-medium text-amber-200">
                   {dict.playerPassport.shadowBadge}
                 </span>
               )}
 
               {authState.isOwnProfile && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/30 bg-sky-50 px-2.5 py-1 text-xs font-medium text-sky-800 dark:bg-sky-950/30 dark:text-sky-300">
+                <span className="inline-flex items-center gap-1 rounded-full border border-sky-400/30 bg-sky-500/15 px-2.5 py-1 text-xs font-medium text-sky-200">
                   <UserCheck className="h-3.5 w-3.5" />
                   {dict.playerPassport.ownProfileBadge}
                 </span>
               )}
             </div>
 
-            <h1 className="break-words text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            <h1 className="break-words text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
               {passport.name}
             </h1>
 
-            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-muted-foreground sm:justify-start">
-              <span className="font-semibold text-emerald-700 dark:text-emerald-400">{roleLabel}</span>
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-emerald-100/80 sm:justify-start">
+              <span className="font-bold text-amber-300">{roleLabel}</span>
               {battingLabel && (
                 <>
-                  <span className="text-muted-foreground/40">•</span>
+                  <span className="text-emerald-400/40">•</span>
                   <span>{battingLabel}</span>
                 </>
               )}

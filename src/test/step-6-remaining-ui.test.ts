@@ -167,7 +167,7 @@ describe("Step 6: Final Polish Minimal UI Redesign", () => {
 
       // Webview guidance banner must be directly visible in alert banner
       expect(webviewBannerContent).toContain('role="alert"');
-      expect(webviewBannerContent).toContain("bn.webview.bannerTitle");
+      expect(webviewBannerContent).toContain("dict.webview.bannerTitle");
     });
   });
 

@@ -6,8 +6,8 @@ import { PublicTopHeader } from "@/components/public/public-top-header";
 import {
   LandingEmptyState,
   LandingFooter,
+  LandingHero,
   LandingHighlights,
-  LandingSrHeading,
 } from "@/components/public/landing-sections";
 
 async function getCachedLandingTournaments() {
@@ -41,7 +41,7 @@ export default function HomePage() {
       <main className="flex-1">
         {/* Tournament-First Ongoing Showcase */}
         <section className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-          <LandingSrHeading />
+          <LandingHero />
 
           <Suspense
             fallback={

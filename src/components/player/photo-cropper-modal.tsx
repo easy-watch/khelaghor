@@ -74,7 +74,7 @@ export function PhotoCropperModal({
       setErrorMessage(dict.photoUpload.cropFailedError);
     };
     img.src = imageSrc;
-  }, [isOpen, imageSrc]);
+  }, [isOpen, imageSrc, dict.photoUpload.cropFailedError]);
 
   // Draw interactive crop frame on canvas
   const drawCanvas = useCallback(() => {

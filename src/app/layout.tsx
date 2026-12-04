@@ -4,6 +4,7 @@ import { Hind_Siliguri } from "next/font/google";
 import { bn } from "@/lib/i18n/bn";
 import { getServerLocale } from "@/lib/i18n/server";
 import { LocaleProvider } from "@/components/i18n/locale-provider";
+import { CapacitorBridge } from "@/components/capacitor-bridge";
 import "./globals.css";
 
 const hindSiliguri = Hind_Siliguri({
@@ -88,6 +89,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col font-sans bg-background text-foreground">
         <Suspense fallback={<LocaleProvider>{children}</LocaleProvider>}>
           <LocaleWrapper>{children}</LocaleWrapper>
+          <CapacitorBridge />
         </Suspense>
       </body>
     </html>

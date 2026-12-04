@@ -441,10 +441,11 @@ function drawCardHeader(
   ctx.textBaseline = "middle";
   ctx.fillText(locale === "en" ? "Khelaghor" : "খেলাঘর", 100, 62);
 
-  // Tournament Name
+  // Tournament Name (Centered)
   ctx.fillStyle = "#fef08a";
   ctx.font = getCanvasFont(600, 20);
-  ctx.fillText(tournamentName, 200, 62);
+  ctx.textAlign = "center";
+  ctx.fillText(tournamentName, CARD_WIDTH / 2, 62, CARD_WIDTH - 560);
 
   // Right pill (if provided)
   if (badgeText) {
@@ -527,6 +528,39 @@ function drawCardWatermark(ctx: CanvasRenderingContext2D, locale: Locale = "bn")
 // 1. "আজকের খেলা" (MATCH FIXTURE CARD)
 // ============================================================================
 
+let cachedCricketBgImg: HTMLImageElement | null = null;
+
+function loadCricketHeaderBgImage(): Promise<HTMLImageElement | null> {
+  if (typeof window === "undefined") return Promise.resolve(null);
+  if (cachedCricketBgImg) return Promise.resolve(cachedCricketBgImg);
+  return new Promise((resolve) => {
+    const img = new window.Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      cachedCricketBgImg = img;
+      resolve(img);
+    };
+    img.onerror = () => resolve(null);
+    img.src = "/images/cricket-card-header-bg.png";
+  });
+}
+
+function drawTopCricketBg(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null) {
+  if (!img) return;
+  const topHeight = Math.round(CARD_HEIGHT * 0.22);
+  ctx.save();
+  ctx.globalAlpha = 0.35;
+  ctx.drawImage(img, 0, 0, CARD_WIDTH, topHeight);
+  ctx.globalAlpha = 1;
+
+  const fade = ctx.createLinearGradient(0, 0, 0, topHeight);
+  fade.addColorStop(0, "rgba(2, 44, 34, 0.2)");
+  fade.addColorStop(1, "rgba(2, 44, 34, 0.95)");
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, 0, CARD_WIDTH, topHeight);
+  ctx.restore();
+}
+
 /**
  * Client-side renderer for the "আজকের খেলা" (Match Fixture Card) onto an HTML5 Canvas.
  */
@@ -535,7 +569,10 @@ export async function renderFixtureCardToCanvas(
   data: FixtureCardData,
   locale: Locale = "bn"
 ): Promise<void> {
-  await waitForBanglaFonts();
+  const [, bgImg] = await Promise.all([
+    waitForBanglaFonts(),
+    loadCricketHeaderBgImage(),
+  ]);
 
   canvas.width = CARD_WIDTH;
   canvas.height = CARD_HEIGHT;
@@ -545,6 +582,7 @@ export async function renderFixtureCardToCanvas(
   }
 
   drawCardBackground(ctx);
+  drawTopCricketBg(ctx, bgImg);
 
   const roundBadge = `${data.roundName} • ${locale === "en" ? "Match" : "ম্যাচ"} ${formatDigits(data.matchNo, locale)}`;
   drawCardHeader(ctx, data.tournamentName, roundBadge, locale);

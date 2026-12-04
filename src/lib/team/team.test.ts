@@ -636,7 +636,7 @@ describe("Task 2.2: Bulk Team Add, Zero-Login Captain Squad Link & Approval Queu
       // Create an invite-link self-onboarded player
       const invitePlayer = await db.player.create({
         data: {
-          khelaghorId: generateKhelaghorId(99900 + Math.floor(Math.random() * 800)),
+          khelaghorId: generateKhelaghorId(900000 + Math.floor(Math.random() * 99999)),
           name: "সেলফ অনবোর্ড খেলোয়াড়",
           playingRole: "BOWLER",
           isClaimed: false,

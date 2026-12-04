@@ -54,22 +54,32 @@ export function TournamentDirectoryCard({
     ? formatLocalizedDate(tournament.startDate, locale)
     : null;
 
+  const isLive = tournament.liveMatchCount > 0;
+
   return (
     <Link
       href={`/t/${tournament.slug}`}
-      className="group flex flex-col justify-between min-h-[44px] bg-white border border-slate-200 rounded-2xl p-5 shadow-xs hover:border-emerald-300 transition min-w-0"
+      className="group relative overflow-hidden flex flex-col justify-between min-h-[44px] bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-emerald-400 transition-all duration-200 min-w-0"
     >
-      <div className="space-y-3">
+      <div
+        aria-hidden="true"
+        className={`absolute inset-x-0 top-0 h-1 ${
+          isLive
+            ? "bg-gradient-to-r from-red-500 via-amber-400 to-emerald-500"
+            : "bg-gradient-to-r from-emerald-600 to-emerald-400 opacity-70 group-hover:opacity-100 transition-opacity"
+        }`}
+      />
+      <div className="space-y-3 pt-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+          <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
             {getFormatBadgeLabel(tournament.format, dict)}
           </span>
 
-          {tournament.liveMatchCount > 0 && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+          {isLive && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 border border-red-200 px-2.5 py-0.5 text-xs font-bold text-red-600">
               <span
                 aria-hidden="true"
-                className="size-2 rounded-full bg-emerald-500 animate-pulse"
+                className="size-2 rounded-full bg-red-500 animate-pulse"
               />
               {dict.tournamentsDirectory.liveNow}
             </span>
