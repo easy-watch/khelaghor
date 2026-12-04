@@ -13,6 +13,7 @@ import {
 } from "@/lib/public/public-hub-service";
 import { LeaderboardView } from "@/components/leaderboard/leaderboard-view";
 import { ShareButton } from "./share-button";
+import { HeaderCricketBackdrop } from "@/components/public/header-cricket-backdrop";
 import { ChampionCardButton } from "@/components/cards/champion-card-button";
 import {
   Trophy,
@@ -102,7 +103,9 @@ export function PublicHubView({ data }: PublicHubViewProps) {
   return (
     <div className="space-y-6 max-w-4xl mx-auto pb-12">
       {/* 1. Tournament Hero Banner */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+      <div className="relative overflow-hidden rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950 via-emerald-900 to-slate-900 p-5 sm:p-7 text-white shadow-lg space-y-4">
+        <HeaderCricketBackdrop />
+        <div className="relative z-10 space-y-4 [&_h1]:text-white [&_p]:text-emerald-100/90">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-500/20">
@@ -163,6 +166,7 @@ export function PublicHubView({ data }: PublicHubViewProps) {
           <span>
             {formatDigits(teams.length, locale)} {dict.fixtures.tabTeams}
           </span>
+        </div>
         </div>
       </div>
 
