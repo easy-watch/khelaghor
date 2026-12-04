@@ -10,6 +10,7 @@ import { getPublicOngoingTournaments } from "@/lib/public/public-hub-service";
 import { TournamentDirectoryCard } from "@/components/public/tournament-directory-card";
 import { PublicTopHeader } from "@/components/public/public-top-header";
 import { TournamentsDirectoryHeading } from "@/components/public/tournaments-directory-heading";
+import { LandingFooter } from "@/components/public/landing-sections";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -184,6 +185,8 @@ export default function TournamentsDirectoryPage({
           <TournamentsDirectoryContent searchParams={searchParams} />
         </Suspense>
       </main>
+
+      <LandingFooter />
     </div>
   );
 }

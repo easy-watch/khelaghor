@@ -31,17 +31,28 @@ export function TermsOfServiceContent() {
       </div>
 
       {/* Header */}
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <FileText className="size-6 text-emerald-600 shrink-0" />
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-slate-900 px-5 py-6 sm:px-8 sm:py-8 text-white shadow-lg">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -top-12 size-44 rounded-full bg-emerald-500/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-14 left-6 size-36 rounded-full bg-amber-400/15 blur-3xl"
+        />
+        <div className="relative z-10 space-y-2">
+          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-medium text-emerald-100 backdrop-blur-xs">
+            <FileText className="size-3.5 text-amber-300 shrink-0" />
+            <span>{dict.common.terms}</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
             {t.title}
           </h1>
+          <p className="text-xs text-emerald-100/80">
+            {t.lastUpdatedLabel} {t.lastUpdatedDate}
+          </p>
         </div>
-        <p className="text-xs text-muted-foreground">
-          {t.lastUpdatedLabel} {t.lastUpdatedDate}
-        </p>
-      </div>
+      </section>
 
       {/* Introduction */}
       <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs">

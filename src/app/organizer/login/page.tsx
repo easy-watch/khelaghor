@@ -64,20 +64,28 @@ async function OrganizerLoginContent({
   const friendlyError = getFriendlyAuthError(dict, resolvedParams.error);
 
   return (
-    <Card className="overflow-hidden border-emerald-200/70 shadow-md dark:border-emerald-900/60">
-      <CardHeader className="space-y-2 pb-4 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-          <Trophy className="h-6 w-6" />
+    <Card className="overflow-hidden rounded-3xl border-slate-200/80 shadow-xl bg-white">
+      <CardHeader className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-slate-900 px-6 py-8 text-center text-white space-y-2.5">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-emerald-500/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-12 left-6 size-32 rounded-full bg-amber-400/15 blur-3xl"
+        />
+        <div className="relative z-10 mx-auto flex size-12 items-center justify-center rounded-2xl bg-white/10 border border-white/15 text-amber-300 backdrop-blur-xs shadow-sm">
+          <Trophy className="size-6" />
         </div>
-        <CardTitle className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
+        <CardTitle className="relative z-10 text-xl sm:text-2xl font-extrabold tracking-tight text-white">
           {dict.auth.loginTitle}
         </CardTitle>
-        <CardDescription className="text-sm leading-relaxed break-words">
+        <CardDescription className="relative z-10 text-sm leading-relaxed break-words text-emerald-100/90">
           {dict.auth.loginSubtitle}
         </CardDescription>
       </CardHeader>
 
-      <CardContent>
+      <CardContent className="p-6 sm:p-7">
         <div className="space-y-5">
           {friendlyError && (
             <div
