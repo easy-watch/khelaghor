@@ -1,10 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { Suspense } from "react";
 import { usePathname } from "next/navigation";
 import { getCricketHeaderForPath } from "@/lib/cricket-headers";
 
-export function HeaderCricketBackdrop() {
+function HeaderCricketBackdropInner() {
   const pathname = usePathname() || "/";
   const imageUrl = getCricketHeaderForPath(pathname);
 
@@ -20,5 +20,13 @@ export function HeaderCricketBackdrop() {
         className="pointer-events-none absolute inset-0 bg-gradient-to-r from-emerald-950/90 via-emerald-900/75 to-slate-900/90"
       />
     </>
+  );
+}
+
+export function HeaderCricketBackdrop() {
+  return (
+    <Suspense fallback={null}>
+      <HeaderCricketBackdropInner />
+    </Suspense>
   );
 }
