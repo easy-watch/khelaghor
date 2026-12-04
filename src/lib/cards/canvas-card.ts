@@ -547,7 +547,7 @@ function loadCricketHeaderBgImage(): Promise<HTMLImageElement | null> {
 
 function drawTopCricketBg(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null) {
   if (!img) return;
-  const topHeight = Math.round(CARD_HEIGHT * 0.22);
+  const topHeight = Math.round(CARD_HEIGHT * 0.30);
   ctx.save();
   ctx.globalAlpha = 0.35;
   ctx.drawImage(img, 0, 0, CARD_WIDTH, topHeight);

@@ -197,14 +197,14 @@ export function PlayerPassportView({
 
       {/* Hero Passport Card — Pro Cricket Trading Card Vibe */}
       <section className="relative overflow-hidden rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950 via-emerald-900 to-slate-950 p-5 text-white shadow-xl sm:p-7">
-        {/* Top 20% Cricket Action Background */}
+        {/* Top 30% Cricket Action Background */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[24%] bg-[url('/images/cricket-card-header-bg.png')] bg-cover bg-center opacity-40"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[30%] bg-[url('/images/cricket-card-header-bg.png')] bg-cover bg-center opacity-40"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[26%] bg-gradient-to-b from-emerald-950/20 via-emerald-950/60 to-emerald-950"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[32%] bg-gradient-to-b from-emerald-950/20 via-emerald-950/60 to-emerald-950"
         />
         <div
           aria-hidden="true"
