@@ -224,6 +224,19 @@ export function PlayerMergeModal({
           </button>
         </div>
 
+        {/* Irreversible action warning stays visible, not hidden in a tooltip. */}
+        {!mergeResult && (
+          <div className="rounded-xl border border-amber-300 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/30 p-3 text-xs text-amber-950 dark:text-amber-200 space-y-1">
+            <div className="flex items-center gap-1.5 font-bold">
+              <AlertTriangle className="size-4 text-amber-700 dark:text-amber-400 shrink-0" />
+              <span>{dict.playerMerge.warningTitle}</span>
+            </div>
+            <p className="leading-relaxed text-amber-900 dark:text-amber-300">
+              {dict.playerMerge.warningText}
+            </p>
+          </div>
+        )}
+
         {/* Error Alert */}
         {errorMessage && (
           <div className="flex items-center gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs sm:text-sm text-destructive font-medium">

@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { bn } from "@/lib/i18n/bn";
+import { en } from "@/lib/i18n/en";
 
 describe("Step 6: Final Polish Minimal UI Redesign", () => {
   const shareCardModalPath = path.resolve(
@@ -36,15 +37,6 @@ describe("Step 6: Final Polish Minimal UI Redesign", () => {
     process.cwd(),
     "src/app/founder/founder-stats-view.tsx"
   );
-  const privacyPagePath = path.resolve(
-    process.cwd(),
-    "src/app/privacy/page.tsx"
-  );
-  const termsPagePath = path.resolve(
-    process.cwd(),
-    "src/app/terms/page.tsx"
-  );
-
   const shareCardModalContent = fs.readFileSync(shareCardModalPath, "utf-8");
   const matchCardButtonContent = fs.readFileSync(matchCardButtonPath, "utf-8");
   const championCardButtonContent = fs.readFileSync(championCardButtonPath, "utf-8");
@@ -53,15 +45,26 @@ describe("Step 6: Final Polish Minimal UI Redesign", () => {
   const webviewBannerContent = fs.readFileSync(webviewBannerPath, "utf-8");
   const scoresheetPrintViewContent = fs.readFileSync(scoresheetPrintViewPath, "utf-8");
   const founderStatsViewContent = fs.readFileSync(founderStatsViewPath, "utf-8");
-  const privacyPageContent = fs.readFileSync(privacyPagePath, "utf-8");
-  const termsPageContent = fs.readFileSync(termsPagePath, "utf-8");
+  const privacyContentPath = path.resolve(
+    process.cwd(),
+    "src/app/privacy/privacy-content.tsx"
+  );
+  const termsContentPath = path.resolve(
+    process.cwd(),
+    "src/app/terms/terms-content.tsx"
+  );
+  const privacyContent = fs.readFileSync(privacyContentPath, "utf-8");
+  const termsContent = fs.readFileSync(termsContentPath, "utf-8");
+  const enPolicy = en.privacyPolicy;
+  const enTerms = en.termsOfService;
+  const enOffline = en.offline;
 
   describe("1. Strict Anti-Clutter & Visual Consistency", () => {
     it("enforces brand name খেলাঘর only and prevents English branding in UI copy", () => {
       expect(bn.app.name).toBe("খেলাঘর");
-      expect(shareCardModalContent).toContain("bn.cards.");
-      expect(privacyPageContent).toContain("bn.app.name");
-      expect(termsPageContent).toContain("bn.app.name");
+      expect(shareCardModalContent).toContain("dict.cards.");
+      expect(privacyContent).toContain("dict.common.back");
+      expect(termsContent).toContain("dict.common.terms");
     });
 
     it("verifies concise Bengali labels (<= 3 words) without '/' dual-actions or English parentheticals in buttons", () => {
@@ -115,10 +118,10 @@ describe("Step 6: Final Polish Minimal UI Redesign", () => {
       );
 
       // privacy and terms pages use crisp white card surfaces
-      expect(privacyPageContent).toContain(
+      expect(privacyContent).toContain(
         "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs"
       );
-      expect(termsPageContent).toContain(
+      expect(termsContent).toContain(
         "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs"
       );
     });
@@ -142,13 +145,15 @@ describe("Step 6: Final Polish Minimal UI Redesign", () => {
     it("integrates InfoHint for optional technical helper explanations in share-card and cropper modals", () => {
       // share-card-modal: imports InfoHint and displays social preview guidance
       expect(shareCardModalContent).toContain('import { InfoHint } from "@/components/ui/info-hint"');
-      expect(shareCardModalContent).toContain("bn.cards.socialPreviewHint");
+      expect(shareCardModalContent).toContain("dict.cards.socialPreviewHint");
       expect(bn.cards.socialPreviewHint).toContain("WhatsApp বা Facebook");
+      expect(en.cards.socialPreviewHint).toContain("WhatsApp or Facebook");
 
       // photo-cropper-modal: imports InfoHint and displays compression info
       expect(photoCropperModalContent).toContain('import { InfoHint } from "@/components/ui/info-hint"');
-      expect(photoCropperModalContent).toContain("bn.photoUpload.compressionHint");
+      expect(photoCropperModalContent).toContain("dict.photoUpload.compressionHint");
       expect(bn.photoUpload.compressionHint).toContain("৪০০×৪০০ পিক্সেল");
+      expect(en.photoUpload.compressionHint).toContain("400×400 px");
     });
 
     it("STRICT SAFETY RULE: never hides critical safety warnings or errors inside InfoHint", () => {
@@ -207,15 +212,27 @@ describe("Step 6: Final Polish Minimal UI Redesign", () => {
       expect(scoresheetPrintViewContent).toContain("print:w-full");
     });
 
-    it("preserves essential legal disclosures verbatim in privacy and terms pages", () => {
-      // Google OAuth explanation in privacy policy
-      expect(privacyPageContent).toContain("Google Sign-In");
-      expect(privacyPageContent).toContain("HMAC-SHA256");
-      expect(privacyPageContent).toContain("isMinor: true");
+    it("renders localized policy sections containing privacy and terms disclosures", () => {
+      expect(privacyContent).toContain("dict.privacyPolicy");
+      expect(privacyContent).toContain("{p.s1Title}");
+      expect(privacyContent).toContain("{p.s2Bullet1}");
+      expect(privacyContent).toContain("{p.s3Bullet1}");
+      expect(privacyContent).toContain("<h1");
+      expect(termsContent).toContain("dict.termsOfService");
+      expect(termsContent).toContain("{t.s1Bullet1Label}");
+      expect(termsContent).toContain("<h1");
 
-      // Terms of service rules
-      expect(termsPageContent).toContain("Khelaghor");
-      expect(termsPageContent).toContain("সঠিক তথ্য এন্ট্রি");
+      expect(bn.privacyPolicy.s1Title).toContain("গুগল");
+      expect(enPolicy.s1Title).toContain("Google Sign-In");
+      expect(enPolicy.s1Bullet1Text).toContain("profile photo URL");
+      expect(enOffline.syncErrorBanner).toBe("Sync failed!");
+      expect(enOffline.staleReadOnlyNotice).toContain("read-only");
+      expect(bn.privacyPolicy.s2Bullet1).toContain("সার্ভার-সাইড সিক্রেট");
+      expect(enPolicy.s2Bullet1).toContain("HMAC-SHA256");
+      expect(bn.privacyPolicy.s3Bullet1).toContain("অনূর্ধ্ব-১৮");
+      expect(enPolicy.s3Bullet1).toContain("Under-18");
+      expect(bn.termsOfService.s1Bullet1Label).toContain("সঠিক তথ্য");
+      expect(enTerms.s1Bullet1Label).toBe("Accurate Entry:");
     });
   });
 });

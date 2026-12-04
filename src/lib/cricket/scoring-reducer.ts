@@ -230,6 +230,7 @@ export type ValidationErrorCode =
   | "INVALID_WICKET_ON_BYE_OR_LEGBYE"
   | "INVALID_WICKET_ON_PENALTY"
   | "INVALID_OUT_PLAYER"
+  | "INVALID_DELIVERY_PLAYER"
   | "MISSING_WICKET_TYPE"
   | "INVALID_RUNS_ON_EXTRA"
   | "BATTER_ALREADY_OUT"
@@ -1001,8 +1002,41 @@ function validateEventAgainstAccumulator(
       };
     }
 
-    // Bowler check (unless PENALTY)
+    // A client cannot impersonate a different batter or bowler than the current
+    // innings state. Resolve omitted IDs from the accumulator, then validate them.
+    const effectiveNonStrikerId = ev.nonStrikerId ?? acc.currentNonStrikerId;
+    const isLastManSingleBatter =
+      acc.isLastManStanding &&
+      effectiveStrikerId === acc.currentStrikerId &&
+      effectiveNonStrikerId === acc.currentStrikerId;
+    if (
+      extraType !== "PENALTY" &&
+      (effectiveStrikerId !== acc.currentStrikerId ||
+        (!isLastManSingleBatter &&
+          effectiveNonStrikerId !== acc.currentNonStrikerId))
+    ) {
+      return {
+        code: "INVALID_DELIVERY_PLAYER",
+        message: "Delivery batter IDs do not match the current crease state.",
+        clientUuid: ev.clientUuid,
+        sequenceNo: ev.sequenceNo,
+      };
+    }
+
     const effectiveBowlerId = ev.bowlerId ?? acc.currentBowlerId;
+    if (
+      extraType !== "PENALTY" &&
+      effectiveBowlerId !== acc.currentBowlerId
+    ) {
+      return {
+        code: "NO_BOWLER_SELECTED",
+        message: "Delivery bowler ID does not match the current bowler.",
+        clientUuid: ev.clientUuid,
+        sequenceNo: ev.sequenceNo,
+      };
+    }
+
+    // Bowler check (unless PENALTY)
     if (extraType !== "PENALTY") {
       if (!effectiveBowlerId) {
         return {

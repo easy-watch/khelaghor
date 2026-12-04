@@ -598,7 +598,7 @@ export function PlayerJoinShell({
                 {dict.playerJoin.alreadyInSquad}
               </h2>
               <p className="text-xs text-slate-500">
-                আপনি ইতিপূর্বে এই দলের স্কোয়াড তালিকায় অন্তর্ভুক্ত হয়েছেন।
+                {dict.playerJoin.alreadyInSquadDesc}
               </p>
             </div>
             <Link
@@ -623,7 +623,7 @@ export function PlayerJoinShell({
                 {dict.playerJoin.squadLocked}
               </h2>
               <p className="text-xs text-slate-500 leading-relaxed">
-                ম্যাচ শুরু হয়ে যাওয়ায় বা আয়োজক কর্তৃক স্কোয়াড লক থাকায় নতুন সদস্য নেওয়া বন্ধ রয়েছে।
+                {dict.playerJoin.squadLockedDesc}
               </p>
             </div>
             <Link
@@ -647,7 +647,7 @@ export function PlayerJoinShell({
                 {dict.playerJoin.squadFull}
               </h2>
               <p className="text-xs text-slate-500 leading-relaxed">
-                দলের নির্ধারিত {formatDigits(maxPlayers, locale)} জন খেলোয়াড়ের কোটা পূরণ হয়ে গেছে।
+                {dict.playerJoin.squadFullDesc(formatDigits(maxPlayers, locale))}
               </p>
             </div>
             <Link
@@ -916,6 +916,11 @@ export function PlayerJoinShell({
                   <span className="text-[11px] text-slate-500 block">
                     {dict.playerJoin.isMinorDesc}
                   </span>
+                  {isMinor && (
+                    <span className="text-[11px] text-amber-700 dark:text-amber-400 block">
+                      {dict.playerJoin.isMinorNotice}
+                    </span>
+                  )}
                 </div>
               </label>
 

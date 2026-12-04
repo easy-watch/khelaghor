@@ -901,6 +901,8 @@ export const en: Dictionary = {
     momDefaultSummary: "Match-winning all-round performance",
     runnerUpLabel: "Runner-up",
     socialPreviewInfoLabel: "Social preview info",
+    shareCardTitle: "Share Card",
+    playerU18Notice: "Under-18 protection: profile photos are hidden from public pages and cards.",
     fixtureCardTitle: "Today's Match",
     resultCardTitle: "Match Result & Man of the Match",
     championCardTitle: "Tournament Champion",
@@ -1359,6 +1361,7 @@ export const en: Dictionary = {
       "Enter a previously issued Khelaghor ID to carry over your career records. Leave blank if you do not have one.",
     khelaghorIdHintLabel: "Khelaghor ID Info",
     currentSquadTitle: (count: string) => `Current Team Squad (${count})`,
+    isMinorNotice: "Under-18 protection: player photos and full IDs are hidden on public pages.",
   },
   photoUpload: {
     uploadPhotoTitle: "Player Photo",
@@ -1391,6 +1394,8 @@ export const en: Dictionary = {
     authorityError: "You do not have permission to update this photo.",
     u18Notice:
       "U-18 Protection: Your photo will remain hidden on public pages and match cards.",
+    playerJoinNotice:
+      "Under-18 protection: the player's photo and full ID are hidden on public pages.",
     shieldFallbackAlt: "Default player shield avatar",
     cropFailedError: "Could not process image",
     selectPhotoBtn: "Select Photo",

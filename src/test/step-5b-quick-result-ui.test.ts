@@ -19,7 +19,8 @@ describe("Step 5B: Quick Result & Edit Result Minimal UI Redesign", () => {
   describe("1. Strict Anti-Clutter & Visual Consistency", () => {
     it("enforces brand name খেলাঘর only in UI and avoids English branding", () => {
       expect(bn.app.name).toBe("খেলাঘর");
-      expect(pageContent).toContain("bn.app.name");
+      expect(pageContent).toContain("dict.app.name");
+      expect(pageContent).toContain("getDictionary(locale)");
       expect(formContent).not.toContain("Khelaghor");
     });
 

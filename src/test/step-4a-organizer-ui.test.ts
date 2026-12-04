@@ -60,15 +60,15 @@ describe("Step 4A Minimal UI Redesign - Organizer & Player Merge", () => {
       path.join(process.cwd(), "src/components/player/player-merge-view.tsx"),
       "utf-8"
     );
-    expect(mergeViewContent).toContain("bn.playerMerge.warningTitle");
-    expect(mergeViewContent).toContain("bn.playerMerge.warningText");
+    expect(mergeViewContent).toContain("dict.playerMerge.warningTitle");
+    expect(mergeViewContent).toContain("dict.playerMerge.warningText");
 
     const mergeModalContent = fs.readFileSync(
       path.join(process.cwd(), "src/components/player/player-merge-modal.tsx"),
       "utf-8"
     );
-    expect(mergeModalContent).toContain("bn.playerMerge.warningTitle");
-    expect(mergeModalContent).toContain("bn.playerMerge.warningText");
+    expect(mergeModalContent).toContain("dict.playerMerge.warningTitle");
+    expect(mergeModalContent).toContain("dict.playerMerge.warningText");
 
     // 3. U18 minor badges displayed on-screen
     const teamsContent = fs.readFileSync(
@@ -97,6 +97,15 @@ describe("Step 4A Minimal UI Redesign - Organizer & Player Merge", () => {
       "utf-8"
     );
     expect(tabsContent).toContain("min-h-[44px]");
+    const renderButtonsStart = tabsContent.indexOf("const renderTabButtons");
+    expect(renderButtonsStart).toBeGreaterThanOrEqual(0);
+    const componentReturn = tabsContent.indexOf("return (", renderButtonsStart);
+    const stickyHeaderStart = tabsContent.indexOf('<header className="sticky top-0 z-30', componentReturn);
+    const mainContentStart = tabsContent.indexOf("Main Content Area", stickyHeaderStart);
+    expect(stickyHeaderStart).toBeGreaterThanOrEqual(0);
+    expect(mainContentStart).toBeGreaterThan(stickyHeaderStart);
+    expect(tabsContent.slice(stickyHeaderStart, mainContentStart)).toContain("bg-emerald-950");
+    expect(tabsContent.slice(stickyHeaderStart, mainContentStart)).toContain("border-b border-emerald-800/60");
 
     const wizardContent = fs.readFileSync(
       path.join(process.cwd(), "src/app/organizer/tournaments/new/page.tsx"),
@@ -208,13 +217,26 @@ describe("Unified Sticky Header & OrganizerProfileMenu", () => {
       ),
       "utf-8"
     );
-    expect(tabsContent).toContain("sticky top-0 z-30");
-    expect(tabsContent).toContain("backdrop-blur");
-    expect(tabsContent).toContain("border-b border-slate-200");
+    expect(tabsContent).toContain("bg-emerald-950");
     expect(tabsContent).toContain("hidden lg:flex");
     expect(tabsContent).toContain("lg:hidden");
     expect(tabsContent).toContain("overflow-x-auto");
     expect(tabsContent).toContain("OrganizerProfileMenu");
+    expect(tabsContent).toContain("Unified Sticky Top Header");
+    const componentStart = tabsContent.indexOf("export function TournamentManagementTabs");
+    expect(componentStart).toBeGreaterThanOrEqual(0);
+    const renderButtonsStart = tabsContent.indexOf("const renderTabButtons", componentStart);
+    const renderButtonsEnd = tabsContent.indexOf("\n  };", renderButtonsStart);
+    const componentReturn = tabsContent.indexOf("return (", renderButtonsEnd);
+    expect(componentReturn).toBeGreaterThan(renderButtonsEnd);
+    const stickyHeaderStart = tabsContent.indexOf('<header className="sticky top-0 z-30', componentReturn);
+    const stickyHeaderEnd = tabsContent.indexOf("Main Content Area", stickyHeaderStart);
+    expect(stickyHeaderStart).toBeGreaterThanOrEqual(0);
+    expect(stickyHeaderEnd).toBeGreaterThan(stickyHeaderStart);
+    const stickyHeader = tabsContent.slice(stickyHeaderStart, stickyHeaderEnd);
+    expect(stickyHeader).toContain("sticky top-0 z-30");
+    expect(stickyHeader).toContain("bg-emerald-950");
+    expect(stickyHeader).toContain("border-b border-emerald-800/60");
     expect(tabsContent).toContain("dict.organizerHeader.tabFixtures");
     expect(tabsContent).toContain("dict.organizerHeader.tabTeams");
     expect(tabsContent).toContain("dict.organizerHeader.tabSettings");
@@ -262,6 +284,17 @@ describe("Unified Sticky Header & OrganizerProfileMenu", () => {
       "utf-8"
     );
     expect(organizerPageContent).toContain("OrganizerProfileMenu");
+    expect(organizerPageContent).toContain("OrganizerTopHeader");
+    const organizerHeaderStart = organizerPageContent.indexOf("function OrganizerTopHeader");
+    const organizerHeaderEnd = organizerPageContent.indexOf("async function OrganizerDashboardContent");
+    expect(organizerHeaderStart).toBeGreaterThanOrEqual(0);
+    expect(organizerHeaderEnd).toBeGreaterThan(organizerHeaderStart);
+    const organizerHeader = organizerPageContent.slice(organizerHeaderStart, organizerHeaderEnd);
+    expect(organizerHeader).toContain("sticky top-0 z-30");
+    expect(organizerHeader).toContain("bg-emerald-950");
+    expect(organizerHeader).toContain("border-b border-emerald-800/60");
+    expect(organizerHeader).toContain("dict.organizerDashboard.publicHomeLink");
+    expect(organizerHeader).toContain("OrganizerProfileMenu");
   });
 });
 
@@ -289,22 +322,29 @@ describe("Redesigned /organizer SaaS Dashboard", () => {
     );
 
     // Unified sticky header
-    expect(pageContent).toContain("sticky top-0 z-30");
-    expect(pageContent).toContain("backdrop-blur");
-    expect(pageContent).toContain("border-b border-slate-200");
-    expect(pageContent).toContain("dict.app.name");
-    expect(pageContent).toContain("dict.organizerDashboard.publicHomeLink");
-    expect(pageContent).toContain("OrganizerProfileMenu");
-    expect(pageContent).toContain("min-h-[44px]");
+    const headerMarker = "function OrganizerTopHeader";
+    expect(pageContent).toContain("OrganizerTopHeader");
+    const organizerHeaderStart = pageContent.indexOf(headerMarker);
+    const organizerHeaderEnd = pageContent.indexOf("async function OrganizerDashboardContent", organizerHeaderStart);
+    expect(organizerHeaderStart).toBeGreaterThanOrEqual(0);
+    expect(organizerHeaderEnd).toBeGreaterThan(organizerHeaderStart);
+    const organizerHeader = pageContent.slice(organizerHeaderStart, organizerHeaderEnd);
+    expect(organizerHeader).toContain("sticky top-0 z-30");
+    expect(organizerHeader).toContain("bg-emerald-950");
+    expect(organizerHeader).toContain("border-b border-emerald-800/60");
+    expect(organizerHeader).toContain("dict.app.name");
+    expect(organizerHeader).toContain("dict.organizerDashboard.publicHomeLink");
+    expect(organizerHeader).toContain("OrganizerProfileMenu");
+    expect(organizerHeader).toContain("min-h-[44px]");
 
-    // Removed legacy narrow card container
-    expect(pageContent).not.toContain("max-w-3xl");
-
-    // Direct query with soft-delete guards, approved teams, and live matches
+    // Dashboard query remains soft-delete-safe and constrained to active staff.
     expect(pageContent).toContain("deletedAt: null");
     expect(pageContent).toContain('approvalStatus: "APPROVED"');
     expect(pageContent).toContain('status: "LIVE"');
     expect(pageContent).toContain("OrganizerDashboardClient");
+
+    // Removed legacy narrow card container
+    expect(pageContent).not.toContain("max-w-3xl");
   });
 
   it("verifies KPI strip, status filters, 2-col grid, and dynamic format labels in organizer-dashboard-client.tsx", () => {

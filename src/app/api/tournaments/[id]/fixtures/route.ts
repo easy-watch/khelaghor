@@ -12,9 +12,19 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id: tournamentId } = await params;
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json(
+      { error: bn.auth.loginRequired, code: "UNAUTHENTICATED" },
+      { status: 401 }
+    );
+  }
 
   try {
-    const data = await getTournamentFixtures({ tournamentId });
+    const data = await getTournamentFixtures({
+      tournamentId,
+      userId: session.user.id,
+    });
     return NextResponse.json({ success: true, ...data });
   } catch (error) {
     if (error instanceof FixtureServiceError) {

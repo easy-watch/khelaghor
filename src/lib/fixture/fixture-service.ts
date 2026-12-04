@@ -996,8 +996,10 @@ export async function recordWalkover({
  */
 export async function getTournamentFixtures({
   tournamentId,
+  userId,
 }: {
   tournamentId: string;
+  userId?: string | null;
 }) {
   const tournament = await db.tournament.findUnique({
     where: { id: tournamentId },
@@ -1013,6 +1015,20 @@ export async function getTournamentFixtures({
 
   if (!tournament || tournament.deletedAt) {
     throw new FixtureServiceError("Tournament not found", 404, "NOT_FOUND");
+  }
+
+  // Fixture-management data includes captain join codes, so it is staff-only.
+  const authCheck = await checkStaffAuthority({
+    tournamentId,
+    userId,
+    requiredRole: "SCORER",
+  });
+  if (!authCheck.authorized) {
+    throw new FixtureServiceError(
+      authCheck.error?.message || bn.auth.unauthorizedStaff,
+      (authCheck.error?.status as 401 | 403) || 403,
+      authCheck.error?.code || "UNAUTHORIZED"
+    );
   }
 
   // Fetch all matches with explicit deletedAt: null on teams and nested relations

@@ -855,6 +855,96 @@ describe("Pure Deterministic Event-Sourced Cricket Scoring Reducer", () => {
     expect(matchState.validationErrors[0].message).toBe("Only the striker can be dismissed by BOWLED.");
   });
 
+  it("rejects a ball that forges crease or current-bowler IDs", () => {
+    const rules = fixture1.rules as TournamentRules;
+    const initial: ScoringEvent[] = [
+      {
+        clientUuid: "identity-init",
+        eventKind: "INNINGS_START",
+        sequenceNo: 1,
+        inningsNo: 1,
+        battingTeamId: "team-a",
+        bowlingTeamId: "team-b",
+        strikerId: "p1",
+        nonStrikerId: "p2",
+        bowlerId: "bw1",
+      },
+    ];
+
+    const wrongStriker = validateInningsEvent(
+      initial,
+      {
+        clientUuid: "identity-wrong-striker",
+        eventKind: "BALL",
+        sequenceNo: 2,
+        strikerId: "p3",
+        runsOffBat: 1,
+      },
+      rules
+    );
+    expect(wrongStriker?.code).toBe("INVALID_DELIVERY_PLAYER");
+
+    const wrongNonStriker = validateInningsEvent(
+      initial,
+      {
+        clientUuid: "identity-wrong-non-striker",
+        eventKind: "BALL",
+        sequenceNo: 2,
+        nonStrikerId: "p3",
+        runsOffBat: 1,
+      },
+      rules
+    );
+    expect(wrongNonStriker?.code).toBe("INVALID_DELIVERY_PLAYER");
+
+    const wrongBowler = validateInningsEvent(
+      initial,
+      {
+        clientUuid: "identity-wrong-bowler",
+        eventKind: "BALL",
+        sequenceNo: 2,
+        bowlerId: "bw2",
+        runsOffBat: 1,
+      },
+      rules
+    );
+    expect(wrongBowler?.code).toBe("NO_BOWLER_SELECTED");
+  });
+
+  it("rejects explicit BALL IDs that do not match persisted innings state", () => {
+    const rules = fixture1.rules as TournamentRules;
+    const initial: ScoringEvent[] = [
+      {
+        clientUuid: "persisted-state-init",
+        eventKind: "INNINGS_START",
+        sequenceNo: 1,
+        inningsNo: 1,
+        battingTeamId: "team-a",
+        bowlingTeamId: "team-b",
+        strikerId: "p1",
+        nonStrikerId: "p2",
+        bowlerId: "bw1",
+      },
+    ];
+    const candidate: ScoringEvent = {
+      clientUuid: "persisted-state-forged",
+      eventKind: "BALL",
+      sequenceNo: 2,
+      inningsNo: 1,
+      strikerId: "p3",
+      nonStrikerId: "p2",
+      bowlerId: "bw1",
+      runsOffBat: 6,
+    };
+
+    expect(
+      validateInningsEvent(initial, candidate, rules)?.code
+    ).toBe("INVALID_DELIVERY_PLAYER");
+    expect(
+      computeInningsState([...initial, candidate], rules).validationErrors[0]?.code
+    ).toBe("INVALID_DELIVERY_PLAYER");
+  });
+
   it("regression: strike rotation across over boundary and legal deliveries matches cricket rules", () => {
     const rules = fixture1.rules as TournamentRules;
     const events: ScoringEvent[] = [

@@ -37,10 +37,13 @@ describe("Step 2: Minimal UI Redesign Across 3 Onboarding Flows", () => {
 
     it("keeps critical safety warnings visible on-screen (NEVER inside InfoHint)", () => {
       // Squad form: lock banner, U18 notice, error & success alerts
-      expect(squadFormContent).toContain("bn.squad.squadLocked");
-      expect(squadFormContent).toContain("bn.squad.squadLockedDesc");
+      expect(squadFormContent).toContain("dict.squad.squadLocked");
+      expect(squadFormContent).toContain("dict.squad.squadLockedDesc");
       expect(squadFormContent).toContain("row.isMinor");
       expect(squadFormContent).toContain("(ছবি ও তথ্য সুরক্ষিত থাকবে)");
+      expect(bn.squad.isMinorProtectedNote).toBe("ছবি ও তথ্য সুরক্ষিত থাকবে");
+      expect(bn.playerJoin.isMinorNotice).toContain("অনূর্ধ্ব-১৮ সুরক্ষা");
+      expect(playerJoinShellContent).toContain("dict.playerJoin.isMinorNotice");
 
       // Register form: closed state, pending approval, errors
       expect(registerFormContent).toContain("dict.registration.registrationClosed");
@@ -48,11 +51,12 @@ describe("Step 2: Minimal UI Redesign Across 3 Onboarding Flows", () => {
       expect(registerFormContent).toContain("dict.registration.regSuccessPendingDesc");
 
       // Player join: webview warning, locked state, squad full, minor notice
-      expect(playerJoinShellContent).toContain("bn.playerJoin.webviewWarningTitle");
-      expect(playerJoinShellContent).toContain("bn.playerJoin.squadLocked");
-      expect(playerJoinShellContent).toContain("bn.playerJoin.squadFull");
-      expect(playerJoinShellContent).toContain("bn.playerJoin.isMinorLabel");
-      expect(playerJoinShellContent).toContain("bn.playerJoin.isMinorDesc");
+      expect(playerJoinShellContent).toContain("dict.playerJoin.webviewWarningTitle");
+      expect(playerJoinShellContent).toContain("dict.playerJoin.squadLocked");
+      expect(playerJoinShellContent).toContain("dict.playerJoin.squadFull");
+      expect(playerJoinShellContent).toContain("dict.playerJoin.isMinorLabel");
+      expect(playerJoinShellContent).toContain("dict.playerJoin.isMinorDesc");
+      expect(playerJoinShellContent).toContain("dict.playerJoin.isMinorNotice");
     });
 
     it("enforces single solid emerald primary submit button per screen and outline secondary buttons", () => {
@@ -101,14 +105,14 @@ describe("Step 2: Minimal UI Redesign Across 3 Onboarding Flows", () => {
       expect(squadFormContent).toContain("min-h-[44px]");
       expect(squadFormContent).toContain("min-w-[44px]");
       expect(squadFormContent).toContain("h-11"); // for full-width input
-      expect(squadFormContent).toContain("toBengaliDigits");
+      expect(squadFormContent).toContain("formatDigits");
     });
 
     it("provides >= 44px tap targets in player-join-shell", () => {
       expect(playerJoinShellContent).toContain("min-h-[44px]");
       expect(playerJoinShellContent).toContain("h-11");
       expect(playerJoinShellContent).toContain("h-12");
-      expect(playerJoinShellContent).toContain("toBengaliDigits");
+      expect(playerJoinShellContent).toContain("formatDigits");
     });
 
     it("preserves diff-sync (p.id) in squad-form submit payload", () => {

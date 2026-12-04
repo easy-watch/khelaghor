@@ -368,7 +368,7 @@ export function ShareCardModal({
               {activeType === "RESULT" && dict.cards.resultCardTitle}
               {activeType === "CHAMPION" && dict.cards.championCardTitle}
               {activeType === "POINTS_TABLE" && (dict.pointsTable.title || "পয়েন্টস টেবিল")}
-              {activeType === "PLAYER" && (dict.playerCard.title || "অফিসিয়াল প্লেয়ার কার্ড")}
+              {activeType === "PLAYER" && dict.playerCard.title}
             </h3>
           </div>
           <button

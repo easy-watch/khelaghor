@@ -138,7 +138,9 @@ describe("Step 3 Minimal UI Redesign - Public & Player Passport Views", () => {
     );
     const headerContent = readFileSync(headerPath, "utf-8");
 
-    expect(headerContent).toContain("sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200");
+    expect(headerContent).toContain("sticky top-0 z-30 relative overflow-hidden bg-emerald-950");
+    expect(headerContent).toContain("HeaderCricketBackdrop");
+    expect(headerContent).toContain("[&_a:hover]:text-amber-300");
     expect(headerContent).toContain("<Suspense");
     expect(headerContent).toContain("auth()");
     expect(headerContent).toContain("getServerLocale()");
@@ -163,7 +165,7 @@ describe("Step 3 Minimal UI Redesign - Public & Player Passport Views", () => {
     const landingSectionsContent = readFileSync(landingSectionsPath, "utf-8");
     expect(homeContent).toContain("PublicTopHeader");
     expect(homeContent).toContain("max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8");
-    expect(homeContent).toContain("LandingSrHeading");
+    expect(homeContent).toContain("LandingHero");
     expect(landingSectionsContent).toContain('<h1 className="sr-only">');
     expect(homeContent).toContain("bg-slate-50");
     expect(homeContent).not.toContain("heroTitle");

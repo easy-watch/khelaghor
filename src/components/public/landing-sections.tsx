@@ -43,7 +43,9 @@ export function LandingHero({
   };
 
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-slate-900 px-5 py-7 sm:px-10 sm:py-11 text-white shadow-lg mb-8">
+    <>
+      <h1 className="sr-only">{dict.tournamentsDirectory.sectionTitle}</h1>
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-slate-900 px-5 py-7 sm:px-10 sm:py-11 text-white shadow-lg mb-8">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -right-16 -top-16 size-64 rounded-full bg-emerald-500/20 blur-3xl"
@@ -188,6 +190,7 @@ export function LandingHero({
         </div>
       </div>
     </section>
+    </>
   );
 }
 

@@ -279,7 +279,10 @@ describe("Task 2.3: 3-Mode Fixtures, Schedule/Ground & Round-by-Round Progressio
       expect(result.matchCount).toBe(1);
       expect(result.matches[0].status).toBe(MatchStatus.SCHEDULED);
 
-      const fixturesView = await getTournamentFixtures({ tournamentId });
+      const fixturesView = await getTournamentFixtures({
+        tournamentId,
+        userId: organizerUserId,
+      });
       expect(fixturesView.rounds[0].matches[0].teamA?._count.squad).toBe(0);
       expect(fixturesView.rounds[0].matches[0].teamB?._count.squad).toBe(0);
     });
@@ -296,6 +299,21 @@ describe("Task 2.3: 3-Mode Fixtures, Schedule/Ground & Round-by-Round Progressio
         })
       ).rejects.toThrow();
     });
+  });
+
+  it("keeps fixture management data behind active staff authorization", async () => {
+    await expect(getTournamentFixtures({ tournamentId })).rejects.toMatchObject({
+      status: 401,
+      code: "UNAUTHENTICATED",
+    });
+
+    await expect(
+      getTournamentFixtures({ tournamentId, userId: nonStaffUserId })
+    ).rejects.toMatchObject({ status: 403, code: "NOT_STAFF" });
+
+    await expect(
+      getTournamentFixtures({ tournamentId, userId: organizerUserId })
+    ).resolves.toMatchObject({ tournament: { id: tournamentId } });
   });
 
   describe("2. Schedule & Ground Editor + 1-Tap Walkover", () => {
