@@ -1,4 +1,5 @@
 import React, { Suspense } from "react";
+import { PublicTopHeader } from "@/components/public/public-top-header";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
@@ -115,7 +116,9 @@ async function MatchScorecardContent({
 
 export default function MatchScorecardPage({ params }: MatchPageProps) {
   return (
-    <main className="min-h-screen bg-background py-6 px-4 sm:px-6">
+    <div className="min-h-screen flex flex-col bg-background">
+      <PublicTopHeader />
+      <main className="flex-1 py-6 px-4 sm:px-6">
       <Suspense
         fallback={
           <div className="max-w-3xl mx-auto space-y-6">
@@ -127,6 +130,7 @@ export default function MatchScorecardPage({ params }: MatchPageProps) {
       >
         <MatchScorecardContent params={params} />
       </Suspense>
-    </main>
+      </main>
+    </div>
   );
 }
