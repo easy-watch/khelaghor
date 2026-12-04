@@ -546,20 +546,29 @@ function loadCricketHeaderBgImage(): Promise<HTMLImageElement | null> {
 }
 
 function drawTopCricketBg(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null) {
-  if (!img) return;
-  const topHeight = Math.round(CARD_HEIGHT * 0.30);
-  ctx.save();
-  ctx.globalAlpha = 0.55;
-  ctx.drawImage(img, 0, 0, CARD_WIDTH, topHeight);
-  ctx.globalAlpha = 1;
+  if (!img || typeof document === "undefined") return;
+  const topHeight = Math.round(CARD_HEIGHT * 0.40);
 
-  const fade = ctx.createLinearGradient(0, 0, 0, topHeight);
-  fade.addColorStop(0, "rgba(2, 44, 34, 0.1)");
-  fade.addColorStop(0.55, "rgba(2, 44, 34, 0.65)");
-  fade.addColorStop(1, "rgba(2, 44, 34, 1)");
-  ctx.fillStyle = fade;
-  ctx.fillRect(0, 0, CARD_WIDTH, topHeight + 2);
-  ctx.restore();
+  const offscreen = document.createElement("canvas");
+  offscreen.width = CARD_WIDTH;
+  offscreen.height = topHeight;
+  const octx = offscreen.getContext("2d");
+  if (!octx) return;
+
+  octx.globalAlpha = 0.5;
+  octx.drawImage(img, 0, 0, CARD_WIDTH, topHeight);
+  octx.globalAlpha = 1;
+
+  // Fade image alpha to 0 over the bottom ~25% of the 40% strip (i.e. 30% -> 40% of card)
+  octx.globalCompositeOperation = "destination-out";
+  const mask = octx.createLinearGradient(0, 0, 0, topHeight);
+  mask.addColorStop(0, "rgba(0, 0, 0, 0.15)");
+  mask.addColorStop(0.65, "rgba(0, 0, 0, 0.35)");
+  mask.addColorStop(1, "rgba(0, 0, 0, 1)");
+  octx.fillStyle = mask;
+  octx.fillRect(0, 0, CARD_WIDTH, topHeight);
+
+  ctx.drawImage(offscreen, 0, 0);
 }
 
 /**
