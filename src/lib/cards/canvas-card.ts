@@ -533,6 +533,16 @@ let cachedCricketBgImg: HTMLImageElement | null = null;
 function loadCricketHeaderBgImage(): Promise<HTMLImageElement | null> {
   if (typeof window === "undefined") return Promise.resolve(null);
   if (cachedCricketBgImg) return Promise.resolve(cachedCricketBgImg);
+  const images = [
+    "/images/cricket-headers/01_cricket_cover_drive.jpg",
+    "/images/cricket-headers/02_fast_bowler_release.jpg",
+    "/images/cricket-headers/03_wicketkeeper_diving_catch.jpg",
+    "/images/cricket-headers/04_bowled_stumps_flying.jpg",
+    "/images/cricket-headers/05_cricket_pull_shot.jpg",
+    "/images/cricket-headers/06_spin_bowling_close_fielders.jpg",
+    "/images/cricket-headers/07_boundary_diving_save.jpg",
+  ];
+  const chosen = images[Math.floor(Math.random() * images.length)];
   return new Promise((resolve) => {
     const img = new window.Image();
     img.crossOrigin = "anonymous";
@@ -541,7 +551,7 @@ function loadCricketHeaderBgImage(): Promise<HTMLImageElement | null> {
       resolve(img);
     };
     img.onerror = () => resolve(null);
-    img.src = "/images/cricket-card-header-bg.png";
+    img.src = chosen;
   });
 }
 

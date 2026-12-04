@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { OrganizerProfileMenu } from "@/components/organizer/organizer-profile-menu";
 import { LanguageToggle } from "@/components/i18n/language-toggle";
+import { HeaderCricketBackdrop } from "@/components/public/header-cricket-backdrop";
 
 async function HeaderInner() {
   const [locale, session] = await Promise.all([getServerLocale(), auth()]);
@@ -130,10 +131,13 @@ function HeaderFallback() {
  */
 export function PublicTopHeader() {
   return (
-    <header className="w-full sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-      <Suspense fallback={<HeaderFallback />}>
-        <HeaderInner />
-      </Suspense>
+    <header className="w-full sticky top-0 z-30 relative overflow-hidden bg-emerald-950 text-white border-b border-emerald-800/60 shadow-sm">
+      <HeaderCricketBackdrop />
+      <div className="relative z-10 [&_a]:text-white [&_a:hover]:text-amber-300 [&_span]:text-white">
+        <Suspense fallback={<HeaderFallback />}>
+          <HeaderInner />
+        </Suspense>
+      </div>
     </header>
   );
 }
