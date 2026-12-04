@@ -554,10 +554,11 @@ function drawTopCricketBg(ctx: CanvasRenderingContext2D, img: HTMLImageElement |
   ctx.globalAlpha = 1;
 
   const fade = ctx.createLinearGradient(0, 0, 0, topHeight);
-  fade.addColorStop(0, "rgba(2, 44, 34, 0.2)");
-  fade.addColorStop(1, "rgba(2, 44, 34, 0.95)");
+  fade.addColorStop(0, "rgba(2, 44, 34, 0.1)");
+  fade.addColorStop(0.55, "rgba(2, 44, 34, 0.65)");
+  fade.addColorStop(1, "rgba(2, 44, 34, 1)");
   ctx.fillStyle = fade;
-  ctx.fillRect(0, 0, CARD_WIDTH, topHeight);
+  ctx.fillRect(0, 0, CARD_WIDTH, topHeight + 2);
   ctx.restore();
 }
 

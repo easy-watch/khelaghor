@@ -204,7 +204,7 @@ export function PlayerPassportView({
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[32%] bg-gradient-to-b from-emerald-950/20 via-emerald-950/60 to-emerald-950"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[31%] bg-gradient-to-b from-transparent via-emerald-950/75 to-emerald-950"
         />
         <div
           aria-hidden="true"
