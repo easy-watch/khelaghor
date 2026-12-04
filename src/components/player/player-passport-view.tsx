@@ -200,7 +200,7 @@ export function PlayerPassportView({
         {/* Top 30% Cricket Action Background */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[30%] bg-[url('/images/cricket-card-header-bg.png')] bg-cover bg-center opacity-40"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[30%] bg-[url('/images/cricket-card-header-bg.png')] bg-cover bg-center opacity-55"
         />
         <div
           aria-hidden="true"

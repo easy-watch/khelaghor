@@ -549,7 +549,7 @@ function drawTopCricketBg(ctx: CanvasRenderingContext2D, img: HTMLImageElement |
   if (!img) return;
   const topHeight = Math.round(CARD_HEIGHT * 0.30);
   ctx.save();
-  ctx.globalAlpha = 0.35;
+  ctx.globalAlpha = 0.55;
   ctx.drawImage(img, 0, 0, CARD_WIDTH, topHeight);
   ctx.globalAlpha = 1;
 
