@@ -1,52 +1,64 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useDict } from "@/components/i18n/locale-provider";
+import { RefreshCw } from "lucide-react";
 
 interface OrganizerUser {
   id: string;
   email: string | null;
   name: string;
   canCreateTournament: boolean;
+  accessRequestedAt?: string | null;
+}
+
+interface OrganizerResponse {
+  users: OrganizerUser[];
+  requests: OrganizerUser[];
+  candidates: OrganizerUser[];
 }
 
 export function OrganizerPermissionsPanel() {
   const dict = useDict();
   const [email, setEmail] = useState("");
   const [users, setUsers] = useState<OrganizerUser[]>([]);
+  const [requests, setRequests] = useState<OrganizerUser[]>([]);
   const [candidates, setCandidates] = useState<OrganizerUser[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
-  async function loadUsers() {
+  const loadUsers = useCallback(async () => {
     const response = await fetch("/api/founder/organizers", { cache: "no-store" });
-    const data = await response.json();
+    const data = (await response.json()) as OrganizerResponse & { error?: string };
     if (!response.ok) throw new Error(data.error || dict.founder.permissionRequestFailed);
     setUsers(data.users);
+    setRequests(data.requests);
     setCandidates(data.candidates);
-  }
+  }, [dict.founder.permissionRequestFailed]);
 
   useEffect(() => {
     let active = true;
-    fetch("/api/founder/organizers", { cache: "no-store" })
-      .then(async (response) => {
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || dict.founder.permissionRequestFailed);
-        if (active) {
-          setUsers(data.users);
-          setCandidates(data.candidates);
-        }
-      })
-      .catch((loadError: unknown) => {
+    const refresh = async () => {
+      try {
+        await loadUsers();
+        if (active) setError(null);
+      } catch (loadError: unknown) {
         if (active) {
           setError(loadError instanceof Error ? loadError.message : dict.founder.permissionRequestFailed);
         }
-      });
+      }
+    };
+    void refresh();
+    const intervalId = window.setInterval(() => void refresh(), 30_000);
+    window.addEventListener("focus", refresh);
     return () => {
       active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refresh);
     };
-  }, [dict.founder.permissionRequestFailed]);
+  }, [dict.founder.permissionRequestFailed, loadUsers]);
 
   async function setPermission(targetEmail: string, permission: boolean) {
     setBusy(true);
@@ -75,12 +87,35 @@ export function OrganizerPermissionsPanel() {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-5">
       <div className="space-y-1">
-        <h2 className="text-base font-extrabold text-foreground">
-          {dict.founder.approvedOrganizersTitle}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {dict.founder.approvedOrganizersDescription}
-        </p>
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-1">
+            <h2 className="text-base font-extrabold text-foreground">
+              {dict.founder.approvedOrganizersTitle}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {dict.founder.approvedOrganizersDescription}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setRefreshing(true);
+              void loadUsers()
+                .then(() => setError(null))
+                .catch((loadError: unknown) => {
+                  setError(loadError instanceof Error ? loadError.message : dict.founder.permissionRequestFailed);
+                })
+                .finally(() => setRefreshing(false));
+            }}
+            disabled={refreshing || busy}
+            aria-label={dict.founder.refreshAccessRequests}
+            title={dict.founder.refreshAccessRequests}
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-foreground disabled:opacity-50 dark:border-slate-700"
+          >
+            <RefreshCw className={`size-4 ${refreshing ? "animate-spin" : ""}`} />
+            <span>{dict.founder.refreshAccessRequests}</span>
+          </button>
+        </div>
       </div>
 
       <form
@@ -114,6 +149,13 @@ export function OrganizerPermissionsPanel() {
       )}
 
       <div className="mt-5 space-y-4">
+        <OrganizerList
+          title={dict.founder.accessRequestsTitle}
+          users={requests}
+          actionLabel={dict.founder.grantTournamentPermission}
+          disabled={busy}
+          onAction={(user) => user.email && void setPermission(user.email, true)}
+        />
         <OrganizerList
           title={dict.founder.approved}
           users={users}

@@ -19,7 +19,11 @@ export async function POST(request: NextRequest) {
   try {
     const user = await db.user.findUnique({
       where: { id: session.user.id },
-      select: { id: true, email: true, name: true, canCreateTournament: true },
+      select: {
+        id: true,
+        email: true,
+        canCreateTournament: true,
+      },
     });
 
     if (!user) {
@@ -29,14 +33,23 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Ensure email/name from session are persisted so the user appears in Founder Panel candidates
     if (!user.email && session.user.email) {
-      await db.user.update({
-        where: { id: user.id },
+      await db.user.updateMany({
+        where: { id: user.id, email: null },
         data: {
           email: session.user.email.trim().toLowerCase(),
-          name: user.name ?? session.user.name ?? null,
         },
+      });
+    }
+
+    if (!user.canCreateTournament) {
+      await db.user.updateMany({
+        where: {
+          id: user.id,
+          canCreateTournament: false,
+          accessRequestedAt: null,
+        },
+        data: { accessRequestedAt: new Date() },
       });
     }
 

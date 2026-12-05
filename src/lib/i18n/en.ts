@@ -1039,6 +1039,8 @@ export const en: Dictionary = {
     invalidOrganizerEmail: "Enter a valid email address.",
     permissionRequestFailed: "Could not update permission. Try again.",
     approved: "Approved",
+    accessRequestsTitle: "Pending access requests",
+    refreshAccessRequests: "Refresh",
     notApproved: "Not approved",
     permissionRequiredTitle: "Tournament creation permission required",
     permissionRequiredDescription: "New tournament creation requires founder approval. Contact the founder to request access.",

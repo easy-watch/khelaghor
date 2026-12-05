@@ -112,6 +112,7 @@ Before routing live traffic, run production migrations using `DIRECT_URL`:
 npm run db:migrate:deploy
 ```
 The npm preflight rejects a missing or invalid `DIRECT_URL`; Prisma uses the direct URL from the datasource configuration for migrations.
+The organizer access-request migration adds persistent pending requests to the Founder panel. Users who clicked “Request Access” before this migration was deployed should submit the request again; those earlier clicks were not stored.
 
 ### Step D: Cloudflare R2 CORS Policy
 In your Cloudflare R2 Dashboard -> Bucket (`khelaghor-media`) -> Settings -> **CORS Policy**, configure:

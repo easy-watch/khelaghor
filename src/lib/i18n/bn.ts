@@ -961,6 +961,8 @@ export const bn = {
     invalidOrganizerEmail: "সঠিক ইমেইল ঠিকানা লিখুন।",
     permissionRequestFailed: "অনুমতি আপডেট করা যায়নি। আবার চেষ্টা করুন।",
     approved: "অনুমোদিত",
+    accessRequestsTitle: "অনুমতির অপেক্ষমাণ অনুরোধ",
+    refreshAccessRequests: "রিফ্রেশ",
     notApproved: "অননুমোদিত",
     permissionRequiredTitle: "টুর্নামেন্ট তৈরির অনুমতি প্রয়োজন",
     permissionRequiredDescription: "নতুন টুর্নামেন্ট তৈরির জন্য ফাউন্ডারের অনুমোদন প্রয়োজন। অনুমতির জন্য ফাউন্ডারের সাথে যোগাযোগ করুন।",

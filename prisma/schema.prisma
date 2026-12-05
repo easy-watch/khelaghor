@@ -112,7 +112,8 @@ model User {
   name            String
   avatarUrl       String?
   canCreateTournament Boolean       @default(false)
-  createdAt       DateTime          @default(now())
+  accessRequestedAt DateTime?
+  createdAt         DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
 
   playerProfile   Player?

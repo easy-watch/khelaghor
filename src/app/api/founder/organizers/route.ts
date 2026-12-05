@@ -21,24 +21,52 @@ export async function GET() {
   }
 
   try {
-    const [users, candidates] = await Promise.all([
+    const [users, requests, candidates] = await Promise.all([
       db.user.findMany({
         where: { canCreateTournament: true },
         select: { id: true, email: true, name: true, canCreateTournament: true },
         orderBy: { email: "asc" },
       }),
       db.user.findMany({
-        where: { canCreateTournament: false, email: { not: null } },
-        select: { id: true, email: true, name: true, canCreateTournament: true },
+        where: {
+          canCreateTournament: false,
+          accessRequestedAt: { not: null },
+          email: { not: null },
+        },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          canCreateTournament: true,
+          accessRequestedAt: true,
+        },
+        orderBy: { accessRequestedAt: "asc" },
+      }),
+      db.user.findMany({
+        where: {
+          canCreateTournament: false,
+          accessRequestedAt: null,
+          email: { not: null },
+        },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          canCreateTournament: true,
+          accessRequestedAt: true,
+        },
         orderBy: { email: "asc" },
         take: 100,
       }),
     ]);
+    const safeRequests = requests.filter(
+      (user) => !user.email || !isFounderEmail(user.email)
+    );
     const safeCandidates = candidates.filter(
       (user) => !user.email || !isFounderEmail(user.email)
     );
     return NextResponse.json(
-      { users, candidates: safeCandidates },
+      { users, requests: safeRequests, candidates: safeCandidates },
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch (error) {
@@ -93,8 +121,14 @@ export async function POST(request: NextRequest) {
   try {
     const updated = await db.user.update({
       where: { id: user.id },
-      data: { canCreateTournament: permission },
-      select: { id: true, email: true, name: true, canCreateTournament: true },
+      data: { canCreateTournament: permission, accessRequestedAt: null },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        canCreateTournament: true,
+        accessRequestedAt: true,
+      },
     });
     return NextResponse.json({ user: updated }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
