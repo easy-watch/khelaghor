@@ -8,7 +8,6 @@ import { getDictionary } from "@/lib/i18n/config";
 import { getServerLocale } from "@/lib/i18n/server";
 import { getPublicOngoingTournaments } from "@/lib/public/public-hub-service";
 import { TournamentDirectoryCard } from "@/components/public/tournament-directory-card";
-import { PublicTopHeader } from "@/components/public/public-top-header";
 import { TournamentsDirectoryHeading } from "@/components/public/tournaments-directory-heading";
 import { LandingFooter } from "@/components/public/landing-sections";
 import { cn } from "@/lib/utils";
@@ -165,8 +164,6 @@ export default function TournamentsDirectoryPage({
 }) {
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-foreground antialiased selection:bg-emerald-100 selection:text-emerald-900 overflow-x-hidden">
-      <PublicTopHeader />
-
       <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         <TournamentsDirectoryHeading />
 

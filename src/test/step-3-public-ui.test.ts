@@ -131,7 +131,7 @@ describe("Step 3 Minimal UI Redesign - Public & Player Passport Views", () => {
     });
   });
 
-  it("verifies PublicTopHeader is sticky, auth-aware inside Suspense, has + icon button, and is used on / and /tournaments", () => {
+  it("verifies PublicTopHeader is sticky, auth-aware, and globally rendered without page duplicates", () => {
     const headerPath = resolve(
       process.cwd(),
       "src/components/public/public-top-header.tsx"
@@ -171,6 +171,15 @@ describe("Step 3 Minimal UI Redesign - Public & Player Passport Views", () => {
     expect(headerNav.slice(authBranchStart, loginBranchStart)).toContain("OrganizerProfileMenu");
     expect(headerNav.slice(loginBranchStart)).toContain('href="/organizer/login"');
 
+    const rootLayout = readFileSync(
+      resolve(process.cwd(), "src/app/layout.tsx"),
+      "utf-8"
+    );
+    expect(rootLayout).toContain('import { PublicTopHeader } from "@/components/public/public-top-header"');
+    expect(rootLayout.match(/<PublicTopHeader \/>/g)).toHaveLength(2);
+    expect(rootLayout).toContain("<LocaleProvider initialLocale={locale}>");
+    expect(rootLayout).toContain("<LocaleProvider>");
+
     const homePath = resolve(process.cwd(), "src/app/page.tsx");
     const homeContent = readFileSync(homePath, "utf-8");
     const landingSectionsPath = resolve(
@@ -178,7 +187,7 @@ describe("Step 3 Minimal UI Redesign - Public & Player Passport Views", () => {
       "src/components/public/landing-sections.tsx"
     );
     const landingSectionsContent = readFileSync(landingSectionsPath, "utf-8");
-    expect(homeContent).toContain("PublicTopHeader");
+    expect(homeContent).not.toContain("PublicTopHeader");
     expect(homeContent).toContain("max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8");
     expect(homeContent).toContain("LandingHero");
     expect(landingSectionsContent).toContain('<h1 className="sr-only">');
@@ -191,7 +200,19 @@ describe("Step 3 Minimal UI Redesign - Public & Player Passport Views", () => {
 
     const dirPath = resolve(process.cwd(), "src/app/tournaments/page.tsx");
     const dirContent = readFileSync(dirPath, "utf-8");
-    expect(dirContent).toContain("PublicTopHeader");
+    expect(dirContent).not.toContain("PublicTopHeader");
     expect(dirContent).toContain("max-w-6xl");
+
+    const matchContent = readFileSync(
+      resolve(process.cwd(), "src/app/m/[id]/page.tsx"),
+      "utf-8"
+    );
+    expect(matchContent).not.toContain("PublicTopHeader");
+
+    const pinLoginContent = readFileSync(
+      resolve(process.cwd(), "src/app/scorer/[matchId]/scorer-pin-login.tsx"),
+      "utf-8"
+    );
+    expect(pinLoginContent).not.toContain("LanguageToggle");
   });
 });

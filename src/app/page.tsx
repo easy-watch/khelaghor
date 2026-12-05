@@ -2,7 +2,6 @@ import React, { Suspense } from "react";
 import { cacheLife } from "next/cache";
 import { getPublicOngoingTournaments } from "@/lib/public/public-hub-service";
 import { TournamentDirectoryCard } from "@/components/public/tournament-directory-card";
-import { PublicTopHeader } from "@/components/public/public-top-header";
 import {
   LandingEmptyState,
   LandingFooter,
@@ -35,8 +34,6 @@ async function OngoingTournamentsGrid() {
 export default function HomePage() {
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-foreground antialiased selection:bg-emerald-100 selection:text-emerald-900 overflow-x-hidden">
-      <PublicTopHeader />
-
       {/* Main Content */}
       <main className="flex-1">
         {/* Tournament-First Ongoing Showcase */}

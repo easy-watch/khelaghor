@@ -251,11 +251,6 @@ async function TournamentDetail({
       tournamentFormat={tournament.format}
       playersPerTeam={playersPerTeam}
       isOwner={authCheck.staff?.role === "OWNER"}
-      organizerUser={{
-        name: session.user.name,
-        email: session.user.email,
-        image: session.user.image,
-      }}
       tournamentSummary={tournamentSummaryCard}
       tournamentSettings={{
         id: tournament.id,

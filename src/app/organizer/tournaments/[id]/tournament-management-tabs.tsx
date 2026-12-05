@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import { useDict, useLocale } from "@/components/i18n/locale-provider";
 import { formatDigits } from "@/lib/i18n/config";
 import { TeamsDashboard, TeamItem } from "./teams-dashboard";
@@ -11,12 +10,6 @@ import {
 } from "./fixtures-dashboard";
 import { LeaderboardView } from "@/components/leaderboard/leaderboard-view";
 import { TournamentLeaderboards } from "@/lib/leaderboard/leaderboard-service";
-import {
-  OrganizerProfileMenu,
-  OrganizerProfileUser,
-} from "@/components/organizer/organizer-profile-menu";
-import { LanguageToggle } from "@/components/i18n/language-toggle";
-import { HeaderCricketBackdrop } from "@/components/public/header-cricket-backdrop";
 import {
   Trophy,
   Users,
@@ -50,7 +43,6 @@ interface TournamentManagementTabsProps {
   tournamentFormat: string;
   playersPerTeam: number;
   isOwner?: boolean;
-  organizerUser: OrganizerProfileUser;
   tournamentSummary?: React.ReactNode;
   tournamentSettings?: TournamentSettingsInitialData;
   teams: TeamItem[];
@@ -74,7 +66,6 @@ export function TournamentManagementTabs({
   tournamentFormat,
   playersPerTeam,
   isOwner = false,
-  organizerUser,
   tournamentSummary,
   tournamentSettings,
   teams,
@@ -106,11 +97,9 @@ export function TournamentManagementTabs({
     (m) => m.status === "LIVE" && !m.isBye && m.teamA && m.teamB
   ).length;
 
-  const renderTabButtons = (variant: "desktop" | "mobile") => {
-    const isDesktop = variant === "desktop";
-    const baseBtn = isDesktop
-      ? "min-h-[40px] shrink-0 inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-lg text-xs xl:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer"
-      : "min-h-[44px] shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer";
+  const renderTabButtons = () => {
+    const baseBtn =
+      "min-h-[44px] shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer";
 
     const activeCls = "bg-emerald-600 text-white font-bold shadow-xs";
     const inactiveCls =
@@ -229,72 +218,14 @@ export function TournamentManagementTabs({
 
   return (
     <div className="min-h-screen">
-      {/* Unified Sticky Top Header */}
-      <header className="sticky top-0 z-30 relative bg-emerald-950 text-white border-b border-emerald-800/60 shadow-sm">
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <HeaderCricketBackdrop />
+      <nav
+        aria-label={dict.tournament.title}
+        className="sticky top-14 z-20 border-b border-border bg-background/95 shadow-xs backdrop-blur"
+      >
+        <div className="container mx-auto flex min-h-14 items-center gap-1 overflow-x-auto px-4 scrollbar-none">
+          {renderTabButtons()}
         </div>
-        <div className="relative z-10 container mx-auto px-4">
-          {/* Desktop (lg+): Single crisp row */}
-          <div className="hidden lg:flex items-center justify-between gap-3 h-16">
-            {/* Left: Brand Mark */}
-            <Link
-              href="/organizer"
-              aria-label={dict.organizerHeader.myTournaments}
-              className="min-h-[44px] inline-flex items-center gap-2 text-sm font-extrabold text-white hover:text-amber-300 tracking-tight shrink-0"
-            >
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white">
-                <Trophy className="size-3.5" />
-              </span>
-              <span>{dict.app.name}</span>
-            </Link>
-
-            {/* Center: 6 Navigation Tabs */}
-            <nav
-              aria-label={dict.tournament.title}
-              className="flex items-center justify-center gap-1 min-w-0"
-            >
-              {renderTabButtons("desktop")}
-            </nav>
-
-            {/* Right: Language Toggle & Organizer Profile Menu */}
-            <div className="flex items-center gap-2 shrink-0">
-              <LanguageToggle />
-              <OrganizerProfileMenu user={organizerUser} />
-            </div>
-          </div>
-
-          {/* Mobile (< lg, including 360px): Two clean stacked tiers */}
-          <div className="lg:hidden">
-            {/* Tier 1: Brand + Language Toggle + Profile */}
-            <div className="h-14 flex items-center justify-between gap-2">
-              <Link
-                href="/organizer"
-                aria-label={dict.organizerHeader.myTournaments}
-                className="min-h-[44px] inline-flex items-center gap-2 text-sm font-extrabold text-white hover:text-amber-300 tracking-tight shrink-0"
-              >
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-600 text-white shrink-0">
-                  <Trophy className="size-3" />
-                </span>
-                <span>{dict.app.name}</span>
-              </Link>
-
-              <div className="flex items-center gap-1.5 shrink-0">
-                <LanguageToggle />
-                <OrganizerProfileMenu user={organizerUser} />
-              </div>
-            </div>
-
-            {/* Tier 2: Horizontally scrollable tab strip */}
-            <nav
-              aria-label={dict.tournament.title}
-              className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-2.5"
-            >
-              {renderTabButtons("mobile")}
-            </nav>
-          </div>
-        </div>
-      </header>
+      </nav>
 
       {/* Main Content Area: Summary Card + Active Tab Panel */}
       <div className="container mx-auto px-4 py-6 space-y-6">

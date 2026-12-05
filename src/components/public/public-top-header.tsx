@@ -119,7 +119,7 @@ function HeaderFallback() {
 }
 
 /**
- * Shared sticky public header for `/` and `/tournaments`.
+ * Shared sticky application header rendered by the root layout.
  * Wraps request-time `cookies()` + `auth()` in `<Suspense>` so `cacheComponents: true`
  * pages can prerender their static shell and cached tournament grids cleanly.
  */

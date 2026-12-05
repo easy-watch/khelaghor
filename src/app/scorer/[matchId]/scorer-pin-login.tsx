@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { KeyRound, ShieldCheck, AlertCircle, LogIn } from "lucide-react";
 import { useDict, useLocale } from "@/components/i18n/locale-provider";
-import { LanguageToggle } from "@/components/i18n/language-toggle";
 import { formatDigits } from "@/lib/i18n/config";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -86,9 +85,6 @@ export function ScorerPinLoginCard({
   return (
     <div className="min-h-dvh bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex items-start sm:items-center justify-center overflow-x-hidden font-sans sm:py-6">
       <div className="w-full max-w-md space-y-4">
-        <div className="flex justify-end">
-          <LanguageToggle />
-        </div>
         {/* Match Context Card */}
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-1.5">
           <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400">

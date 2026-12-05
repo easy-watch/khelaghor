@@ -5,6 +5,7 @@ import { bn } from "@/lib/i18n/bn";
 import { getServerLocale } from "@/lib/i18n/server";
 import { LocaleProvider } from "@/components/i18n/locale-provider";
 import { CapacitorBridge } from "@/components/capacitor-bridge";
+import { PublicTopHeader } from "@/components/public/public-top-header";
 import "./globals.css";
 
 const hindSiliguri = Hind_Siliguri({
@@ -76,7 +77,12 @@ export const metadata: Metadata = {
 
 async function LocaleWrapper({ children }: { children: React.ReactNode }) {
   const locale = await getServerLocale();
-  return <LocaleProvider initialLocale={locale}>{children}</LocaleProvider>;
+  return (
+    <LocaleProvider initialLocale={locale}>
+      <PublicTopHeader />
+      {children}
+    </LocaleProvider>
+  );
 }
 
 export default function RootLayout({
@@ -87,7 +93,14 @@ export default function RootLayout({
   return (
     <html lang="bn" className={`${hindSiliguri.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans bg-background text-foreground">
-        <Suspense fallback={<LocaleProvider>{children}</LocaleProvider>}>
+        <Suspense
+          fallback={
+            <LocaleProvider>
+              <PublicTopHeader />
+              {children}
+            </LocaleProvider>
+          }
+        >
           <LocaleWrapper>{children}</LocaleWrapper>
           <CapacitorBridge />
         </Suspense>
