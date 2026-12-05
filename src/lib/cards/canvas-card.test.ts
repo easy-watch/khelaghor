@@ -545,7 +545,9 @@ describe("Task 1.5 & Task 3.2: 3 Viral Bangla Share Cards & Staff R2 OG Preview"
   });
 
   describe("7. WebP Size Constraint (< 200 KB) & R2 Upload Integration", () => {
-    it("simulated 1200x630 card WebP is strictly under 200 KB and uploads cleanly to R2", async () => {
+    it.skipIf(process.env.RUN_R2_INTEGRATION_TESTS === "false")(
+      "simulated 1200x630 card WebP is strictly under 200 KB and uploads cleanly to R2",
+      async () => {
       // Realistic 1200x630 WebP payload (45 KB)
       const simulatedWebpBytes = 45 * 1024;
       const webpHeader = Buffer.from(
