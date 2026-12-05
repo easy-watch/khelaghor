@@ -41,4 +41,16 @@ describe("Android-focused mobile UI", () => {
       "text-white text-xs sm:text-sm font-medium px-1.5 sm:px-3 min-h-[44px]"
     );
   });
+
+  it("mounts the pull-to-refresh gesture globally inside the locale provider", () => {
+    const layout = readSource("src/app/layout.tsx");
+    const gesture = readSource("src/components/pull-to-refresh.tsx");
+
+    expect(layout).toContain('import { PullToRefresh } from "@/components/pull-to-refresh"');
+    expect(layout.match(/<PullToRefresh \/>/g)).toHaveLength(2);
+    expect(gesture).toContain("router.refresh()");
+    expect(gesture).toContain("NON_REFRESHABLE_TARGETS");
+    expect(gesture).toContain('document.addEventListener("touchmove"');
+    expect(gesture).toContain("passive: false");
+  });
 });

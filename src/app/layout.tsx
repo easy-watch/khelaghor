@@ -6,6 +6,7 @@ import { getServerLocale } from "@/lib/i18n/server";
 import { LocaleProvider } from "@/components/i18n/locale-provider";
 import { CapacitorBridge } from "@/components/capacitor-bridge";
 import { PublicTopHeader } from "@/components/public/public-top-header";
+import { PullToRefresh } from "@/components/pull-to-refresh";
 import "./globals.css";
 
 const hindSiliguri = Hind_Siliguri({
@@ -80,6 +81,7 @@ async function LocaleWrapper({ children }: { children: React.ReactNode }) {
   return (
     <LocaleProvider initialLocale={locale}>
       <PublicTopHeader />
+      <PullToRefresh />
       {children}
     </LocaleProvider>
   );
@@ -97,6 +99,7 @@ export default function RootLayout({
           fallback={
             <LocaleProvider>
               <PublicTopHeader />
+              <PullToRefresh />
               {children}
             </LocaleProvider>
           }
