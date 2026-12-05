@@ -8,6 +8,22 @@ export interface WebViewDetectionResult {
   appName?: "Facebook" | "Messenger" | "WhatsApp" | "Instagram" | "Generic WebView";
 }
 
+export interface WebViewBannerVisibilityOptions {
+  isNativePlatform: boolean;
+  isWebView: boolean;
+  forceVisible?: boolean;
+  dismissed?: boolean;
+}
+
+export function shouldShowWebViewBanner({
+  isNativePlatform,
+  isWebView,
+  forceVisible = false,
+  dismissed = false,
+}: WebViewBannerVisibilityOptions): boolean {
+  return !isNativePlatform && (forceVisible || isWebView) && !dismissed;
+}
+
 export function detectEmbeddedWebView(
   userAgent: string | null | undefined
 ): WebViewDetectionResult {

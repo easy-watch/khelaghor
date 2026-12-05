@@ -501,6 +501,16 @@ export const RATE_LIMIT_PRESETS = {
     limit: 120,
     windowMs: 60 * 1000,
   },
+  /** Organizer writes: generous per-account hourly ceiling against compromised sessions. */
+  ORGANIZER_WRITE_USER: {
+    limit: 240,
+    windowMs: 60 * 60 * 1000,
+  },
+  /** Organizer writes: shared-network-safe IP ceiling across organizer accounts. */
+  ORGANIZER_WRITE_IP: {
+    limit: 1200,
+    windowMs: 60 * 60 * 1000,
+  },
   /** Player photo presigned upload: 20 uploads per 15 minutes per IP */
   PLAYER_PHOTO_PRESIGN: {
     limit: 20,

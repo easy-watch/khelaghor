@@ -1,9 +1,14 @@
 "use client";
 
 import React, { useState, useSyncExternalStore } from "react";
+import { Capacitor } from "@capacitor/core";
 import { AlertTriangle, Copy, Check, ExternalLink, X } from "lucide-react";
 import { useDict, useLocale } from "@/components/i18n/locale-provider";
-import { detectEmbeddedWebView, getAndroidChromeIntentUrl } from "@/lib/webview";
+import {
+  detectEmbeddedWebView,
+  getAndroidChromeIntentUrl,
+  shouldShowWebViewBanner,
+} from "@/lib/webview";
 
 interface WebViewBannerProps {
   /** Optional server-detected user agent */
@@ -19,6 +24,12 @@ export function WebViewBanner({ initialUserAgent, forceVisible = false }: WebVie
   const locale = useLocale();
   const [copied, setCopied] = useState<boolean>(false);
   const [dismissed, setDismissed] = useState<boolean>(false);
+
+  const isNativePlatform = useSyncExternalStore(
+    emptySubscribe,
+    () => Capacitor.isNativePlatform(),
+    () => false
+  );
 
   // Read client-side userAgent and location safely without triggering useEffect cascade warnings
   const isWebViewDetected = useSyncExternalStore(
@@ -39,7 +50,12 @@ export function WebViewBanner({ initialUserAgent, forceVisible = false }: WebVie
     () => ""
   );
 
-  const shouldShow = (forceVisible || isWebViewDetected) && !dismissed;
+  const shouldShow = shouldShowWebViewBanner({
+    isNativePlatform,
+    isWebView: isWebViewDetected,
+    forceVisible,
+    dismissed,
+  });
 
   if (!shouldShow) {
     return null;

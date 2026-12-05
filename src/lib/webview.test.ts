@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   detectEmbeddedWebView,
   getAndroidChromeIntentUrl,
+  shouldShowWebViewBanner,
 } from "./webview";
 
 describe("detectEmbeddedWebView", () => {
@@ -57,6 +58,51 @@ describe("detectEmbeddedWebView", () => {
       detectEmbeddedWebView(
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
       ).isWebView).toBe(false);
+  });
+
+  it("does not show the browser warning inside the native app", () => {
+    expect(
+      shouldShowWebViewBanner({
+        isNativePlatform: true,
+        isWebView: true,
+      })
+    ).toBe(false);
+  });
+
+  it("continues showing the warning in third-party embedded browsers", () => {
+    expect(
+      shouldShowWebViewBanner({
+        isNativePlatform: false,
+        isWebView: true,
+      })
+    ).toBe(true);
+  });
+
+  it("honors forced visibility in a regular browser but not in the native app", () => {
+    expect(
+      shouldShowWebViewBanner({
+        isNativePlatform: false,
+        isWebView: false,
+        forceVisible: true,
+      })
+    ).toBe(true);
+    expect(
+      shouldShowWebViewBanner({
+        isNativePlatform: true,
+        isWebView: true,
+        forceVisible: true,
+      })
+    ).toBe(false);
+  });
+
+  it("keeps a dismissed warning hidden", () => {
+    expect(
+      shouldShowWebViewBanner({
+        isNativePlatform: false,
+        isWebView: true,
+        dismissed: true,
+      })
+    ).toBe(false);
   });
 
   it("builds correct Android Chrome intent URL", () => {

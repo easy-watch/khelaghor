@@ -7,6 +7,7 @@ import {
   ScorerPinError,
 } from "@/lib/auth/scorer-pin-service";
 import { bn } from "@/lib/i18n/bn";
+import { checkOrganizerWriteLimit } from "@/lib/http/organizer-write-limit";
 
 export async function DELETE(
   _req: NextRequest,
@@ -19,6 +20,9 @@ export async function DELETE(
       { status: 401 }
     );
   }
+
+  const rateLimitResponse = await checkOrganizerWriteLimit(_req, session.user.id);
+  if (rateLimitResponse) return rateLimitResponse;
 
   const { id: tournamentId, staffId } = await params;
 

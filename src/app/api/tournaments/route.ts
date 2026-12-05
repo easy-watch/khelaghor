@@ -8,6 +8,7 @@ import {
 } from "@/lib/tournament/tournament-service";
 import { bn } from "@/lib/i18n/bn";
 import { canCreateTournament } from "@/lib/auth/tournament-permission";
+import { checkOrganizerWriteLimit } from "@/lib/http/organizer-write-limit";
 
 export async function GET() {
   const session = await auth();
@@ -30,6 +31,9 @@ export async function POST(req: NextRequest) {
       { status: 401 }
     );
   }
+
+  const rateLimitResponse = await checkOrganizerWriteLimit(req, session.user.id);
+  if (rateLimitResponse) return rateLimitResponse;
 
   if (!(await canCreateTournament(session))) {
     return NextResponse.json(

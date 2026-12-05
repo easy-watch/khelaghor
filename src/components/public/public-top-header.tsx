@@ -1,5 +1,6 @@
 import React, { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Plus, Trophy } from "lucide-react";
 import { auth } from "@/auth";
 import { getDictionary, DEFAULT_LOCALE } from "@/lib/i18n/config";
@@ -11,6 +12,7 @@ import { LanguageToggle } from "@/components/i18n/language-toggle";
 import { HeaderCricketBackdrop } from "@/components/public/header-cricket-backdrop";
 
 async function HeaderInner() {
+  await connection();
   const [locale, session] = await Promise.all([getServerLocale(), auth()]);
   const dict = getDictionary(locale);
 
@@ -64,7 +66,7 @@ async function HeaderInner() {
             href="/organizer/login"
             className={cn(
               buttonVariants({ variant: "ghost", size: "sm" }),
-              "text-slate-700 hover:text-slate-900 text-xs sm:text-sm font-medium px-1.5 sm:px-3 min-h-[44px]"
+              "text-white hover:text-amber-300 text-xs sm:text-sm font-medium px-1.5 sm:px-3 min-h-[44px]"
             )}
           >
             {dict.landing.loginLink}
@@ -97,7 +99,7 @@ function HeaderFallback() {
           href="/tournaments"
           className={cn(
             buttonVariants({ variant: "ghost", size: "sm" }),
-            "text-slate-700 text-xs sm:text-sm font-medium px-1.5 sm:px-3 min-h-[44px]"
+            "text-white text-xs sm:text-sm font-medium px-1.5 sm:px-3 min-h-[44px]"
           )}
         >
           {dict.tournamentsDirectory.navLink}

@@ -9,6 +9,7 @@ import {
 } from "@/lib/auth/scorer-pin-service";
 import { bn } from "@/lib/i18n/bn";
 import { z } from "zod";
+import { checkOrganizerWriteLimit } from "@/lib/http/organizer-write-limit";
 
 const CreateScorerPinBodySchema = z.object({
   label: z.string().trim().min(1).max(60),
@@ -63,6 +64,9 @@ export async function POST(
       { status: 401 }
     );
   }
+
+  const rateLimitResponse = await checkOrganizerWriteLimit(req, session.user.id);
+  if (rateLimitResponse) return rateLimitResponse;
 
   const { id: tournamentId } = await params;
 

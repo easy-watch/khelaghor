@@ -38,7 +38,7 @@ vi.mock("@/auth", () => ({
 
 import { GET as squadGet } from "@/app/api/squad/[joinCode]/route";
 import { POST as scorerAuthPost } from "@/app/api/scorer/auth/route";
-import { POST as claimPost } from "@/app/api/players/[khelaghorId]/claim/route";
+import { POST as claimPost } from "@/app/api/players/[id]/claim/route";
 
 describe("High-Leverage Security, Privacy & Integrity Batch (H5, H6, H7)", () => {
   let organizerUserId: string;
@@ -293,7 +293,7 @@ describe("High-Leverage Security, Privacy & Integrity Batch (H5, H6, H7)", () =>
       });
 
       const res = await claimPost(req, {
-        params: Promise.resolve({ khelaghorId: targetKhelaghorId }),
+        params: Promise.resolve({ id: targetKhelaghorId }),
       });
 
       expect(res.status).toBe(429);

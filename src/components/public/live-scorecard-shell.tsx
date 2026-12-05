@@ -35,7 +35,6 @@ interface LiveScorecardShellProps {
   initialCurrentBowler?: PublicLiveMatchData["currentBowler"];
   initialLastSeq?: number;
   matchId: string;
-  isStaff: boolean;
   isFinalMatch: boolean;
 }
 
@@ -48,13 +47,28 @@ export function LiveScorecardShell({
   initialCurrentBowler,
   initialLastSeq,
   matchId,
-  isStaff,
   isFinalMatch,
 }: LiveScorecardShellProps) {
   const locale = useLocale();
   const dict = useDict();
   const [scorecard, setScorecard] =
     useState<PublicMatchScorecardData>(initialData);
+  const [isStaff, setIsStaff] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/public/matches/${matchId}/staff-access`, { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : { isStaff: false }))
+      .then((data: { isStaff?: boolean }) => {
+        if (!cancelled) setIsStaff(data.isStaff === true);
+      })
+      .catch(() => {
+        if (!cancelled) setIsStaff(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [matchId]);
   const [liveOver, setLiveOver] =
     useState<PublicLiveMatchData["liveOver"]>(initialLiveOver ?? null);
   const [recentBalls, setRecentBalls] = useState<PublicLiveBallDto[]>(
@@ -324,7 +338,6 @@ export function LiveScorecardShell({
             teamAScore={teamAScore}
             teamBScore={teamBScore}
             momStatsSummary={momStatsSummary}
-            isStaff={isStaff}
             variant="compact"
           />
           <ShareButton
@@ -352,7 +365,6 @@ export function LiveScorecardShell({
               : match.teamA?.name
           }
           finalMatchResult={match.resultText}
-          isStaff={isStaff}
         />
       )}
 
@@ -889,7 +901,6 @@ export function LiveScorecardShell({
             teamAScore={teamAScore}
             teamBScore={teamBScore}
             momStatsSummary={momStatsSummary}
-            isStaff={isStaff}
             variant="outline"
             className="flex-1 sm:flex-none"
           />

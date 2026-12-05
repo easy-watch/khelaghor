@@ -84,7 +84,7 @@ export function ScorerPinLoginCard({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-6 flex items-center justify-center overflow-x-hidden font-sans">
+    <div className="min-h-dvh bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex items-start sm:items-center justify-center overflow-x-hidden font-sans sm:py-6">
       <div className="w-full max-w-md space-y-4">
         <div className="flex justify-end">
           <LanguageToggle />

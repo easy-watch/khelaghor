@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { checkFounderAuthority, isFounderEmail } from "@/lib/auth/founder";
 import { db } from "@/lib/db";
 import { bn } from "@/lib/i18n/bn";
+import { checkOrganizerWriteLimit } from "@/lib/http/organizer-write-limit";
 
 function forbiddenResponse(status: number, message: string, code?: string) {
   return NextResponse.json(
@@ -55,6 +56,9 @@ export async function POST(request: NextRequest) {
   if (!authority.authorized) {
     return forbiddenResponse(authority.status, authority.message || bn.founder.forbiddenDesc, authority.code);
   }
+
+  const rateLimitResponse = await checkOrganizerWriteLimit(request, session?.user?.id);
+  if (rateLimitResponse) return rateLimitResponse;
 
   let body: unknown;
   try {

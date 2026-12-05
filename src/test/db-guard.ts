@@ -36,99 +36,95 @@ function isObviousProductionDbUrl(rawUrl: string | undefined): boolean {
   }
 }
 
+function getDatabaseIdentity(rawUrl: string | undefined): string | null {
+  if (!rawUrl) return null;
+  try {
+    const url = new URL(rawUrl);
+    if (url.protocol !== "postgres:" && url.protocol !== "postgresql:") {
+      return null;
+    }
+    const protocol = "postgresql:";
+    const port = url.port || "5432";
+    return `${protocol}//${url.hostname.toLowerCase()}:${port}${url.pathname}`;
+  } catch {
+    return null;
+  }
+}
+
+function isSameDatabaseUrl(
+  left: string | undefined,
+  right: string | undefined
+): boolean {
+  if (!left || !right) return false;
+  const leftIdentity = getDatabaseIdentity(left);
+  const rightIdentity = getDatabaseIdentity(right);
+  return leftIdentity && rightIdentity
+    ? leftIdentity === rightIdentity
+    : left === right;
+}
+
 export interface AssertSafeTestDbOptions {
   envFilePath?: string;
 }
 
 /**
- * Guards against accidentally running destructive Vitest DB tests against an
- * obvious production database unless explicitly allowed or isolated via TEST_DATABASE_URL.
+ * Requires an isolated test database and prevents Vitest from falling back to
+ * application database URLs from the environment or .env.
  */
 export function assertSafeTestDatabase(
   env: Record<string, string | undefined>,
   options: AssertSafeTestDbOptions = {}
-): { isolatedDatabaseUrl?: string } {
+): { isolatedDatabaseUrl: string } {
+  const envFile =
+    options.envFilePath ?? path.resolve(process.cwd(), ".env");
+  const testDatabaseUrl = (
+    env.TEST_DATABASE_URL ??
+    readEnvFileValue(envFile, "TEST_DATABASE_URL")
+  )?.trim();
+  if (!testDatabaseUrl) {
+    throw new Error(
+      "[TEST_DB_GUARD] TEST_DATABASE_URL is required. Refusing to use DATABASE_URL or DIRECT_URL for tests."
+    );
+  }
+
   const allowOverride =
     env.ALLOW_TEST_DB_ON_PROD === "true" || env.ALLOW_TEST_DB_ON_PROD === "1";
 
-  // Allow the explicit override to bypass environment-marker checks only when a
-  // separate test database is supplied. Never let the override fall through to
-  // DATABASE_URL/DIRECT_URL, since these can point at production.
-  if (allowOverride && env.TEST_DATABASE_URL) {
-    if (isObviousProductionDbUrl(env.TEST_DATABASE_URL)) {
-      throw new Error(
-        "[TEST_DB_GUARD] TEST_DATABASE_URL points to an obvious production database. Refusing to run tests."
-      );
-    }
-    if (
-      env.PRODUCTION_DATABASE_URL &&
-      env.TEST_DATABASE_URL === env.PRODUCTION_DATABASE_URL
-    ) {
-      throw new Error(
-        "[TEST_DB_GUARD] TEST_DATABASE_URL matches PRODUCTION_DATABASE_URL. Refusing to run tests."
-      );
-    }
-    return { isolatedDatabaseUrl: env.TEST_DATABASE_URL };
-  }
-  if (allowOverride) {
+  if (
+    !allowOverride &&
+    (env.VERCEL_ENV === "production" ||
+      env.APP_ENV === "production" ||
+      env.RAILWAY_ENVIRONMENT === "production" ||
+      env.NODE_ENV === "production")
+  ) {
     throw new Error(
-      "[TEST_DB_GUARD] ALLOW_TEST_DB_ON_PROD requires a separate TEST_DATABASE_URL. Refusing to use DATABASE_URL/DIRECT_URL for tests."
+      "[TEST_DB_GUARD] Refusing to run Vitest while production environment flags are set."
+    );
+  }
+
+  const databaseUrl = readEnvFileValue(envFile, "DATABASE_URL");
+  const directUrl = readEnvFileValue(envFile, "DIRECT_URL");
+
+  if (isObviousProductionDbUrl(testDatabaseUrl)) {
+    throw new Error(
+      "[TEST_DB_GUARD] TEST_DATABASE_URL points to an obvious production database. Refusing to run tests."
     );
   }
 
   if (
-    env.VERCEL_ENV === "production" ||
-    env.APP_ENV === "production" ||
-    env.RAILWAY_ENVIRONMENT === "production" ||
-    env.NODE_ENV === "production"
+    isSameDatabaseUrl(testDatabaseUrl, databaseUrl) ||
+    isSameDatabaseUrl(testDatabaseUrl, directUrl)
   ) {
     throw new Error(
-      "[TEST_DB_GUARD] Refusing to run Vitest while production environment flags (NODE_ENV/VERCEL_ENV/APP_ENV) are set. Set ALLOW_TEST_DB_ON_PROD=true to override explicitly."
+      "[TEST_DB_GUARD] TEST_DATABASE_URL must be different from DATABASE_URL and DIRECT_URL."
     );
   }
 
-  // If TEST_DATABASE_URL is provided, isolate onto it and still validate it
-  if (env.TEST_DATABASE_URL) {
-    if (isObviousProductionDbUrl(env.TEST_DATABASE_URL)) {
-      throw new Error(
-        "[TEST_DB_GUARD] TEST_DATABASE_URL points to an obvious production database. Refusing to run tests."
-      );
-    }
-    if (
-      env.PRODUCTION_DATABASE_URL &&
-      env.TEST_DATABASE_URL === env.PRODUCTION_DATABASE_URL
-    ) {
-      throw new Error(
-        "[TEST_DB_GUARD] TEST_DATABASE_URL matches PRODUCTION_DATABASE_URL. Refusing to run tests."
-      );
-    }
-    return { isolatedDatabaseUrl: env.TEST_DATABASE_URL };
-  }
-
-  const envFile =
-    options.envFilePath ?? path.resolve(process.cwd(), ".env");
-  const databaseUrl =
-    env.DATABASE_URL ?? readEnvFileValue(envFile, "DATABASE_URL");
-  const directUrl = env.DIRECT_URL ?? readEnvFileValue(envFile, "DIRECT_URL");
-
-  if (
-    env.PRODUCTION_DATABASE_URL &&
-    (databaseUrl === env.PRODUCTION_DATABASE_URL ||
-      directUrl === env.PRODUCTION_DATABASE_URL)
-  ) {
+  if (isSameDatabaseUrl(testDatabaseUrl, env.PRODUCTION_DATABASE_URL)) {
     throw new Error(
-      "[TEST_DB_GUARD] DATABASE_URL or DIRECT_URL matches PRODUCTION_DATABASE_URL. Provide TEST_DATABASE_URL or set ALLOW_TEST_DB_ON_PROD=true."
+      "[TEST_DB_GUARD] TEST_DATABASE_URL matches PRODUCTION_DATABASE_URL. Refusing to run tests."
     );
   }
 
-  if (
-    isObviousProductionDbUrl(databaseUrl) ||
-    isObviousProductionDbUrl(directUrl)
-  ) {
-    throw new Error(
-      "[TEST_DB_GUARD] Refusing to run Vitest against an obvious production database URL (hostname or database name contains prod/production/live). Use TEST_DATABASE_URL for isolation or ALLOW_TEST_DB_ON_PROD=true to override."
-    );
-  }
-
-  return {};
+  return { isolatedDatabaseUrl: testDatabaseUrl };
 }

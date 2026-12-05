@@ -10,6 +10,7 @@ import {
 import { checkStaffAuthority } from "@/lib/auth/staff";
 import { toPublicTournamentApi } from "@/lib/public/public-mappers";
 import { bn } from "@/lib/i18n/bn";
+import { checkOrganizerWriteLimit } from "@/lib/http/organizer-write-limit";
 
 export async function GET(
   _req: NextRequest,
@@ -116,6 +117,9 @@ export async function DELETE(
     );
   }
 
+  const rateLimitResponse = await checkOrganizerWriteLimit(_req, session.user.id);
+  if (rateLimitResponse) return rateLimitResponse;
+
   try {
     const result = await softDeleteTournament(id, session.user.id);
     return NextResponse.json({
@@ -150,6 +154,9 @@ export async function PATCH(
       { status: 401 }
     );
   }
+
+  const rateLimitResponse = await checkOrganizerWriteLimit(req, session.user.id);
+  if (rateLimitResponse) return rateLimitResponse;
 
   let body: unknown;
   try {

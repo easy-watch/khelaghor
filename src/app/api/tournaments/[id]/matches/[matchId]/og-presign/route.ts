@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { checkOrganizerWriteLimit } from "@/lib/http/organizer-write-limit";
 import {
   handleMatchOgPresign,
   handleSaveMatchOgImage,
@@ -11,6 +12,8 @@ export async function POST(
 ) {
   const { id: tournamentId, matchId } = await params;
   const session = await auth();
+  const rateLimitResponse = await checkOrganizerWriteLimit(req, session?.user?.id);
+  if (rateLimitResponse) return rateLimitResponse;
 
   let body: { contentType?: string; contentLength?: number } = {};
   try {
@@ -43,6 +46,8 @@ export async function PUT(
 ) {
   const { id: tournamentId, matchId } = await params;
   const session = await auth();
+  const rateLimitResponse = await checkOrganizerWriteLimit(req, session?.user?.id);
+  if (rateLimitResponse) return rateLimitResponse;
 
   let body: { ogImageUrl?: string } = {};
   try {

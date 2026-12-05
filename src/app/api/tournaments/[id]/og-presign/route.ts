@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { checkOrganizerWriteLimit } from "@/lib/http/organizer-write-limit";
 import { handleTournamentOgPresign } from "@/lib/storage/og-presign";
 
 export async function POST(
@@ -8,6 +9,10 @@ export async function POST(
 ) {
   const { id: tournamentId } = await params;
   const session = await auth();
+  if (session?.user?.id) {
+    const rateLimitResponse = await checkOrganizerWriteLimit(req, session.user.id);
+    if (rateLimitResponse) return rateLimitResponse;
+  }
 
   let body: { contentType?: string; contentLength?: number } = {};
   try {

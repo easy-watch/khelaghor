@@ -25,7 +25,7 @@ vi.mock("@/auth", () => ({
   auth: () => mockAuth(),
 }));
 
-import { POST as claimPost } from "@/app/api/players/[khelaghorId]/claim/route";
+import { POST as claimPost } from "@/app/api/players/[id]/claim/route";
 import { POST as claimCodePost } from "@/app/api/tournaments/[id]/players/[playerId]/claim-code/route";
 
 describe("Task 5.4: Public Player Passport (/p/[khelaghorId]) & Shadow Claiming", () => {
@@ -423,7 +423,7 @@ describe("Task 5.4: Public Player Passport (/p/[khelaghorId]) & Shadow Claiming"
       { method: "POST", body: JSON.stringify({ phone: "01812345678" }) }
     );
     const unauthRes = await claimPost(unauthReq, {
-      params: Promise.resolve({ khelaghorId: shadowId }),
+      params: Promise.resolve({ id: shadowId }),
     });
     expect(unauthRes.status).toBe(401);
 
@@ -434,7 +434,7 @@ describe("Task 5.4: Public Player Passport (/p/[khelaghorId]) & Shadow Claiming"
       { method: "POST", body: JSON.stringify({ phone: "01999999999" }) }
     );
     const wrongPhoneRes = await claimPost(wrongPhoneReq, {
-      params: Promise.resolve({ khelaghorId: shadowId }),
+      params: Promise.resolve({ id: shadowId }),
     });
     expect(wrongPhoneRes.status).toBe(403);
     expect((await wrongPhoneRes.json()).code).toBe("PHONE_VERIFICATION_FAILED");
@@ -445,7 +445,7 @@ describe("Task 5.4: Public Player Passport (/p/[khelaghorId]) & Shadow Claiming"
       { method: "POST", body: JSON.stringify({ phone: "01812345678" }) }
     );
     const okRes = await claimPost(okReq, {
-      params: Promise.resolve({ khelaghorId: shadowId }),
+      params: Promise.resolve({ id: shadowId }),
     });
     expect(okRes.status).toBe(200);
     const okData = await okRes.json();
@@ -465,7 +465,7 @@ describe("Task 5.4: Public Player Passport (/p/[khelaghorId]) & Shadow Claiming"
       { method: "POST", body: JSON.stringify({ phone: "01812345678" }) }
     );
     const conflictRes = await claimPost(conflictReq, {
-      params: Promise.resolve({ khelaghorId: shadowId }),
+      params: Promise.resolve({ id: shadowId }),
     });
     expect(conflictRes.status).toBe(409);
     expect((await conflictRes.json()).code).toBe("ALREADY_CLAIMED");

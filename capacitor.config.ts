@@ -1,4 +1,5 @@
 import type { CapacitorConfig } from "@capacitor/cli";
+import { resolveCapacitorServerUrl } from "./src/lib/config/capacitor-server";
 
 const config: CapacitorConfig = {
   appId: "com.khelaghor.app",
@@ -7,7 +8,7 @@ const config: CapacitorConfig = {
   // Keep `public` as the local fallback asset directory and load the live app URL.
   webDir: "public",
   server: {
-    url: process.env.CAPACITOR_SERVER_URL || "https://khelaghor-zeta.vercel.app",
+    url: resolveCapacitorServerUrl(),
     cleartext: false,
     androidScheme: "https",
   },

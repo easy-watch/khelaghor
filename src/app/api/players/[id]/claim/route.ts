@@ -13,9 +13,9 @@ import { getClientIp } from "@/lib/http/client-ip";
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: Promise<{ khelaghorId: string }> }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const { khelaghorId } = await params;
+  const { id: khelaghorId } = await params;
   const session = await auth();
 
   if (!session?.user?.id) {
@@ -101,7 +101,7 @@ export async function POST(
       );
     }
 
-    reportApiError(error, { route: "/api/players/[khelaghorId]/claim/route.ts" });
+    reportApiError(error, { route: "/api/players/[id]/claim/route.ts" });
     return NextResponse.json(
       { error: "Internal server error", code: "INTERNAL_ERROR" },
       { status: 500 }

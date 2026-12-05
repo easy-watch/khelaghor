@@ -452,7 +452,26 @@ export function calculatePointsTable({
     }
 
     let unpinnedIdx = 0;
-    const finalStandings = ordered.map((slot) => slot ?? unpinned[unpinnedIdx++]);
+    const finalStandings: TeamStanding[] = [];
+    for (const slot of ordered) {
+      if (slot) {
+        finalStandings.push(slot);
+        continue;
+      }
+
+      let fallback: TeamStanding | undefined = unpinned[unpinnedIdx++];
+      if (!fallback) {
+        fallback = list.find((candidate) => !finalStandings.includes(candidate));
+      }
+      if (fallback) finalStandings.push(fallback);
+    }
+
+    // Keep a complete, unique table even if future pinning changes violate the
+    // expected invariant that remaining slots always match the unpinned count.
+    for (const team of list) {
+      if (finalStandings.length >= list.length) break;
+      if (!finalStandings.includes(team)) finalStandings.push(team);
+    }
 
     finalStandings.forEach((item, index) => {
       item.rank = index + 1;

@@ -501,6 +501,21 @@ describe("ICC Net Run Rate (NRR) & Points Table Engine", () => {
       expect(standings.map((s) => s.teamId)).toEqual(["t1", "t2", "t4", "t3"]);
       expect(standings.map((s) => s.rank)).toEqual([1, 2, 3, 4]);
     });
+
+    it("keeps unique, complete standings when multiple teams collide on a manual rank", () => {
+      const teams: TeamPointsInput[] = [
+        { id: "t1", name: "Alpha", shortName: "A", manualRank: 1 },
+        { id: "t2", name: "Bravo", shortName: "B", manualRank: 1 },
+        { id: "t3", name: "Charlie", shortName: "C" },
+        { id: "t4", name: "Delta", shortName: "D" },
+      ];
+
+      const standings = calculatePointsTable({ teams, matches: [], rules: defaultRules })[0].standings;
+      expect(standings).toHaveLength(teams.length);
+      expect(new Set(standings.map((standing) => standing.teamId)).size).toBe(teams.length);
+      expect(standings.map((standing) => standing.rank)).toEqual([1, 2, 3, 4]);
+      expect(standings.every((standing) => Number.isFinite(standing.points))).toBe(true);
+    });
   });
 
   describe("Multi-Group Standings (Group A & Group B)", () => {

@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { StaffRole } from "@prisma/client";
 import { reportApiError } from "@/lib/observability/api-error";
 
 function isAuthorized(request: NextRequest): boolean {
@@ -19,16 +20,26 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    if (process.env.NODE_ENV === "production" && !process.env.CRON_SECRET) {
-      throw new Error("CRON_SECRET is required in production");
-    }
-
-    const [rateLimitBuckets, analyticsEvents] = await Promise.all([
+    const now = new Date();
+    const [rateLimitBuckets, analyticsEvents, expiredScorerLinks] = await Promise.all([
       db.rateLimitBucket.deleteMany({
-        where: { expiresAt: { lt: new Date(Date.now() - 60 * 60 * 1000) } },
+        where: { expiresAt: { lt: new Date(now.getTime() - 60 * 60 * 1000) } },
       }),
       db.analyticsEvent.deleteMany({
-        where: { createdAt: { lt: new Date(Date.now() - 180 * 24 * 60 * 60 * 1000) } },
+        where: { createdAt: { lt: new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000) } },
+      }),
+      db.tournamentStaff.updateMany({
+        where: {
+          role: StaffRole.SCORER,
+          userId: null,
+          isActive: true,
+          pinExpiresAt: { lte: now },
+        },
+        data: {
+          isActive: false,
+          scorerPinHash: null,
+          pinTokenHash: null,
+        },
       }),
     ]);
 
@@ -37,6 +48,7 @@ export async function GET(request: NextRequest) {
       deleted: {
         rateLimitBuckets: rateLimitBuckets.count,
         analyticsEvents: analyticsEvents.count,
+        expiredScorerLinks: expiredScorerLinks.count,
       },
     });
   } catch (error) {

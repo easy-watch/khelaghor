@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
-import { generateKhelaghorId } from "@/lib/security/khelaghor-id";
+import { createUniqueTestKhelaghorId } from "@/test/unique-test-ids";
 import {
   MatchResultType,
   MatchStatus,
@@ -115,12 +115,11 @@ describe("Task 4.2: Idempotent Epoch-Guarded Batch Sync API (POST /api/matches/[
     });
     teamBId = teamB.id;
 
-    let seq = Math.floor((Date.now() % 10000000) + Math.random() * 10000);
     const makePlayer = async (name: string, teamId: string) => {
       const p = await db.player.create({
         data: {
           name,
-          khelaghorId: generateKhelaghorId(seq++),
+          khelaghorId: createUniqueTestKhelaghorId(),
           playingRole: "ALL_ROUNDER",
         },
       });

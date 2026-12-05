@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { checkOrganizerWriteLimit } from "@/lib/http/organizer-write-limit";
 import { handleMatchOgPresign } from "@/lib/storage/og-presign";
 import { z } from "zod";
 
@@ -12,6 +13,10 @@ const UploadPresignRequestSchema = z.object({
 
 export async function POST(req: NextRequest) {
   const session = await auth();
+  if (session?.user?.id) {
+    const rateLimitResponse = await checkOrganizerWriteLimit(req, session.user.id);
+    if (rateLimitResponse) return rateLimitResponse;
+  }
 
   let body: unknown;
   try {

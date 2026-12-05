@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import {
   MatchStatus,
@@ -39,6 +40,21 @@ import {
 } from "@/lib/storage/r2";
 import { handleSavePlayerPhoto } from "@/lib/storage/player-photo";
 import * as r2Storage from "@/lib/storage/r2";
+
+function makeAuditJoinCode(): string {
+  return `secret-join-code-${Date.now()}-${randomUUID()}`;
+}
+
+describe("public audit fixture identifiers", () => {
+  it("generates distinct team join codes within the same millisecond", () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(123);
+    try {
+      expect(makeAuditJoinCode()).not.toBe(makeAuditJoinCode());
+    } finally {
+      now.mockRestore();
+    }
+  });
+});
 
 describe("High-Leverage Security & Privacy Audit (H1, H2, H3)", () => {
   let organizerUserId: string;
@@ -92,7 +108,7 @@ describe("High-Leverage Security & Privacy Audit (H1, H2, H3)", () => {
         name: "উত্তর ঢাকা রাইডার্স",
         shortName: "UDR",
         themeColor: "#16a34a",
-        joinCode: `secret-join-code-${Date.now()}`,
+        joinCode: makeAuditJoinCode(),
         captainPhoneHmac: "hmac-secret-captain-phone-hash-111",
         approvalStatus: TeamApprovalStatus.APPROVED,
         registrationOrder: 1,
@@ -106,7 +122,7 @@ describe("High-Leverage Security & Privacy Audit (H1, H2, H3)", () => {
         name: "দক্ষিণ ঢাকা ওয়ারিয়র্স",
         shortName: "SDW",
         themeColor: "#2563eb",
-        joinCode: `secret-join-code-b-${Date.now()}`,
+        joinCode: makeAuditJoinCode(),
         captainPhoneHmac: "hmac-secret-captain-phone-hash-333",
         approvalStatus: TeamApprovalStatus.APPROVED,
         registrationOrder: 2,

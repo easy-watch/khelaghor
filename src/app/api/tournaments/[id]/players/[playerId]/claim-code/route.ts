@@ -7,6 +7,7 @@ import {
   PlayerPassportError,
 } from "@/lib/player/player-passport-service";
 import { bn } from "@/lib/i18n/bn";
+import { checkOrganizerWriteLimit } from "@/lib/http/organizer-write-limit";
 
 export async function POST(
   _req: NextRequest,
@@ -37,6 +38,9 @@ export async function POST(
       { status: staffCheck.error?.status || 403 }
     );
   }
+
+  const rateLimitResponse = await checkOrganizerWriteLimit(_req, session.user.id);
+  if (rateLimitResponse) return rateLimitResponse;
 
   try {
     const result = await generateOrganizerClaimCode({

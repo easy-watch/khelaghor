@@ -9,6 +9,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    include: ["src/**/*.{test,spec}.{ts,tsx}"],
     setupFiles: ["./src/test/setup-db-guard.ts"],
     testTimeout: 20000,
   },

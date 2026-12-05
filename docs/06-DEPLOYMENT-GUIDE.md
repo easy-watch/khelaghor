@@ -74,6 +74,11 @@ NEXT_PUBLIC_SENTRY_DSN="https://your-dsn@o0000.ingest.sentry.io/0000000"
 SENTRY_DSN="https://your-dsn@o0000.ingest.sentry.io/0000000"
 SENTRY_ORG="khelaghor"
 SENTRY_PROJECT="khelaghor-web"
+# Build-time only: Sentry token with project:releases (and org:read) scopes.
+# Store as a protected CI/Vercel build secret; never use a NEXT_PUBLIC_ prefix.
+SENTRY_AUTH_TOKEN="your-sentry-auth-token"
+# Optional outside Vercel/GitHub; auto-derived from VERCEL_GIT_COMMIT_SHA or GITHUB_SHA.
+SENTRY_RELEASE="your-commit-sha"
 ```
 
 ---
@@ -93,16 +98,20 @@ git push origin main
 5. Under **Build & Development Settings**:
    - Build Command: `next build` (Prisma client generates automatically via `package.json#postinstall`).
    - Install Command: `npm ci` (Node.js 24; see `.nvmrc`).
-   - Set `NEXT_PUBLIC_APP_URL`, `AUTH_URL`, and `NEXTAUTH_URL` to `https://khelaghor-zeta.vercel.app` in Vercel Project Settings for **Production**. Add `CAPACITOR_SERVER_URL` only when intentionally overriding the native app's production URL.
+   - Set `NEXT_PUBLIC_APP_URL`, `AUTH_URL`, and `NEXTAUTH_URL` to `https://khelaghor-zeta.vercel.app` in Vercel Project Settings for **Production**. `CAPACITOR_SERVER_URL` is an Android build-time override, not a Vercel runtime setting; leave it unset for the default production URL or set it to an intentional public HTTPS origin when building a staging app.
    - Set `SCORER_PIN_SECRET`, `CLAIM_CODE_SECRET`, and `PHONE_HMAC_SECRET` to independent random values (at least 32 bytes); set `FOUNDER_EMAILS` to the comma-separated founder/admin email allowlist.
-   - Configure `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_DSN`, `SENTRY_ORG`, and `SENTRY_PROJECT` to enable monitoring and source-map upload.
+   - Configure `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_DSN`, `SENTRY_ORG`, and `SENTRY_PROJECT` to enable monitoring.
    - Configure `CRON_SECRET` for the scheduled database retention endpoint.
+   - Configure Sentry source-map upload with `SENTRY_AUTH_TOKEN` as a protected build-time secret (Sentry `project:releases` and `org:read` scopes). Vercel automatically supplies `VERCEL_GIT_COMMIT_SHA` for release tagging; set `SENTRY_RELEASE` only for non-Vercel/non-GitHub builds. Never expose the auth token through a `NEXT_PUBLIC_` variable.
+   - `CRON_SECRET` must be at least 32 random bytes. On production server startup, instrumentation validates required environment variables before serving requests; see `.env.example` for the complete template.
+
 
 ### Step C: Run Database Migrations on Neon / Supabase
 Before routing live traffic, run production migrations using `DIRECT_URL`:
 ```bash
-DATABASE_URL="$DIRECT_URL" npm run db:migrate:deploy
+npm run db:migrate:deploy
 ```
+The npm preflight rejects a missing or invalid `DIRECT_URL`; Prisma uses the direct URL from the datasource configuration for migrations.
 
 ### Step D: Cloudflare R2 CORS Policy
 In your Cloudflare R2 Dashboard -> Bucket (`khelaghor-media`) -> Settings -> **CORS Policy**, configure:
@@ -134,7 +143,96 @@ In your Cloudflare R2 Dashboard -> Bucket (`khelaghor-media`) -> Settings -> **C
 - Run `npm run db:migrate:deploy` against the production `DIRECT_URL` **before** routing traffic after each schema release. Do not run migrations against a production database from pull-request CI or preview builds.
 - The daily `/api/cron/cleanup` Vercel Cron job requires `CRON_SECRET`; it deletes expired rate-limit buckets and analytics rows older than 180 days. It does not delete tournament, match, or player records.
 - Rate limiting uses the trusted Vercel proxy headers. If self-hosting or placing another CDN in front, configure a trusted proxy that overwrites `x-vercel-forwarded-for`, `x-real-ip`, and `x-forwarded-for`; clients must not be allowed to choose the IP header used for rate limiting.
-- **Android release architecture warning:** Capacitor currently points `server.url` to `https://khelaghor-zeta.vercel.app`, because this Next.js app requires a server and is not statically exportable. Capacitor documents `server.url` as a live-reload setting and warns not to commit it; a production wrapper using a remote URL is therefore a deliberate, non-standard remote-web deployment choice and the Android app will stop working if this Vercel URL is unavailable. Before a Play Store release, either accept and test this dependency explicitly, or implement a supported local-web/native architecture. `public` is not a compiled Next.js bundle.
+
+### Database backup, restore, and migration rehearsal
+
+Backups contain player profile data and tournament records. Treat them as
+sensitive production data: use the database provider's encrypted backup/PITR
+feature, restrict access, and never store backup files in the repository or
+public object storage. Confirm the provider's retention window and backup
+coverage in its dashboard; do not assume that enabling this application
+automatically enables provider backups.
+
+Before launch, assign and record an owner for each of these operational values:
+
+- **RPO:** the maximum acceptable amount of recent data loss.
+- **RTO:** the maximum acceptable time to restore service.
+- Provider backup/PITR retention, restore permissions, and where restore points
+  are selected.
+- A separate, access-controlled restore target in a non-production project or
+  database. Never use the production database as a restore target.
+
+Rehearse a logical backup and restore with a PostgreSQL client compatible with
+the server version. Supply connection URLs from a trusted secret manager or
+protected shell environment; do not paste credentials into shared logs or
+commit them. The destination database must already exist and be empty.
+
+```bash
+# Run from a protected operations environment. Keep the archive outside the repo.
+umask 077
+pg_dump --format=custom --no-owner --file=/secure-backups/khelaghor-test.dump "$DIRECT_URL"
+
+# RESTORE_TEST_URL must identify a newly created, empty, non-production database.
+pg_restore --no-owner --dbname="$RESTORE_TEST_URL" /secure-backups/khelaghor-test.dump
+```
+
+After restore:
+
+1. Confirm `pg_dump` completed successfully and the archive is non-empty; record
+   the backup timestamp and source database identifier without recording its
+   credentials.
+2. Confirm `pg_restore` completed without errors. Inspect the restored schema
+   and representative tournament, team, match, player, scoring-event, and
+   rate-limit data. Do not publish any player data from the restore target.
+3. Point a staging deployment at the restored database and run its health check
+   and a non-destructive public tournament/scorecard check. Do not run seed,
+   cleanup, or destructive integration tests against the restore target.
+4. Record restore duration, validation results, and the achieved recovery point;
+   compare them with the agreed RTO/RPO and fix gaps before launch.
+5. Remove the temporary restore database and archive according to the
+   organization's retention policy after verification.
+
+For each schema release, restore the latest backup to a separate disposable
+database, rehearse `npm run db:migrate:deploy` against that clone, then verify
+the upgraded schema and critical reads before applying the same migration to
+production. Keep provider snapshots/PITR as the primary recovery mechanism;
+the logical archive above is an additional portability and restore-test path.
+Back up Cloudflare R2 objects separately using the bucket's versioning or
+backup policy; restoring PostgreSQL alone does not restore deleted media.
+
+### Android remote-web release checks
+
+The Android app intentionally loads the server-rendered Next.js application
+from `https://khelaghor-zeta.vercel.app`; `public` is only a local fallback,
+not a compiled Next.js application. This means Android availability depends on
+the selected HTTPS origin, its DNS/TLS, Vercel, and the application's database.
+If the origin is unavailable, the Android app cannot provide the web
+application; native packaging does not make the server-rendered app offline.
+
+Before each Android sync or release build:
+
+1. Leave `CAPACITOR_SERVER_URL` unset for the production origin, or set it at
+   Android build time to the intended public HTTPS origin. It must not include
+   credentials, a path, query, or fragment; HTTP and localhost URLs are
+   rejected.
+2. Run `npm run android:preflight`. It requests `/api/health` and fails unless
+   the app responds successfully and confirms database connectivity.
+   `npm run android:sync` runs this check automatically before syncing.
+3. Confirm `android/app/src/main/assets/capacitor.config.json` contains the
+   intended HTTPS origin and `cleartext` is `false`; do not commit a staging
+   override or secrets.
+4. On a physical Android device, verify cold start, Google sign-in return,
+   scorer navigation, network loss/recovery, and a fresh launch after the
+   remote site is restored. Test on a mobile network as well as Wi-Fi.
+5. Monitor the production `/api/health` endpoint with an external uptime
+   monitor and alert on non-200 responses. This endpoint checks database
+   connectivity as well as app availability; it does not replace Sentry
+   application-error monitoring.
+
+Do not run the live health preflight in pull-request CI: CI should remain
+independent of production uptime. `npm run android:preflight` is a
+release-operator gate.
+
 - Before launch, remove any local `client_secret_*.json` OAuth files and rotate the associated OAuth client secret in Google Cloud Console. Keep OAuth secrets only in Vercel environment variables; deleting a local ignored file does not rotate a credential.
 
 ## 5. Automated 24-Team Pure Knockout Smoke Test

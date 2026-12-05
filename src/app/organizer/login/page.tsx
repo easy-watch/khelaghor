@@ -1,5 +1,6 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signIn } from "@/auth";
@@ -49,6 +50,7 @@ async function OrganizerLoginContent({
 }: {
   searchParams: Promise<{ error?: string; callbackUrl?: string }>;
 }) {
+  await connection();
   const [session, resolvedParams, locale] = await Promise.all([
     auth(),
     searchParams,

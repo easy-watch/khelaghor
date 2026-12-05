@@ -36,15 +36,19 @@ const nextConfig: NextConfig = {
           },
           {
             key: "Strict-Transport-Security",
-            value: "max-age=31536000",
+            value: "max-age=63072000; includeSubDomains; preload",
+          },
+          {
+            key: "Cross-Origin-Opener-Policy",
+            value: "same-origin-allow-popups",
+          },
+          {
+            key: "Cross-Origin-Resource-Policy",
+            value: "cross-origin",
           },
           {
             key: "X-DNS-Prefetch-Control",
             value: "off",
-          },
-          {
-            key: "Content-Security-Policy-Report-Only",
-            value: "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests",
           },
         ],
       },
@@ -69,9 +73,17 @@ const nextConfig: NextConfig = {
   },
 };
 
+const sentryRelease =
+  process.env.VERCEL_GIT_COMMIT_SHA ||
+  process.env.GITHUB_SHA ||
+  process.env.SENTRY_RELEASE;
+
 export default withSentryConfig(nextConfig, {
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
+  release: sentryRelease ? { name: sentryRelease } : undefined,
   silent: !process.env.CI,
   widenClientFileUpload: true,
 });

@@ -2,8 +2,6 @@ import React, { Suspense } from "react";
 import { PublicTopHeader } from "@/components/public/public-top-header";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { auth } from "@/auth";
-import { checkStaffAuthority } from "@/lib/auth/staff";
 import {
   getPublicMatchScorecard,
   getPublicLiveMatchState,
@@ -80,18 +78,7 @@ async function MatchScorecardContent({
     notFound();
   }
 
-  const { tournament, match } = data;
-
-  const session = await auth();
-  const isStaff = session?.user?.id
-    ? (
-        await checkStaffAuthority({
-          tournamentId: tournament.id,
-          userId: session.user.id,
-          requiredRole: "SCORER",
-        })
-      ).authorized
-    : false;
+  const { match } = data;
 
   const isFinalMatch =
     match.roundName.includes("ফাইনাল") &&
@@ -108,7 +95,6 @@ async function MatchScorecardContent({
       initialCurrentBowler={liveData?.currentBowler}
       initialLastSeq={liveData?.lastEventSeq}
       matchId={id}
-      isStaff={isStaff}
       isFinalMatch={isFinalMatch}
     />
   );

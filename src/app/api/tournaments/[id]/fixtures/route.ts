@@ -7,6 +7,7 @@ import {
   FixtureServiceError,
 } from "@/lib/fixture/fixture-service";
 import { bn } from "@/lib/i18n/bn";
+import { checkOrganizerWriteLimit } from "@/lib/http/organizer-write-limit";
 
 export async function GET(
   _req: NextRequest,
@@ -53,6 +54,9 @@ export async function POST(
       { status: 401 }
     );
   }
+
+  const rateLimitResponse = await checkOrganizerWriteLimit(req, session.user.id);
+  if (rateLimitResponse) return rateLimitResponse;
 
   const { id: tournamentId } = await params;
 
