@@ -4,6 +4,40 @@ import * as path from "path";
 import { bn } from "@/lib/i18n/bn";
 
 describe("Step 4A Minimal UI Redesign - Organizer & Player Merge", () => {
+
+  it("requires a logged-in user before the create-tournament wizard renders", () => {
+    const wizardServerPage = fs.readFileSync(
+      path.join(process.cwd(), "src/app/organizer/tournaments/new/page.tsx"),
+      "utf-8"
+    );
+    expect(wizardServerPage).toContain('import { auth } from "@/auth"');
+    expect(wizardServerPage).toContain('import { redirect } from "next/navigation"');
+    expect(wizardServerPage).toContain("auth()");
+    expect(wizardServerPage).toContain('redirect("/organizer/login?callbackUrl=/organizer/tournaments/new")');
+    expect(wizardServerPage).toContain("CreateTournamentWizardPage");
+    const wizardClientPage = fs.readFileSync(
+      path.join(process.cwd(), "src/app/organizer/tournaments/new/wizard.tsx"),
+      "utf-8"
+    );
+    expect(wizardClientPage).toContain('import { InfoHint } from "@/components/ui/info-hint"');
+    expect(wizardClientPage).toContain("<InfoHint");
+    expect(wizardClientPage).toContain("!isBowlerQuotaFeasible");
+    expect(wizardClientPage).toContain("infeasibleBowlerQuota");
+    expect(wizardClientPage).toContain("min-h-[44px]");
+  });
+
+  it("sends logged-out organizer dashboard visits to the public homepage", () => {
+    const dashboardContent = fs.readFileSync(
+      path.join(process.cwd(), "src/app/organizer/page.tsx"),
+      "utf-8"
+    );
+    const unauthenticatedBranch = dashboardContent.slice(
+      dashboardContent.indexOf("if (!session?.user?.id)"),
+      dashboardContent.indexOf("const rawTournaments")
+    );
+    expect(unauthenticatedBranch).toContain('redirect("/")');
+  });
+
   it("enforces anti-clutter rules on tournament and team glossary entries in bn.ts", () => {
     // 2-3 words max, no English brackets or '/' dual-action button labels
     expect(bn.tournament.createTournament).toBe("নতুন টুর্নামেন্ট");
@@ -29,7 +63,7 @@ describe("Step 4A Minimal UI Redesign - Organizer & Player Merge", () => {
 
   it("verifies InfoHint is imported and used in tournaments/new/page.tsx and teams-dashboard.tsx", () => {
     const wizardContent = fs.readFileSync(
-      path.join(process.cwd(), "src/app/organizer/tournaments/new/page.tsx"),
+      path.join(process.cwd(), "src/app/organizer/tournaments/new/wizard.tsx"),
       "utf-8"
     );
     expect(wizardContent).toContain('import { InfoHint } from "@/components/ui/info-hint"');
@@ -49,7 +83,7 @@ describe("Step 4A Minimal UI Redesign - Organizer & Player Merge", () => {
   it("satisfies the Safety Rule: keeps critical warnings on-screen and never hides them in InfoHint", () => {
     // 1. Bowler quota feasibility alert in new tournament wizard
     const wizardContent = fs.readFileSync(
-      path.join(process.cwd(), "src/app/organizer/tournaments/new/page.tsx"),
+      path.join(process.cwd(), "src/app/organizer/tournaments/new/wizard.tsx"),
       "utf-8"
     );
     expect(wizardContent).toContain("!isBowlerQuotaFeasible");
@@ -108,7 +142,7 @@ describe("Step 4A Minimal UI Redesign - Organizer & Player Merge", () => {
     expect(tabsContent.slice(stickyHeaderStart, mainContentStart)).toContain("border-b border-emerald-800/60");
 
     const wizardContent = fs.readFileSync(
-      path.join(process.cwd(), "src/app/organizer/tournaments/new/page.tsx"),
+      path.join(process.cwd(), "src/app/organizer/tournaments/new/wizard.tsx"),
       "utf-8"
     );
     expect(wizardContent).toContain("min-h-[44px]");

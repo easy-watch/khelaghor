@@ -51,10 +51,29 @@ export function assertSafeTestDatabase(
   const allowOverride =
     env.ALLOW_TEST_DB_ON_PROD === "true" || env.ALLOW_TEST_DB_ON_PROD === "1";
 
+  // Allow the explicit override to bypass environment-marker checks only when a
+  // separate test database is supplied. Never let the override fall through to
+  // DATABASE_URL/DIRECT_URL, since these can point at production.
+  if (allowOverride && env.TEST_DATABASE_URL) {
+    if (isObviousProductionDbUrl(env.TEST_DATABASE_URL)) {
+      throw new Error(
+        "[TEST_DB_GUARD] TEST_DATABASE_URL points to an obvious production database. Refusing to run tests."
+      );
+    }
+    if (
+      env.PRODUCTION_DATABASE_URL &&
+      env.TEST_DATABASE_URL === env.PRODUCTION_DATABASE_URL
+    ) {
+      throw new Error(
+        "[TEST_DB_GUARD] TEST_DATABASE_URL matches PRODUCTION_DATABASE_URL. Refusing to run tests."
+      );
+    }
+    return { isolatedDatabaseUrl: env.TEST_DATABASE_URL };
+  }
   if (allowOverride) {
-    return {
-      isolatedDatabaseUrl: env.TEST_DATABASE_URL || undefined,
-    };
+    throw new Error(
+      "[TEST_DB_GUARD] ALLOW_TEST_DB_ON_PROD requires a separate TEST_DATABASE_URL. Refusing to use DATABASE_URL/DIRECT_URL for tests."
+    );
   }
 
   if (

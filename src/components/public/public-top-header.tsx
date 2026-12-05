@@ -39,25 +39,26 @@ async function HeaderInner() {
           {dict.tournamentsDirectory.navLink}
         </Link>
 
-        <Link
-          href="/organizer/tournaments/new"
-          aria-label={dict.tournament.createTournament}
-          title={dict.tournament.createTournament}
-          className="bg-emerald-600 text-white hover:bg-emerald-700 rounded-full min-h-[44px] min-w-[44px] inline-flex items-center justify-center shadow-xs transition-colors shrink-0"
-        >
-          <Plus className="size-5" aria-hidden="true" />
-        </Link>
-
         <LanguageToggle />
 
         {session?.user ? (
-          <OrganizerProfileMenu
-            user={{
-              name: session.user.name,
-              email: session.user.email,
-              image: session.user.image,
-            }}
-          />
+          <>
+            <Link
+              href="/organizer/tournaments/new"
+              aria-label={dict.tournament.createTournament}
+              title={dict.tournament.createTournament}
+              className="bg-emerald-600 text-white hover:bg-emerald-700 rounded-full min-h-[44px] min-w-[44px] inline-flex items-center justify-center shadow-xs transition-colors shrink-0"
+            >
+              <Plus className="size-5" aria-hidden="true" />
+            </Link>
+            <OrganizerProfileMenu
+              user={{
+                name: session.user.name,
+                email: session.user.email,
+                image: session.user.image,
+              }}
+            />
+          </>
         ) : (
           <Link
             href="/organizer/login"
@@ -102,15 +103,6 @@ function HeaderFallback() {
           {dict.tournamentsDirectory.navLink}
         </Link>
 
-        <Link
-          href="/organizer/tournaments/new"
-          aria-label={dict.tournament.createTournament}
-          title={dict.tournament.createTournament}
-          className="bg-emerald-600 text-white rounded-full min-h-[44px] min-w-[44px] inline-flex items-center justify-center shadow-xs shrink-0"
-        >
-          <Plus className="size-5" aria-hidden="true" />
-        </Link>
-
         <LanguageToggle />
 
         <div
@@ -131,9 +123,11 @@ function HeaderFallback() {
  */
 export function PublicTopHeader() {
   return (
-    <header className="w-full sticky top-0 z-30 relative overflow-hidden bg-emerald-950 text-white border-b border-emerald-800/60 shadow-sm">
-      <HeaderCricketBackdrop />
-      <div className="relative z-10 [&_a]:text-white [&_a:hover]:text-amber-300 [&_span]:text-white">
+    <header className="w-full sticky top-0 z-30 relative bg-emerald-950 text-white border-b border-emerald-800/60 shadow-sm">
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <HeaderCricketBackdrop />
+      </div>
+      <div className="relative z-10 overflow-visible [&_a]:text-white [&_a:hover]:text-amber-300 [&_span]:text-white">
         <Suspense fallback={<HeaderFallback />}>
           <HeaderInner />
         </Suspense>

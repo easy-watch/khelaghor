@@ -138,23 +138,32 @@ describe("Step 3 Minimal UI Redesign - Public & Player Passport Views", () => {
     );
     const headerContent = readFileSync(headerPath, "utf-8");
 
-    expect(headerContent).toContain("sticky top-0 z-30 relative overflow-hidden bg-emerald-950");
+    expect(headerContent).toContain("sticky top-0 z-30 relative bg-emerald-950");
+    expect(headerContent).toContain("absolute inset-0 overflow-hidden pointer-events-none");
     expect(headerContent).toContain("HeaderCricketBackdrop");
     expect(headerContent).toContain("[&_a:hover]:text-amber-300");
     expect(headerContent).toContain("<Suspense");
     expect(headerContent).toContain("auth()");
     expect(headerContent).toContain("getServerLocale()");
     expect(headerContent).toContain("OrganizerProfileMenu");
+    expect(headerContent).not.toContain("useState");
+    expect(headerContent).not.toContain("onOpenChange");
+    expect(headerContent).toContain('<header className="w-full sticky top-0 z-30 relative bg-emerald-950');
+    expect(headerContent).not.toContain("overflow-hidden bg-emerald-950");
     expect(headerContent).toContain("LanguageToggle");
     expect(headerContent).toContain("min-h-[44px]");
     expect(headerContent).toContain('href="/tournaments"');
-    expect(headerContent).toContain('href="/organizer/tournaments/new"');
-    expect(headerContent).toContain("aria-label={dict.tournament.createTournament}");
-    expect(headerContent).toContain("title={dict.tournament.createTournament}");
-    expect(headerContent).toContain(
-      "bg-emerald-600 text-white hover:bg-emerald-700 rounded-full min-h-[44px] min-w-[44px]"
+    const headerNav = headerContent.slice(
+      headerContent.indexOf("<nav className="),
+      headerContent.indexOf("</nav>")
     );
-    expect(headerContent).toContain('href="/organizer/login"');
+    const authBranchStart = headerNav.indexOf("{session?.user ? (");
+    const loginBranchStart = headerNav.indexOf(": (", authBranchStart);
+    expect(authBranchStart).toBeGreaterThan(-1);
+    expect(loginBranchStart).toBeGreaterThan(authBranchStart);
+    expect(headerNav.slice(0, authBranchStart)).not.toContain('href="/organizer/tournaments/new"');
+    expect(headerNav.slice(authBranchStart, loginBranchStart)).toContain("OrganizerProfileMenu");
+    expect(headerNav.slice(loginBranchStart)).toContain('href="/organizer/login"');
 
     const homePath = resolve(process.cwd(), "src/app/page.tsx");
     const homeContent = readFileSync(homePath, "utf-8");

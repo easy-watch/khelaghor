@@ -83,6 +83,15 @@ describe("Production DB Guard for Tests", () => {
         DATABASE_URL: "postgresql://user:pass@prod-db.neon.tech/khelaghor_prod",
         ALLOW_TEST_DB_ON_PROD: "true",
       })
+    ).toThrow(/requires a separate TEST_DATABASE_URL/);
+
+    expect(() =>
+      assertSafeTestDatabase({
+        NODE_ENV: "production",
+        DATABASE_URL: "postgresql://user:pass@prod-db.neon.tech/khelaghor_prod",
+        ALLOW_TEST_DB_ON_PROD: "true",
+        TEST_DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/khelaghor_test",
+      })
     ).not.toThrow();
   });
 });

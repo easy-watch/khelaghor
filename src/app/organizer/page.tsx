@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import Link from "next/link";
-import { auth, signIn } from "@/auth";
+import { redirect } from "next/navigation";
+import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { bn, type Dictionary } from "@/lib/i18n/bn";
 import { getDictionary } from "@/lib/i18n/config";
@@ -12,8 +13,7 @@ import {
   OrganizerDashboardClient,
   OrganizerTournamentItem,
 } from "./organizer-dashboard-client";
-import { Button } from "@/components/ui/button";
-import { LogIn, Trophy, Home } from "lucide-react";
+import { Trophy, Home } from "lucide-react";
 
 function OrganizerTopHeader({
   user,
@@ -64,40 +64,7 @@ async function OrganizerDashboardContent() {
   const dict = getDictionary(locale);
 
   if (!session?.user?.id) {
-    return (
-      <>
-        <OrganizerTopHeader dict={dict} />
-        <div className="max-w-md mx-auto px-4 py-12">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs text-center space-y-5">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-              <Trophy className="size-6" />
-            </div>
-            <div className="space-y-1.5">
-              <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                {dict.auth.organizerPanel}
-              </h1>
-              <p className="text-sm text-slate-600 dark:text-slate-400">
-                {dict.organizerDashboard.signInPrompt}
-              </p>
-            </div>
-            <form
-              action={async () => {
-                "use server";
-                await signIn("google");
-              }}
-            >
-              <Button
-                type="submit"
-                className="w-full min-h-[44px] rounded-xl gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold"
-              >
-                <LogIn className="h-4 w-4" />
-                {dict.auth.signInWithGoogle}
-              </Button>
-            </form>
-          </div>
-        </div>
-      </>
-    );
+    redirect("/");
   }
 
   const rawTournaments = await db.tournament.findMany({

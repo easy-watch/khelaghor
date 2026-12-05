@@ -80,7 +80,7 @@ export function OrganizerProfileMenu({ user }: OrganizerProfileMenuProps) {
     <div ref={containerRef} className="relative shrink-0">
       <button
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         aria-haspopup="menu"
         aria-label={dict.organizerHeader.profileMenuLabel}
