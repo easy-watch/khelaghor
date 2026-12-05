@@ -39,7 +39,7 @@ export function RequestAccessButton({ locale }: RequestAccessButtonProps) {
         type="button"
         onClick={handleRequest}
         disabled={status === "loading"}
-        className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-amber-300 bg-amber-50 px-5 text-sm font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-60 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200 dark:hover:bg-amber-900/60"
+        className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border border-amber-300 bg-amber-50 px-5 text-sm font-bold text-amber-900 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200 dark:hover:bg-amber-900/60"
       >
         {status === "loading"
           ? locale === "bn"
