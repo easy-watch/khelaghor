@@ -141,7 +141,13 @@ describe("Step 3 Minimal UI Redesign - Public & Player Passport Views", () => {
     expect(headerContent).toContain("sticky top-0 z-30 relative bg-emerald-950");
     expect(headerContent).toContain("absolute inset-0 overflow-hidden pointer-events-none");
     expect(headerContent).toContain("HeaderCricketBackdrop");
-    expect(headerContent).toContain("[&_a:hover]:text-amber-300");
+    // Header text colour is applied per element ("text-white hover:text-amber-300")
+    // instead of blanket descendant variants such as [&_a]:text-white, which used to
+    // leak into the nested profile dropdown and render its labels white-on-white.
+    expect(headerContent).toContain("text-white hover:text-amber-300");
+    expect(headerContent).not.toContain("[&_a]:text-white");
+    expect(headerContent).not.toContain("[&_a:hover]:text-amber-300");
+    expect(headerContent).not.toContain("[&_span]:text-white");
     expect(headerContent).toContain("<Suspense");
     expect(headerContent).toContain("auth()");
     expect(headerContent).toContain("getServerLocale()");

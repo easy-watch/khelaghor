@@ -230,16 +230,18 @@ export function TournamentManagementTabs({
   return (
     <div className="min-h-screen">
       {/* Unified Sticky Top Header */}
-      <header className="sticky top-0 z-30 relative overflow-hidden bg-emerald-950 text-white border-b border-emerald-800/60 shadow-sm">
-        <HeaderCricketBackdrop />
-        <div className="relative z-10 container mx-auto px-4 [&_a]:text-white [&_a:hover]:text-amber-300">
+      <header className="sticky top-0 z-30 relative bg-emerald-950 text-white border-b border-emerald-800/60 shadow-sm">
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <HeaderCricketBackdrop />
+        </div>
+        <div className="relative z-10 container mx-auto px-4">
           {/* Desktop (lg+): Single crisp row */}
           <div className="hidden lg:flex items-center justify-between gap-3 h-16">
             {/* Left: Brand Mark */}
             <Link
               href="/organizer"
               aria-label={dict.organizerHeader.myTournaments}
-              className="min-h-[44px] inline-flex items-center gap-2 text-sm font-extrabold text-emerald-700 dark:text-emerald-400 tracking-tight shrink-0"
+              className="min-h-[44px] inline-flex items-center gap-2 text-sm font-extrabold text-white hover:text-amber-300 tracking-tight shrink-0"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white">
                 <Trophy className="size-3.5" />
@@ -269,7 +271,7 @@ export function TournamentManagementTabs({
               <Link
                 href="/organizer"
                 aria-label={dict.organizerHeader.myTournaments}
-                className="min-h-[44px] inline-flex items-center gap-2 text-sm font-extrabold text-emerald-700 dark:text-emerald-400 tracking-tight shrink-0"
+                className="min-h-[44px] inline-flex items-center gap-2 text-sm font-extrabold text-white hover:text-amber-300 tracking-tight shrink-0"
               >
                 <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-600 text-white shrink-0">
                   <Trophy className="size-3" />

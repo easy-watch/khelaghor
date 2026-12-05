@@ -23,7 +23,7 @@ async function HeaderInner() {
         <div className="flex size-7 sm:size-8 items-center justify-center rounded-lg bg-emerald-600 text-white font-bold shadow-xs">
           <Trophy className="size-4 sm:size-4.5" />
         </div>
-        <span className="text-base sm:text-lg font-bold tracking-tight text-slate-900 group-hover:text-emerald-700 transition-colors">
+        <span className="text-base sm:text-lg font-bold tracking-tight text-white group-hover:text-amber-300 transition-colors">
           {dict.app.name}
         </span>
       </Link>
@@ -33,7 +33,7 @@ async function HeaderInner() {
           href="/tournaments"
           className={cn(
             buttonVariants({ variant: "ghost", size: "sm" }),
-            "text-slate-700 hover:text-slate-900 text-xs sm:text-sm font-medium px-1.5 sm:px-3 min-h-[44px]"
+            "text-white hover:text-amber-300 text-xs sm:text-sm font-medium px-1.5 sm:px-3 min-h-[44px]"
           )}
         >
           {dict.tournamentsDirectory.navLink}
@@ -127,7 +127,7 @@ export function PublicTopHeader() {
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <HeaderCricketBackdrop />
       </div>
-      <div className="relative z-10 overflow-visible [&_a]:text-white [&_a:hover]:text-amber-300 [&_span]:text-white">
+      <div className="relative z-10 overflow-visible">
         <Suspense fallback={<HeaderFallback />}>
           <HeaderInner />
         </Suspense>

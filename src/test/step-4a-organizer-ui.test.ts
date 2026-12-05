@@ -332,6 +332,53 @@ describe("Unified Sticky Header & OrganizerProfileMenu", () => {
   });
 });
 
+
+describe("Header dropdown text contrast", () => {
+  const headerFiles = [
+    "src/components/public/public-top-header.tsx",
+    "src/app/organizer/page.tsx",
+    "src/app/organizer/tournaments/[id]/tournament-management-tabs.tsx",
+  ];
+
+  it("does not force descendant link/span colors that would swallow profile-menu text", () => {
+    for (const relativePath of headerFiles) {
+      const headerContent = fs.readFileSync(
+        path.join(process.cwd(), relativePath),
+        "utf-8"
+      );
+
+      expect(headerContent, relativePath).not.toContain("[&_a]:text-white");
+      expect(headerContent, relativePath).not.toContain(
+        "[&_a:hover]:text-amber-300"
+      );
+      expect(headerContent, relativePath).not.toContain("[&_span]:text-white");
+    }
+  });
+
+  it("keeps the public header marking its own text white explicitly", () => {
+    const headerContent = fs.readFileSync(
+      path.join(process.cwd(), "src/components/public/public-top-header.tsx"),
+      "utf-8"
+    );
+
+    expect(headerContent).toContain("text-white");
+  });
+
+  it("keeps sticky headers from clipping the absolutely positioned profile dropdown", () => {
+    for (const relativePath of headerFiles) {
+      const headerContent = fs.readFileSync(
+        path.join(process.cwd(), relativePath),
+        "utf-8"
+      );
+
+      const headerTag = headerContent.match(/<header[\s\S]*?>/);
+      expect(headerTag, relativePath).not.toBeNull();
+      expect(headerTag![0], relativePath).not.toContain("overflow-hidden");
+    }
+  });
+});
+
+
 describe("Redesigned /organizer SaaS Dashboard", () => {
   it("enforces anti-clutter Bengali copy rules on bn.organizerDashboard", () => {
     const entries = Object.values(bn.organizerDashboard);
