@@ -1,3 +1,4 @@
+import { reportApiError } from "@/lib/observability/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import {
@@ -67,7 +68,7 @@ export async function POST(
       );
     }
 
-    console.error("Error taking over match scoring:", error);
+    reportApiError(error, { route: "/api/matches/[id]/takeover/route.ts" });
     return NextResponse.json(
       { error: bn.scorer.takeoverFailed, code: "INTERNAL_ERROR" },
       { status: 500 }

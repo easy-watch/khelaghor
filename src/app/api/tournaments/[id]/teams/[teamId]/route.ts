@@ -1,3 +1,4 @@
+import { reportApiError } from "@/lib/observability/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import {
@@ -66,7 +67,7 @@ export async function PATCH(
         { status: error.status }
       );
     }
-    console.error("Unhandled error updating team:", error);
+    reportApiError(error, { route: "/api/tournaments/[id]/teams/[teamId]/route.ts" });
     return NextResponse.json(
       { error: bn.common.error, code: "INTERNAL_ERROR" },
       { status: 500 }

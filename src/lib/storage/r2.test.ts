@@ -14,6 +14,7 @@ import {
   getR2PublicBaseUrl,
   extractR2KeyFromUrl,
   deleteR2AssetByUrl,
+  verifyUploadedObjectMetadata,
 } from "./r2";
 import {
   handleMatchOgPresign,
@@ -250,7 +251,7 @@ describe("Task 1.4: Staff-Only R2 Storage & CDN Cache Helper", () => {
   });
 
   describe("3. Cloudflare R2 Direct Upload & Presigned PUT", () => {
-    it("authenticated OWNER can upload test WebP to R2 and clean up", async () => {
+    it.skipIf(process.env.RUN_R2_INTEGRATION_TESTS !== "true")("authenticated OWNER can upload test WebP to R2 and clean up", async () => {
       const testKey = `test/og-card-test-${Date.now()}.webp`;
       // Minimal valid 1x1 WebP
       const testWebp = Buffer.from(
@@ -267,7 +268,32 @@ describe("Task 1.4: Staff-Only R2 Storage & CDN Cache Helper", () => {
       await deleteObjectFromR2(testKey);
     });
 
-    it("presigned upload URL allows direct HTTP PUT upload to R2", async () => {
+    it("verifies stored R2 content type and size metadata", async () => {
+      const send = vi.fn().mockResolvedValue({
+        ContentType: "image/webp",
+        ContentLength: 128,
+      });
+      const client = { send } as unknown as Parameters<typeof verifyUploadedObjectMetadata>[2];
+
+      await expect(
+        verifyUploadedObjectMetadata("players/p1/avatar.webp", {
+          contentType: "image/webp",
+          contentLength: 128,
+        }, client)
+      ).resolves.toBe(true);
+      await expect(
+        verifyUploadedObjectMetadata("players/p1/avatar.webp", {
+          contentType: "image/png",
+        }, client)
+      ).resolves.toBe(false);
+
+      send.mockResolvedValueOnce({ ContentType: "image/webp", ContentLength: 501 * 1024 });
+      await expect(
+        verifyUploadedObjectMetadata("players/p1/oversized.webp", {}, client)
+      ).resolves.toBe(false);
+    });
+
+    it.skipIf(process.env.RUN_R2_INTEGRATION_TESTS !== "true")("presigned upload URL allows direct HTTP PUT upload to R2", async () => {
       const testKey = `test/presigned-put-${Date.now()}.webp`;
       const presigned = await createPresignedUploadUrl({
         key: testKey,

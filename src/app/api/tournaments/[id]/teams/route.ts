@@ -1,3 +1,4 @@
+import { reportApiError } from "@/lib/observability/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import {
@@ -30,7 +31,7 @@ export async function GET(
         { status: error.status }
       );
     }
-    console.error("Unhandled error fetching tournament teams:", error);
+    reportApiError(error, { route: "/api/tournaments/[id]/teams/route.ts" });
     return NextResponse.json(
       { error: bn.common.error, code: "INTERNAL_ERROR" },
       { status: 500 }

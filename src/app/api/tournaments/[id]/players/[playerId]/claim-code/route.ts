@@ -1,3 +1,4 @@
+import { reportApiError } from "@/lib/observability/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { checkStaffAuthority } from "@/lib/auth/staff";
@@ -59,7 +60,7 @@ export async function POST(
         { status: error.status }
       );
     }
-    console.error("Generate organizer claim code error:", error);
+    reportApiError(error, { route: "/api/tournaments/[id]/players/[playerId]/claim-code/route.ts" });
     return NextResponse.json(
       { error: "Internal server error", code: "INTERNAL_ERROR" },
       { status: 500 }

@@ -249,7 +249,7 @@ model Player {
   isClaimed          Boolean            @default(false)
   isAvailableForHire Boolean            @default(false)
   mergedIntoPlayerId String?            // Set when duplicate shadow profile is merged
-  careerStatsJson    Json?              // Cached { matchesFromLineup, runs, wickets, highScore, momCount }
+  careerStatsJson    Json?              // Merge-time cached career summary; refresh/recompute policy must be maintained by player merge workflows.
 
   deletedAt          DateTime?
   createdAt          DateTime           @default(now())

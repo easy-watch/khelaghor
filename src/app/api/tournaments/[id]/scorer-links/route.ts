@@ -1,3 +1,4 @@
+import { reportApiError } from "@/lib/observability/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { StaffAuthorizationError } from "@/lib/auth/staff";
@@ -43,7 +44,7 @@ export async function GET(
         { status: error.status }
       );
     }
-    console.error("Error listing scorer PIN links:", error);
+    reportApiError(error, { route: "/api/tournaments/[id]/scorer-links/route.ts" });
     return NextResponse.json(
       { error: bn.common.error, code: "INTERNAL_ERROR" },
       { status: 500 }
@@ -114,7 +115,7 @@ export async function POST(
         { status: error.status }
       );
     }
-    console.error("Error creating scorer PIN link:", error);
+    reportApiError(error, { route: "/api/tournaments/[id]/scorer-links/route.ts" });
     return NextResponse.json(
       { error: bn.common.error, code: "INTERNAL_ERROR" },
       { status: 500 }

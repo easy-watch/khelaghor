@@ -1,3 +1,4 @@
+import { reportApiError } from "@/lib/observability/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { checkFounderAuthority, isFounderEmail } from "@/lib/auth/founder";
@@ -40,7 +41,7 @@ export async function GET() {
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch (error) {
-    console.error("Failed to fetch organizer permissions:", error);
+    reportApiError(error, { route: "/api/founder/organizers/route.ts" });
     return NextResponse.json(
       { error: bn.common.error, code: "INTERNAL_ERROR" },
       { status: 500, headers: { "Cache-Control": "no-store" } }
@@ -93,7 +94,7 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({ user: updated }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    console.error("Failed to update organizer permission:", error);
+    reportApiError(error, { route: "/api/founder/organizers/route.ts" });
     return NextResponse.json(
       { error: bn.common.error, code: "INTERNAL_ERROR" },
       { status: 500, headers: { "Cache-Control": "no-store" } }

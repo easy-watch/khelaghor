@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: khelaghor_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d khelaghor_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      NODE_ENV: test
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/khelaghor_test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/khelaghor_test
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/khelaghor_test
+      AUTH_SECRET: ci-only-auth-secret-not-for-production
+      PHONE_HMAC_SECRET: ci-only-phone-secret-not-for-production
+      SCORER_PIN_SECRET: ci-only-scorer-secret-not-for-production
+      CLAIM_CODE_SECRET: ci-only-claim-secret-not-for-production
+      NEXT_PUBLIC_APP_URL: https://khelaghor-zeta.vercel.app
+      NEXT_PUBLIC_SENTRY_DSN: ""
+      SENTRY_DSN: ""
+      R2_ACCOUNT_ID: ci-placeholder
+      R2_ACCESS_KEY_ID: ci-placeholder
+      R2_SECRET_ACCESS_KEY: ci-placeholder
+      R2_BUCKET_NAME: khelaghor-media
+      R2_PUBLIC_BASE_URL: https://example.invalid
+      RUN_R2_INTEGRATION_TESTS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run db:migrate:deploy
+      - run: npm run db:seed
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

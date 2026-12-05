@@ -4,6 +4,7 @@ import {
   createPresignedUploadUrl,
   deleteR2AssetByUrl,
   isValidScopedR2Url,
+  verifyUploadedObjectMetadata,
 } from "@/lib/storage/r2";
 import {
   ALLOWED_PHOTO_MIME_TYPES,
@@ -339,7 +340,7 @@ export async function handleSavePlayerPhoto(
     };
   }
 
-  // 2. Validate photoUrl if provided (must match R2 origin + players/${playerId}/ prefix)
+  // 2. Validate photo URL scope and confirm the uploaded object's stored metadata.
   if (photoUrl !== null && photoUrl !== undefined) {
     if (!isValidScopedR2Url(photoUrl, `players/${playerId}/`)) {
       return {
@@ -347,6 +348,28 @@ export async function handleSavePlayerPhoto(
         status: 400,
         error: "সঠিক ছবির URL দিন",
         code: "INVALID_PHOTO_URL",
+      };
+    }
+
+    const key = photoUrl.slice(photoUrl.indexOf(`players/${playerId}/`));
+    const extension = key.split(".").pop()?.toLowerCase();
+    const expectedContentType =
+      extension === "jpg" || extension === "jpeg"
+        ? "image/jpeg"
+        : extension === "png"
+          ? "image/png"
+          : extension === "webp"
+            ? "image/webp"
+            : null;
+    if (
+      !expectedContentType ||
+      !(await verifyUploadedObjectMetadata(key, { contentType: expectedContentType }))
+    ) {
+      return {
+        success: false,
+        status: 400,
+        error: "আপলোড করা ছবির ধরন বা সাইজ যাচাই করা যায়নি",
+        code: "UPLOADED_OBJECT_INVALID",
       };
     }
   }

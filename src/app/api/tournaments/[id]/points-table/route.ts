@@ -1,3 +1,4 @@
+import { reportApiError } from "@/lib/observability/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
@@ -55,7 +56,7 @@ export async function GET(
         { status: error.status }
       );
     }
-    console.error("Unhandled error fetching points table:", error);
+    reportApiError(error, { route: "/api/tournaments/[id]/points-table/route.ts" });
     return NextResponse.json(
       { error: bn.common.error, code: "INTERNAL_ERROR" },
       { status: 500 }

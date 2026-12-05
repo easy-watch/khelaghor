@@ -1,3 +1,4 @@
+import { reportApiError } from "@/lib/observability/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
@@ -128,7 +129,7 @@ export async function DELETE(
         { status: error.status }
       );
     }
-    console.error("Unhandled error deleting tournament:", error);
+    reportApiError(error, { route: "/api/tournaments/[id]/route.ts" });
     return NextResponse.json(
       { error: bn.common.error, code: "INTERNAL_ERROR" },
       { status: 500 }
@@ -173,7 +174,7 @@ export async function PATCH(
         { status: error.status }
       );
     }
-    console.error("Unhandled error updating tournament:", error);
+    reportApiError(error, { route: "/api/tournaments/[id]/route.ts" });
     return NextResponse.json(
       { error: bn.common.error, code: "INTERNAL_ERROR" },
       { status: 500 }

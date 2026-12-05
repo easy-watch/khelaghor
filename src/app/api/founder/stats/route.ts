@@ -1,3 +1,4 @@
+import { reportApiError } from "@/lib/observability/api-error";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { checkFounderAuthority } from "@/lib/auth/founder";
@@ -30,7 +31,7 @@ export async function GET() {
       ...stats,
     });
   } catch (error) {
-    console.error("Error fetching founder stats:", error);
+    reportApiError(error, { route: "/api/founder/stats/route.ts" });
     return NextResponse.json(
       { error: bn.common.error, code: "INTERNAL_ERROR" },
       { status: 500 }

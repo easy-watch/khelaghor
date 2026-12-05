@@ -1,3 +1,4 @@
+import { reportApiError } from "@/lib/observability/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import {
   registerPublicTeam,
@@ -33,7 +34,7 @@ export async function POST(
         { status: error.status }
       );
     }
-    console.error("Unhandled error in public team registration:", error);
+    reportApiError(error, { route: "/api/public/tournaments/[slug]/register/route.ts" });
     return NextResponse.json(
       { error: bn.common.error, code: "INTERNAL_ERROR" },
       { status: 500 }

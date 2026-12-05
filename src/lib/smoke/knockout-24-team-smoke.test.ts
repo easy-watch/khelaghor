@@ -232,7 +232,7 @@ describe("Task 3.3: Day-1 Pilot 24-Team Pure Knockout End-to-End Progression Smo
 
     // Verify shadow players created with valid Khelaghor IDs
     for (const member of team1Squad) {
-      expect(member.player.khelaghorId).toMatch(/^KG-\d{4,}[A-Z]$/);
+      expect(member.player.khelaghorId).toMatch(/^KG-[1-9]\d*[A-HJ-NPR-Z]$/);
       expect(parseKhelaghorId(member.player.khelaghorId)).not.toBeNull();
     }
 
@@ -292,7 +292,7 @@ describe("Task 3.3: Day-1 Pilot 24-Team Pure Knockout End-to-End Progression Smo
           playingRole: "BATTER",
         },
       });
-      expect(inlinePlayerRes.player.khelaghorId).toMatch(/^KG-\d{4,}[A-Z]$/);
+      expect(inlinePlayerRes.player.khelaghorId).toMatch(/^KG-[1-9]\d*[A-HJ-NPR-Z]$/);
 
       // Play all 12 Round 1 matches
       for (let i = 0; i < round1Matches.length; i++) {

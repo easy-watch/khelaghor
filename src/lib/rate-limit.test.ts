@@ -3,6 +3,15 @@ import {
   SlidingWindowRateLimiter,
   RATE_LIMIT_PRESETS,
 } from "./rate-limit";
+import { db } from "@/lib/db";
+
+vi.mock("@/lib/db", () => ({
+  db: {
+    $queryRaw: vi.fn(),
+    $executeRaw: vi.fn(),
+    rateLimitBucket: { deleteMany: vi.fn() },
+  },
+}));
 
 describe("SlidingWindowRateLimiter", () => {
   let limiter: SlidingWindowRateLimiter;
@@ -10,6 +19,7 @@ describe("SlidingWindowRateLimiter", () => {
   beforeEach(() => {
     limiter = new SlidingWindowRateLimiter();
     vi.useRealTimers();
+    vi.mocked(db.$queryRaw).mockReset();
   });
 
   it("allows requests up to the defined limit within the sliding window", () => {
@@ -67,6 +77,26 @@ describe("SlidingWindowRateLimiter", () => {
     const afterWait = limiter.check(key, config);
     expect(afterWait.success).toBe(true);
     expect(afterWait.remaining).toBe(1);
+  });
+
+  it("fails closed in production when the distributed DB rate limiter is unavailable", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.mocked(db.$queryRaw).mockRejectedValueOnce(new Error("database unavailable"));
+
+    await expect(
+      limiter.checkAsync("prod:ip:192.0.2.1", { limit: 1, windowMs: 1000 })
+    ).rejects.toThrow("database unavailable");
+  });
+
+  it("uses the in-memory limiter only outside production when DB is unavailable", async () => {
+    vi.stubEnv("NODE_ENV", "test");
+    vi.mocked(db.$queryRaw).mockRejectedValueOnce(new Error("mock DB unavailable"));
+
+    const result = await limiter.checkAsync("test:ip:192.0.2.1", {
+      limit: 1,
+      windowMs: 1000,
+    });
+    expect(result.success).toBe(true);
   });
 
   it("exposes presets with interview-locked thresholds", () => {

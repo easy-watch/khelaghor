@@ -1,3 +1,4 @@
+import { reportApiError } from "@/lib/observability/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import {
@@ -52,7 +53,7 @@ export async function GET(
         { status: error.status }
       );
     }
-    console.error("Unhandled error in player merge GET:", error);
+    reportApiError(error, { route: "/api/tournaments/[id]/players/merge/route.ts" });
     return NextResponse.json(
       { error: bn.common.error, code: "INTERNAL_ERROR" },
       { status: 500 }
@@ -93,7 +94,7 @@ export async function POST(
         { status: error.status }
       );
     }
-    console.error("Unhandled error in player merge POST:", error);
+    reportApiError(error, { route: "/api/tournaments/[id]/players/merge/route.ts" });
     return NextResponse.json(
       { error: bn.common.error, code: "INTERNAL_ERROR" },
       { status: 500 }

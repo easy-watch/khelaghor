@@ -36,6 +36,14 @@ DIRECT_URL="postgresql://khelaghor_owner:PASSWORD@ep-noisy-pond-xxxxxx.ap-southe
 # Cryptographic secret (minimum 32 bytes) for hashing Bangladeshi phone numbers:
 PHONE_HMAC_SECRET="generate-with-openssl-rand-hex-32"
 
+# Separate HMAC keys; do not reuse PHONE_HMAC_SECRET for these purposes:
+CLAIM_CODE_SECRET="generate-a-separate-random-secret-with-openssl-rand-hex-32"
+SCORER_PIN_SECRET="generate-a-separate-random-secret-with-openssl-rand-hex-32"
+
+# Comma-separated allowlist for founder/admin privileges and canonical metadata URL:
+FOUNDER_EMAILS="founder@example.com,admin@example.com"
+NEXT_PUBLIC_APP_URL="https://khelaghor-zeta.vercel.app"
+
 # ---------------------------------------------------------------------------
 # Authentication (Auth.js v5 + Google OAuth)
 # ---------------------------------------------------------------------------
@@ -43,8 +51,8 @@ PHONE_HMAC_SECRET="generate-with-openssl-rand-hex-32"
 AUTH_SECRET="generate-with-openssl-rand-hex-32"
 
 # Canonical production application URL:
-AUTH_URL="https://khelaghor.com"
-NEXTAUTH_URL="https://khelaghor.com"
+AUTH_URL="https://khelaghor-zeta.vercel.app"
+NEXTAUTH_URL="https://khelaghor-zeta.vercel.app"
 
 # Google Cloud Console OAuth Credentials:
 AUTH_GOOGLE_ID="your-google-oauth-client-id.apps.googleusercontent.com"
@@ -84,12 +92,16 @@ git push origin main
 4. Ensure `vercel.json` designates `"regions": ["sin1"]`.
 5. Under **Build & Development Settings**:
    - Build Command: `next build` (Prisma client generates automatically via `package.json#postinstall`).
-   - Install Command: `npm install`.
+   - Install Command: `npm ci` (Node.js 24; see `.nvmrc`).
+   - Set `NEXT_PUBLIC_APP_URL`, `AUTH_URL`, and `NEXTAUTH_URL` to `https://khelaghor-zeta.vercel.app` in Vercel Project Settings for **Production**. Add `CAPACITOR_SERVER_URL` only when intentionally overriding the native app's production URL.
+   - Set `SCORER_PIN_SECRET`, `CLAIM_CODE_SECRET`, and `PHONE_HMAC_SECRET` to independent random values (at least 32 bytes); set `FOUNDER_EMAILS` to the comma-separated founder/admin email allowlist.
+   - Configure `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_DSN`, `SENTRY_ORG`, and `SENTRY_PROJECT` to enable monitoring and source-map upload.
+   - Configure `CRON_SECRET` for the scheduled database retention endpoint.
 
 ### Step C: Run Database Migrations on Neon / Supabase
 Before routing live traffic, run production migrations using `DIRECT_URL`:
 ```bash
-DATABASE_URL="$DIRECT_URL" npx prisma migrate deploy
+DATABASE_URL="$DIRECT_URL" npm run db:migrate:deploy
 ```
 
 ### Step D: Cloudflare R2 CORS Policy
@@ -98,7 +110,7 @@ In your Cloudflare R2 Dashboard -> Bucket (`khelaghor-media`) -> Settings -> **C
 [
   {
     "AllowedOrigins": [
-      "https://khelaghor.com",
+      "https://khelaghor-zeta.vercel.app",
       "https://*.vercel.app"
     ],
     "AllowedMethods": [
@@ -117,7 +129,15 @@ In your Cloudflare R2 Dashboard -> Bucket (`khelaghor-media`) -> Settings -> **C
 
 ---
 
-## 4. Automated 24-Team Pure Knockout Smoke Test
+## 4. Production safety and scheduled retention
+
+- Run `npm run db:migrate:deploy` against the production `DIRECT_URL` **before** routing traffic after each schema release. Do not run migrations against a production database from pull-request CI or preview builds.
+- The daily `/api/cron/cleanup` Vercel Cron job requires `CRON_SECRET`; it deletes expired rate-limit buckets and analytics rows older than 180 days. It does not delete tournament, match, or player records.
+- Rate limiting uses the trusted Vercel proxy headers. If self-hosting or placing another CDN in front, configure a trusted proxy that overwrites `x-vercel-forwarded-for`, `x-real-ip`, and `x-forwarded-for`; clients must not be allowed to choose the IP header used for rate limiting.
+- **Android release architecture warning:** Capacitor currently points `server.url` to `https://khelaghor-zeta.vercel.app`, because this Next.js app requires a server and is not statically exportable. Capacitor documents `server.url` as a live-reload setting and warns not to commit it; a production wrapper using a remote URL is therefore a deliberate, non-standard remote-web deployment choice and the Android app will stop working if this Vercel URL is unavailable. Before a Play Store release, either accept and test this dependency explicitly, or implement a supported local-web/native architecture. `public` is not a compiled Next.js bundle.
+- Before launch, remove any local `client_secret_*.json` OAuth files and rotate the associated OAuth client secret in Google Cloud Console. Keep OAuth secrets only in Vercel environment variables; deleting a local ignored file does not rotate a credential.
+
+## 5. Automated 24-Team Pure Knockout Smoke Test
 
 To verify complete end-to-end functionality on staging or production:
 
@@ -142,7 +162,7 @@ What the smoke test executes and validates:
 
 ---
 
-## 5. 3-Point Real Android Phone Ground Checklist
+## 6. 3-Point Real Android Phone Ground Checklist
 
 Perform these tests on a physical Android smartphone on local mobile networks (Grameenphone / Robi / Banglalink):
 

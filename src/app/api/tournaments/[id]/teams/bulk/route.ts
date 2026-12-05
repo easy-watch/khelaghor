@@ -1,3 +1,4 @@
+import { reportApiError } from "@/lib/observability/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import {
@@ -59,7 +60,7 @@ export async function POST(
         { status: error.status }
       );
     }
-    console.error("Unhandled error in bulkAddTeams API:", error);
+    reportApiError(error, { route: "/api/tournaments/[id]/teams/bulk/route.ts" });
     return NextResponse.json(
       { error: bn.common.error, code: "INTERNAL_ERROR" },
       { status: 500 }

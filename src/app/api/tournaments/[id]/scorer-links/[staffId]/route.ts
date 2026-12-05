@@ -1,3 +1,4 @@
+import { reportApiError } from "@/lib/observability/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { StaffAuthorizationError } from "@/lib/auth/staff";
@@ -35,7 +36,7 @@ export async function DELETE(
         { status: error.status }
       );
     }
-    console.error("Error revoking scorer PIN link:", error);
+    reportApiError(error, { route: "/api/tournaments/[id]/scorer-links/[staffId]/route.ts" });
     return NextResponse.json(
       { error: bn.common.error, code: "INTERNAL_ERROR" },
       { status: 500 }

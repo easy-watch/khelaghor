@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { getClientIp, getClientIpFromHeaders } from "@/lib/http/client-ip";
+import { reportApiError } from "@/lib/observability/api-error";
 
 export { getClientIp, getClientIpFromHeaders };
 
@@ -170,6 +171,11 @@ export class SlidingWindowRateLimiter {
     }
 
     if (typeof db?.$queryRaw !== "function") {
+      if (process.env.NODE_ENV === "production") {
+        const error = new Error("Distributed rate limiter is unavailable in production");
+        reportApiError(error, { route: "rate-limit.peekAsync" });
+        throw error;
+      }
       return memResult;
     }
 
@@ -231,7 +237,11 @@ export class SlidingWindowRateLimiter {
           ).toString(),
         },
       };
-    } catch {
+    } catch (error) {
+      if (process.env.NODE_ENV === "production") {
+        reportApiError(error, { route: "rate-limit.peekAsync" });
+        throw error;
+      }
       return memResult;
     }
   }
@@ -247,6 +257,11 @@ export class SlidingWindowRateLimiter {
     }
 
     if (typeof db?.$queryRaw !== "function") {
+      if (process.env.NODE_ENV === "production") {
+        const error = new Error("Distributed rate limiter is unavailable in production");
+        reportApiError(error, { route: "rate-limit.checkAsync" });
+        throw error;
+      }
       return memResult;
     }
 
@@ -277,15 +292,13 @@ export class SlidingWindowRateLimiter {
         RETURNING "count", "windowStart", "expiresAt"
       `;
 
-      // Occasional opportunistic cleanup of expired buckets (~1% of requests)
-      if (Math.random() < 0.01 && typeof db.$executeRaw === "function") {
-        void db.$executeRaw`
-          DELETE FROM "RateLimitBucket" WHERE "expiresAt" < NOW() - INTERVAL '1 hour'
-        `.catch(() => {});
-      }
-
       const row = rows[0];
       if (!row) {
+        if (process.env.NODE_ENV === "production") {
+          const error = new Error("Distributed rate limiter returned no bucket row");
+          reportApiError(error, { route: "rate-limit.checkAsync" });
+          throw error;
+        }
         return memResult;
       }
 
@@ -325,7 +338,11 @@ export class SlidingWindowRateLimiter {
           ).toString(),
         },
       };
-    } catch {
+    } catch (error) {
+      if (process.env.NODE_ENV === "production") {
+        reportApiError(error, { route: "rate-limit.checkAsync" });
+        throw error;
+      }
       // Clean fallback for mocked or offline unit-test environments
       return memResult;
     }

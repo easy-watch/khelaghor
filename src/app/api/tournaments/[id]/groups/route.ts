@@ -1,3 +1,4 @@
+import { reportApiError } from "@/lib/observability/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import {
@@ -26,7 +27,7 @@ export async function GET(
         { status: error.status }
       );
     }
-    console.error("Unhandled error fetching groups:", error);
+    reportApiError(error, { route: "/api/tournaments/[id]/groups/route.ts" });
     return NextResponse.json(
       { error: bn.common.error, code: "INTERNAL_ERROR" },
       { status: 500 }
@@ -122,7 +123,7 @@ export async function POST(
         { status: error.status }
       );
     }
-    console.error("Unhandled error in groups API:", error);
+    reportApiError(error, { route: "/api/tournaments/[id]/groups/route.ts" });
     return NextResponse.json(
       { error: bn.common.error, code: "INTERNAL_ERROR" },
       { status: 500 }

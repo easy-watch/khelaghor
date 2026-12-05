@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { db } from "@/lib/db";
 import { StaffRole } from "@prisma/client";
 import {
@@ -8,6 +8,7 @@ import {
 } from "./player-photo";
 import { getTeamJoinDetails } from "@/lib/team/team-service";
 import { getPublicR2Url } from "./r2";
+import * as r2Storage from "./r2";
 
 describe("Task 5.2: Player Photo Storage, Presign & Child Protection Invariants", () => {
   // Test entities
@@ -445,7 +446,24 @@ describe("Task 5.2: Player Photo Storage, Presign & Child Protection Invariants"
   });
 
   describe("4. Child Protection Guard (isMinor & hidePhotoPublicly Invariants)", () => {
+    it("rejects photos that are not present in R2 before persisting their URL", async () => {
+      vi.spyOn(r2Storage, "verifyUploadedObjectMetadata").mockResolvedValueOnce(false);
+      const testPhotoUrl = getPublicR2Url(`players/${minorPlayerId}/missing.webp`);
+      const saveRes = await handleSavePlayerPhoto({
+        playerId: minorPlayerId,
+        photoUrl: testPhotoUrl,
+        userId: ownerUserId,
+      });
+
+      expect(saveRes.success).toBe(false);
+      if (!saveRes.success) {
+        expect(saveRes.status).toBe(400);
+        expect(saveRes.code).toBe("UPLOADED_OBJECT_INVALID");
+      }
+    });
+
     it("persisting photo for an Under-18 player guarantees hidePhotoPublicly remains true", async () => {
+      vi.spyOn(r2Storage, "verifyUploadedObjectMetadata").mockResolvedValueOnce(true);
       const testPhotoUrl = getPublicR2Url(`players/${minorPlayerId}/avatar-1.webp`);
 
       const saveRes = await handleSavePlayerPhoto({
@@ -471,6 +489,7 @@ describe("Task 5.2: Player Photo Storage, Presign & Child Protection Invariants"
     });
 
     it("getTeamJoinDetails masks photoUrl to null for Under-18 players", async () => {
+      vi.spyOn(r2Storage, "verifyUploadedObjectMetadata").mockResolvedValue(true);
       // First save an adult photo for shadowPlayer
       const adultPhotoUrl = getPublicR2Url(`players/${shadowPlayerId}/avatar-1.webp`);
       await handleSavePlayerPhoto({

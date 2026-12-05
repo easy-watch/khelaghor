@@ -153,7 +153,7 @@ model Player {
   mergedIntoPlayerId String?            // Set when duplicate shadow profile is merged
   claimCodeHash      String?            // HMAC-SHA256 of organizer-issued single-use claim code
   claimCodeExpiresAt DateTime?          // Expiration for organizer-issued shadow claim code
-  careerStatsJson    Json?              // Cached { matchesFromLineup, runs, wickets, highScore, momCount }
+  careerStatsJson    Json?              // Merge-time cached career summary; refresh/recompute policy must be maintained by player merge workflows.
 
   deletedAt          DateTime?
   createdAt          DateTime           @default(now())

@@ -1,3 +1,4 @@
+import { reportApiError } from "@/lib/observability/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { joinTeamAsPlayer, TeamServiceError } from "@/lib/team/team-service";
@@ -30,7 +31,7 @@ export async function POST(
       );
     }
 
-    console.error("Join team error:", error);
+    reportApiError(error, { route: "/api/join/[joinCode]/route.ts" });
     return NextResponse.json(
       { error: bn.common.error, code: "INTERNAL_ERROR" },
       { status: 500 }

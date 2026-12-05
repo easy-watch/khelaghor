@@ -1,3 +1,4 @@
+import { reportApiError } from "@/lib/observability/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { ClaimPlayerInputSchema } from "@/lib/player/player-passport-schema";
@@ -100,7 +101,7 @@ export async function POST(
       );
     }
 
-    console.error("Claim shadow player error:", error);
+    reportApiError(error, { route: "/api/players/[khelaghorId]/claim/route.ts" });
     return NextResponse.json(
       { error: "Internal server error", code: "INTERNAL_ERROR" },
       { status: 500 }

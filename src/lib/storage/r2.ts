@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, DeleteObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 export const R2_BUCKET_NAME = process.env.R2_BUCKET_NAME || "khelaghor-media";
@@ -113,6 +113,38 @@ export function getFallbackOgImageUrl(): string {
 }
 
 export const MAX_UPLOAD_SIZE_BYTES = 500 * 1024; // 500 KB limit for direct R2 uploads
+
+export interface UploadedObjectMetadata {
+  contentType?: string;
+  contentLength?: number;
+}
+
+/** Verify stored object metadata after a direct client-to-R2 upload. */
+export async function verifyUploadedObjectMetadata(
+  key: string,
+  expected: UploadedObjectMetadata,
+  client: S3Client = getR2Client()
+): Promise<boolean> {
+  try {
+    const result = await client.send(
+      new HeadObjectCommand({
+        Bucket: process.env.R2_BUCKET_NAME || R2_BUCKET_NAME,
+        Key: key,
+      })
+    );
+    if (expected.contentType && result.ContentType !== expected.contentType) return false;
+    if (
+      expected.contentLength !== undefined &&
+      result.ContentLength !== expected.contentLength
+    ) {
+      return false;
+    }
+    return typeof result.ContentLength === "number" && result.ContentLength > 0 &&
+      result.ContentLength <= MAX_UPLOAD_SIZE_BYTES;
+  } catch {
+    return false;
+  }
+}
 
 export interface PresignedUploadOptions {
   key: string;

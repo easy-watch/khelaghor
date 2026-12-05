@@ -1,3 +1,4 @@
+import { reportApiError } from "@/lib/observability/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import {
@@ -52,7 +53,7 @@ export async function POST(
         { status: error.status }
       );
     }
-    console.error("Error adding inline player:", error);
+    reportApiError(error, { route: "/api/tournaments/[id]/teams/[teamId]/players/inline/route.ts" });
     return NextResponse.json(
       { error: bn.common.error, code: "INTERNAL_ERROR" },
       { status: 500 }

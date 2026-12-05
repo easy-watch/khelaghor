@@ -8,7 +8,7 @@
 |---|---|---|---|
 | **App & UI** | Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui | Same | Highest AI code accuracy; crisp mobile-first PWA. |
 | **Database & ORM** | PostgreSQL (Neon or Supabase pooled) + Prisma (`$extends` + explicit nested/aggregate soft-delete) + Zod | Read replicas if needed | Relational integrity for brackets, squads, and Player Passport; pooled connections prevent exhaustion. |
-| **Public Caching** | **Vercel/Cloudflare CDN (`s-maxage=5`) + `ETag`/`304`** | Plug **Upstash Redis** into `src/lib/cache.ts` (>1k concurrent viewers) | Avoids premature Redis ops during Pilot while staying 100% cache-ready for 10k+ tournaments. |
+| **Public Caching** | **Vercel/Cloudflare CDN (`s-maxage=5`) + `ETag`/`304`** | Introduce an explicit cache adapter (not yet implemented) and evaluate Upstash Redis if >1k concurrent viewers | Avoids premature Redis ops during Pilot while staying 100% cache-ready for 10k+ tournaments. |
 | **Photos & OG Cards** | **Cloudflare R2** (Zero Egress Fees, Staff-only presigned upload) | Same | Millions of card/photo views cost $0 bandwidth. |
 | **Auth** | Auth.js (**Built-in `GoogleProvider`** for organizers) + **Zero-Login Captain Squad Link** | Full WebView fallback (5.1) + Facebook Login later | Organizers log in on Chrome; captains submit squads directly in WhatsApp/FB WebView with zero OAuth friction. |
 | **Offline PWA (v1.1)** | **Serwist / Workbox Service Worker** + IndexedDB (`idb`) + `navigator.storage.persist()` | Same | Guarantees offline app-shell load + ball persistence during rural 3G dropouts. |
@@ -46,4 +46,6 @@
 2. **Execute in Antigravity:** Follows `.agent/rules/` and `SKILL.md`, verifies Done Criteria.
 3. **Real Android Test:** Check Bangla rendering, 3G load speed, and WhatsApp WebView Captain Link on an actual phone.
 4. **Git Commit:** Commit working code immediately before starting the next task.
+
+> **Current implementation note:** There is no `src/lib/cache.ts` yet. Public endpoints currently rely on their response cache headers and CDN behavior; do not import or depend on an Upstash cache adapter until it is implemented and documented.
 5. **2-Strike Rule:** Stop after 2 failed fix attempts on the same bug; send the diagnostic bundle to Gemini Pro.

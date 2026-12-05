@@ -38,6 +38,9 @@ import { PrismaClient, Prisma } from "@prisma/client";
  *
  * 4. CASCADE DELETE FORBIDDEN:
  *    NEVER hard-delete or cascade-delete `Tournament`, `Match`, or `PlayerMatchStats`.
+ *    Narrow `deleteMany` operations on `MatchEvent` / `PlayerMatchStats` are permitted
+ *    only for explicit undo/prune or isolated test/seed cleanup, with a match-scoped
+ *    predicate and the lifecycle documented at the call site.
  * ==============================================================================
  */
 

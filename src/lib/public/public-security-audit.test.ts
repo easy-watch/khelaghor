@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { db } from "@/lib/db";
 import {
   MatchStatus,
@@ -38,6 +38,7 @@ import {
   getPublicR2Url,
 } from "@/lib/storage/r2";
 import { handleSavePlayerPhoto } from "@/lib/storage/player-photo";
+import * as r2Storage from "@/lib/storage/r2";
 
 describe("High-Leverage Security & Privacy Audit (H1, H2, H3)", () => {
   let organizerUserId: string;
@@ -688,6 +689,7 @@ describe("High-Leverage Security & Privacy Audit (H1, H2, H3)", () => {
     });
 
     it("handleSavePlayerPhoto enforces hidePhotoPublicly for minors and triggers old photo cleanup", async () => {
+      vi.spyOn(r2Storage, "verifyUploadedObjectMetadata").mockResolvedValueOnce(true);
       const res = await handleSavePlayerPhoto({
         playerId: minorPlayerId,
         userId: organizerUserId,

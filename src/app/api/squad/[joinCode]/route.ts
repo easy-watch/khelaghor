@@ -1,3 +1,4 @@
+import { reportApiError } from "@/lib/observability/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import {
   getTeamByJoinCode,
@@ -37,7 +38,7 @@ export async function GET(
         { status: error.status }
       );
     }
-    console.error("Unhandled error fetching squad:", error);
+    reportApiError(error, { route: "/api/squad/[joinCode]/route.ts" });
     return NextResponse.json(
       { error: bn.common.error, code: "INTERNAL_ERROR" },
       { status: 500 }
@@ -72,7 +73,7 @@ export async function POST(
         { status: error.status }
       );
     }
-    console.error("Unhandled error submitting squad:", error);
+    reportApiError(error, { route: "/api/squad/[joinCode]/route.ts" });
     return NextResponse.json(
       { error: bn.common.error, code: "INTERNAL_ERROR" },
       { status: 500 }
