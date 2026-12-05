@@ -23,20 +23,10 @@ function hasSessionCookie(request: NextRequest): boolean {
  * rejects clearly unauthenticated organizer traffic early. Authoritative
  * authorization stays inside each route/page (`auth()`, `checkStaffAuthority`).
  *
- * Dynamic operator pages receive a fresh nonce CSP; public cacheable pages keep
- * a static-compatible enforced CSP without forcing nonce-based dynamic rendering.
+ * Cache Components prerenders a static shell, so nonce-based script policies
+ * would block the framework bundles in that shell before client hydration.
+ * All pages therefore use a static-compatible enforced CSP.
  */
-
-function isNonceProtectedPage(pathname: string): boolean {
-  return (
-    pathname === "/organizer" ||
-    pathname.startsWith("/organizer/") ||
-    pathname === "/founder" ||
-    pathname.startsWith("/founder/") ||
-    pathname === "/scorer" ||
-    pathname.startsWith("/scorer/")
-  );
-}
 
 function buildPublicCsp(): string {
   const isDev = process.env.NODE_ENV === "development";
@@ -55,28 +45,9 @@ function buildPublicCsp(): string {
   ].join("; ");
 }
 
-function buildNonceCsp(nonce: string): string {
-  const isDev = process.env.NODE_ENV === "development";
-  return [
-    "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
-    `style-src 'self' 'nonce-${nonce}'${isDev ? " 'unsafe-inline'" : ""}`,
-    "style-src-attr 'unsafe-inline'",
-    "img-src 'self' data: blob: https:",
-    "font-src 'self' data:",
-    "connect-src 'self' https: wss:",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "frame-ancestors 'self'",
-    "upgrade-insecure-requests",
-  ].join("; ");
-}
-
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isApiRequest = pathname.startsWith("/api/");
-  const nonceProtected = !isApiRequest && isNonceProtectedPage(pathname);
   const isOrganizerPage =
     pathname === "/organizer" || pathname.startsWith("/organizer/");
   const isOrganizerLogin = pathname === "/organizer/login";
@@ -109,17 +80,6 @@ export function proxy(request: NextRequest) {
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-request-id", requestId);
-
-  if (nonceProtected) {
-    const nonce = Buffer.from(randomUUID()).toString("base64");
-    const csp = buildNonceCsp(nonce);
-    requestHeaders.set("x-nonce", nonce);
-    requestHeaders.set("Content-Security-Policy", csp);
-    const response = NextResponse.next({ request: { headers: requestHeaders } });
-    response.headers.set("Content-Security-Policy", csp);
-    response.headers.set("x-request-id", requestId);
-    return response;
-  }
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   if (!isApiRequest) {

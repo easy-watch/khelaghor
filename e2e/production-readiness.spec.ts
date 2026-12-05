@@ -17,6 +17,16 @@ test("offline fallback exposes retry and home navigation", async ({ page }) => {
 test("unauthenticated organizer navigation leads to the login page", async ({
   page,
 }) => {
+  const cspErrors: string[] = [];
+  page.on("console", (message) => {
+    if (
+      message.type() === "error" &&
+      message.text().includes("Content Security Policy")
+    ) {
+      cspErrors.push(message.text());
+    }
+  });
+
   await page.goto("/organizer/tournaments");
 
   await expect(page).toHaveURL(/\/organizer\/login\?callbackUrl=/);
@@ -26,6 +36,16 @@ test("unauthenticated organizer navigation leads to the login page", async ({
   await expect(
     page.getByRole("button", { name: "Google দিয়ে লগইন করুন" })
   ).toBeVisible();
+
+  const englishToggle = page
+    .getByRole("group", { name: "Language" })
+    .getByRole("button", { name: "EN" });
+  await englishToggle.click();
+  await expect(englishToggle).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByText("Organizer Login", { exact: true })
+  ).toBeVisible();
+  expect(cspErrors).toEqual([]);
 });
 
 test("unauthenticated tournament creation is rejected before mutation", async ({

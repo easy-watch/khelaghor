@@ -19,18 +19,23 @@ describe("Next.js proxy", () => {
     expect(csp).toContain("object-src 'none'");
   });
 
-  it("adds a fresh nonce CSP to dynamic staff pages but not public pages", () => {
-    const first = proxy(new NextRequest("https://app.example/scorer/match-1"));
-    const second = proxy(new NextRequest("https://app.example/scorer/match-1"));
-    const csp = first.headers.get("Content-Security-Policy");
-    const nonce = first.headers.get("x-middleware-request-x-nonce");
+  it("allows scripts to hydrate on Cache Components partial-prerendered operator pages", () => {
+    for (const pathname of [
+      "/organizer/tournaments/new",
+      "/founder",
+      "/scorer/match-1",
+    ]) {
+      const response = proxy(new NextRequest(`https://app.example${pathname}`, {
+        headers: pathname.startsWith("/organizer/")
+          ? { cookie: "authjs.session-token=authenticated" }
+          : undefined,
+      }));
+      const csp = response.headers.get("Content-Security-Policy");
 
-    expect(csp).toContain("script-src 'self' 'nonce-");
-    expect(csp).toContain("'strict-dynamic'");
-    expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
-    expect(csp).toContain("style-src-attr 'unsafe-inline'");
-    expect(nonce).toBeTruthy();
-    expect(second.headers.get("Content-Security-Policy")).not.toBe(csp);
+      expect(csp, pathname).toContain("script-src 'self' 'unsafe-inline'");
+      expect(csp, pathname).not.toContain("'strict-dynamic'");
+      expect(response.headers.get("x-middleware-request-x-nonce"), pathname).toBeNull();
+    }
   });
 
   it("coarsely gates unauthenticated organizer pages and tournament writes", async () => {
@@ -71,4 +76,3 @@ describe("Next.js proxy", () => {
     expect(response.status).toBe(200);
   });
 });
-
