@@ -6,6 +6,7 @@ import {
   TournamentServiceError,
 } from "@/lib/tournament/tournament-service";
 import { bn } from "@/lib/i18n/bn";
+import { canCreateTournament } from "@/lib/auth/tournament-permission";
 
 export async function GET() {
   const session = await auth();
@@ -26,6 +27,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       { error: bn.auth.loginRequired, code: "UNAUTHENTICATED" },
       { status: 401 }
+    );
+  }
+
+  if (!(await canCreateTournament(session))) {
+    return NextResponse.json(
+      {
+        error: bn.organizerDashboard.createPermissionHint,
+        code: "TOURNAMENT_CREATION_FORBIDDEN",
+      },
+      { status: 403 }
     );
   }
 

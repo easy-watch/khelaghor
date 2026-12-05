@@ -48,9 +48,10 @@ function isOngoingBucket(status: OrganizerTournamentItem["status"]): boolean {
 
 interface OrganizerDashboardClientProps {
   tournaments: OrganizerTournamentItem[];
+  canCreateTournament: boolean;
 }
 
-export function OrganizerDashboardClient({ tournaments }: OrganizerDashboardClientProps) {
+export function OrganizerDashboardClient({ tournaments, canCreateTournament }: OrganizerDashboardClientProps) {
   const dict = useDict();
   const locale = useLocale();
   const [activeFilter, setActiveFilter] = useState<StatusFilter>("ALL");
@@ -169,13 +170,15 @@ export function OrganizerDashboardClient({ tournaments }: OrganizerDashboardClie
           </p>
         </div>
 
-        <Link
-          href="/organizer/tournaments/new"
-          className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold px-4 shadow-xs transition-colors shrink-0"
-        >
-          <Plus className="size-4 shrink-0" />
-          <span>{dict.tournament.createTournament}</span>
-        </Link>
+        {canCreateTournament && (
+          <Link
+            href="/organizer/tournaments/new"
+            className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold px-4 shadow-xs transition-colors shrink-0"
+          >
+            <Plus className="size-4 shrink-0" />
+            <span>{dict.tournament.createTournament}</span>
+          </Link>
+        )}
       </div>
 
       {/* Compact KPI Strip */}
@@ -283,19 +286,25 @@ export function OrganizerDashboardClient({ tournaments }: OrganizerDashboardClie
           </div>
           <div className="space-y-1 max-w-md mx-auto">
             <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              {dict.organizerDashboard.emptyTitle}
+              {canCreateTournament
+                ? dict.organizerDashboard.emptyTitle
+                : dict.organizerDashboard.createPermissionRequired}
             </h2>
             <p className="text-sm text-slate-500 dark:text-slate-400">
-              {dict.organizerDashboard.emptyDesc}
+              {canCreateTournament
+                ? dict.organizerDashboard.emptyDesc
+                : dict.organizerDashboard.createPermissionHint}
             </p>
           </div>
-          <Link
-            href="/organizer/tournaments/new"
-            className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold px-5 shadow-xs transition-colors"
-          >
-            <Plus className="size-4" />
-            <span>{dict.tournament.createTournament}</span>
-          </Link>
+          {canCreateTournament && (
+            <Link
+              href="/organizer/tournaments/new"
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold px-5 shadow-xs transition-colors"
+            >
+              <Plus className="size-4" />
+              <span>{dict.tournament.createTournament}</span>
+            </Link>
+          )}
         </div>
       ) : filteredTournaments.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-8 text-center shadow-xs space-y-3">

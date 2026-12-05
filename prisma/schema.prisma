@@ -111,6 +111,7 @@ model User {
   phoneHmac       String?           @unique // HMAC-SHA256 with server secret
   name            String
   avatarUrl       String?
+  canCreateTournament Boolean       @default(false)
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
 

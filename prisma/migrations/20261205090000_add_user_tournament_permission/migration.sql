@@ -1,0 +1,2 @@
+ALTER TABLE "User"
+ADD COLUMN "canCreateTournament" BOOLEAN NOT NULL DEFAULT false;

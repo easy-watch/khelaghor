@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { bn, type Dictionary } from "@/lib/i18n/bn";
 import { getDictionary } from "@/lib/i18n/config";
 import { getServerLocale } from "@/lib/i18n/server";
+import { canCreateTournament } from "@/lib/auth/tournament-permission";
 import { OrganizerProfileMenu } from "@/components/organizer/organizer-profile-menu";
 import { LanguageToggle } from "@/components/i18n/language-toggle";
 import { HeaderCricketBackdrop } from "@/components/public/header-cricket-backdrop";
@@ -124,6 +125,8 @@ async function OrganizerDashboardContent() {
     liveMatchCount: t.matches.length,
   }));
 
+  const mayCreateTournament = await canCreateTournament(session);
+
   return (
     <>
       <OrganizerTopHeader
@@ -134,7 +137,10 @@ async function OrganizerDashboardContent() {
           image: session.user.image,
         }}
       />
-      <OrganizerDashboardClient tournaments={tournaments} />
+      <OrganizerDashboardClient
+        tournaments={tournaments}
+        canCreateTournament={mayCreateTournament}
+      />
     </>
   );
 }

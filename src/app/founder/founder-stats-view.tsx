@@ -10,6 +10,7 @@ import {
   OrganizerActivityItem,
   RecentActivityItem,
 } from "@/lib/analytics/analytics-service";
+import { OrganizerPermissionsPanel } from "./organizer-permissions-panel";
 import {
   Trophy,
   Users,
@@ -75,6 +76,8 @@ export function FounderStatsView({ stats }: FounderStatsViewProps) {
           {dict.founder.pageSubtitle}
         </p>
       </header>
+
+      <OrganizerPermissionsPanel />
 
       {/* High-Level Metric Cards Grid (Mobile 360px zero overflow safe) */}
       <section
