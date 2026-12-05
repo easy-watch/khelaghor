@@ -38,7 +38,7 @@ jobs:
       R2_ACCESS_KEY_ID: ci-placeholder
       R2_SECRET_ACCESS_KEY: ci-placeholder
       R2_BUCKET_NAME: khelaghor-media
-      R2_PUBLIC_BASE_URL: https://example.invalid
+      R2_PUBLIC_BASE_URL: https://pub-93d81a45e72a4995aaa546d1a459a40a.r2.dev
       RUN_R2_INTEGRATION_TESTS: "false"
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
