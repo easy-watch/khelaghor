@@ -148,6 +148,11 @@ sealed interface PlayerPassportResult {
     data class Merged(val canonicalKhelaghorId: String) : PlayerPassportResult
 }
 
+data class PlayerClaimResult(
+    val khelaghorId: String,
+    val playerName: String,
+)
+
 data class Fixture(
     val id: String,
     val matchNo: Int,

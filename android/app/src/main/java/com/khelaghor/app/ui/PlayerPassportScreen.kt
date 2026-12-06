@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -11,18 +13,34 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.khelaghor.app.data.KhelaghorRepository
+import com.khelaghor.app.data.MobileSessionTokens
 import com.khelaghor.app.data.PlayerPassport
 import com.khelaghor.app.data.PlayerPassportResult
+import com.khelaghor.app.data.StoredMobileTokens
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 
 @Composable
-internal fun PlayerPassportScreen(api: KhelaghorRepository, onBack: () -> Unit) {
+internal fun PlayerPassportScreen(
+    api: KhelaghorRepository,
+    tokens: StoredMobileTokens?,
+    onSignIn: () -> Unit,
+    onTokensRotated: (MobileSessionTokens) -> Unit,
+    onBack: () -> Unit,
+) {
     val scope = rememberCoroutineScope()
     var khelaghorId by remember { mutableStateOf("") }
     var passport by remember { mutableStateOf<PlayerPassport?>(null) }
     var mergedId by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var claimMethod by remember { mutableStateOf(PlayerClaimMethod.TEAM) }
+    var claimPhone by remember { mutableStateOf("") }
+    var teamJoinCode by remember { mutableStateOf("") }
+    var organizerClaimCode by remember { mutableStateOf("") }
+    var claimLoading by remember { mutableStateOf(false) }
+    var claimError by remember { mutableStateOf<String?>(null) }
+    var claimSuccess by remember { mutableStateOf(false) }
 
     BackHandler(onBack = onBack)
 
@@ -32,6 +50,8 @@ internal fun PlayerPassportScreen(api: KhelaghorRepository, onBack: () -> Unit) 
             error = null
             passport = null
             mergedId = null
+            claimError = null
+            claimSuccess = false
             val result = api.playerPassport(id)
             when (val data = result.data) {
                 is PlayerPassportResult.Found -> passport = data.passport
@@ -39,6 +59,52 @@ internal fun PlayerPassportScreen(api: KhelaghorRepository, onBack: () -> Unit) 
                 null -> error = result.error ?: "পাসপোর্ট খুঁজে পাওয়া যায়নি।"
             }
             loading = false
+        }
+    }
+
+    fun claim(current: PlayerPassport) {
+        val input = PlayerClaimInput(
+            method = claimMethod,
+            phone = claimPhone,
+            teamJoinCode = teamJoinCode,
+            claimCode = organizerClaimCode,
+        )
+        if (!isPlayerClaimValid(input, current.requiresPhoneVerification)) {
+            claimError = "দাবি যাচাইয়ের জন্য প্রয়োজনীয় তথ্য দিন।"
+            return
+        }
+        val currentTokens = tokens
+        if (currentTokens == null) {
+            onSignIn()
+            return
+        }
+
+        scope.launch {
+            claimLoading = true
+            claimError = null
+            val payload = JSONObject()
+            if (current.requiresPhoneVerification) {
+                payload.put("phone", claimPhone.trim())
+            } else if (claimMethod == PlayerClaimMethod.CODE) {
+                payload.put("claimCode", organizerClaimCode.trim())
+            } else {
+                payload.put("teamJoinCode", teamJoinCode.trim())
+                payload.put("phone", claimPhone.trim())
+            }
+            val result = api.claimPlayerPassport(
+                current.khelaghorId,
+                payload,
+                currentTokens,
+                onTokensRotated,
+            )
+            val claimedPlayer = result.data
+            if (claimedPlayer == null) {
+                claimError = result.error ?: "প্রোফাইল দাবি করা যায়নি। আবার চেষ্টা করুন।"
+            } else {
+                passport = current.copy(isClaimed = true)
+                claimSuccess = true
+            }
+            claimLoading = false
         }
     }
 
@@ -86,12 +152,46 @@ internal fun PlayerPassportScreen(api: KhelaghorRepository, onBack: () -> Unit) 
                 Text("নতুন ID-এর পাসপোর্ট খুলুন")
             }
         }
-        passport?.let { PlayerPassportDetails(it) }
+        passport?.let { current ->
+            PlayerPassportDetails(
+                passport = current,
+                signedIn = tokens != null,
+                claimMethod = claimMethod,
+                onClaimMethod = { claimMethod = it },
+                phone = claimPhone,
+                onPhone = { claimPhone = it },
+                teamJoinCode = teamJoinCode,
+                onTeamJoinCode = { teamJoinCode = it },
+                claimCode = organizerClaimCode,
+                onClaimCode = { organizerClaimCode = it },
+                claimLoading = claimLoading,
+                claimError = claimError,
+                claimSuccess = claimSuccess,
+                onSignIn = onSignIn,
+                onClaim = { claim(current) },
+            )
+        }
     }
 }
 
 @Composable
-private fun PlayerPassportDetails(passport: PlayerPassport) {
+private fun PlayerPassportDetails(
+    passport: PlayerPassport,
+    signedIn: Boolean,
+    claimMethod: PlayerClaimMethod,
+    onClaimMethod: (PlayerClaimMethod) -> Unit,
+    phone: String,
+    onPhone: (String) -> Unit,
+    teamJoinCode: String,
+    onTeamJoinCode: (String) -> Unit,
+    claimCode: String,
+    onClaimCode: (String) -> Unit,
+    claimLoading: Boolean,
+    claimError: String?,
+    claimSuccess: Boolean,
+    onSignIn: () -> Unit,
+    onClaim: () -> Unit,
+) {
     val stats = passport.careerStats
     Surface(color = forest, shape = MaterialTheme.shapes.large) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -144,6 +244,98 @@ private fun PlayerPassportDetails(passport: PlayerPassport) {
                     Text(team.teamName + if (team.isCaptain) " • অধিনায়ক" else "", color = ink, fontWeight = FontWeight.Bold)
                     Text(team.tournamentName, color = muted)
                     team.jerseyNo?.let { Text("জার্সি #$it", color = muted, style = MaterialTheme.typography.bodySmall) }
+                }
+            }
+            if (claimSuccess) {
+                Surface(color = softGreenSurface, shape = MaterialTheme.shapes.large) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(Icons.Default.VerifiedUser, null, tint = green)
+                        Text("প্লেয়ার পাসপোর্ট আপনার অ্যাকাউন্টের সঙ্গে যুক্ত হয়েছে।", color = forest)
+                    }
+                }
+            } else if (!passport.isClaimed) {
+                Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text("এটি কি আপনার প্রোফাইল?", color = forest, style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            if (passport.requiresPhoneVerification) {
+                                "লগইন করে প্রোফাইলে থাকা নিবন্ধিত ফোন নম্বর যাচাই করুন।"
+                            } else {
+                                "লগইন করে দলের জয়েন কোড ও ফোন, অথবা আয়োজকের ক্লেইম কোড দিয়ে যাচাই করুন।"
+                            },
+                            color = muted,
+                        )
+                        if (!signedIn) {
+                            Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth()) {
+                                Text("Google দিয়ে লগইন করুন")
+                            }
+                        } else if (passport.requiresPhoneVerification) {
+                            OutlinedTextField(
+                                value = phone,
+                                onValueChange = onPhone,
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("নিবন্ধিত ফোন নম্বর") },
+                                singleLine = true,
+                            )
+                        } else {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(
+                                    selected = claimMethod == PlayerClaimMethod.TEAM,
+                                    onClick = { onClaimMethod(PlayerClaimMethod.TEAM) },
+                                    label = { Text("দলের কোড ও ফোন") },
+                                )
+                                FilterChip(
+                                    selected = claimMethod == PlayerClaimMethod.CODE,
+                                    onClick = { onClaimMethod(PlayerClaimMethod.CODE) },
+                                    label = { Text("আয়োজকের কোড") },
+                                )
+                            }
+                            if (claimMethod == PlayerClaimMethod.TEAM) {
+                                OutlinedTextField(
+                                    value = teamJoinCode,
+                                    onValueChange = onTeamJoinCode,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text("টিম জয়েন কোড") },
+                                    singleLine = true,
+                                )
+                                OutlinedTextField(
+                                    value = phone,
+                                    onValueChange = onPhone,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text("নিবন্ধিত ফোন নম্বর") },
+                                    singleLine = true,
+                                )
+                            } else {
+                                OutlinedTextField(
+                                    value = claimCode,
+                                    onValueChange = onClaimCode,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text("আয়োজকের ক্লেইম কোড") },
+                                    singleLine = true,
+                                )
+                            }
+                        }
+                        claimError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                        if (signedIn) {
+                            Button(
+                                onClick = onClaim,
+                                enabled = !claimLoading,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                if (claimLoading) CircularProgressIndicator(
+                                    Modifier.size(18.dp),
+                                    color = Color.White,
+                                    strokeWidth = 2.dp,
+                                ) else Text("প্লেয়ার প্রোফাইল দাবি করুন")
+                            }
+                        }
+                    }
                 }
             }
         }

@@ -142,7 +142,20 @@ fun KhelaghorApp(baseUrl: String) {
             ) { padding ->
                 Box(Modifier.fillMaxSize().padding(padding)) {
                     when {
-                        showPlayerPassport -> PlayerPassportScreen(api = api, onBack = { showPlayerPassport = false })
+                        showPlayerPassport -> PlayerPassportScreen(
+                            api = api,
+                            tokens = mobileTokens,
+                            onSignIn = ::signInOrganizer,
+                            onTokensRotated = { rotated ->
+                                tokenStore.save(rotated)
+                                mobileTokens = com.khelaghor.app.data.StoredMobileTokens(
+                                    rotated.accessToken,
+                                    rotated.refreshToken,
+                                    System.currentTimeMillis() + rotated.expiresIn * 1000,
+                                )
+                            },
+                            onBack = { showPlayerPassport = false },
+                        )
                         showPlayerJoin -> PlayerJoinScreen(api = api, onBack = { showPlayerJoin = false })
                         showCaptainSquad -> CaptainSquadScreen(
                             api = api,

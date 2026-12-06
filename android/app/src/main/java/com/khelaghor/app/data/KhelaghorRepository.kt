@@ -347,6 +347,7 @@ class KhelaghorRepository(
                         )
                     }
                 }
+
                 val teams = buildList {
                     for (index in 0 until teamRows.length()) {
                         val row = teamRows.getJSONObject(index)
@@ -400,6 +401,29 @@ class KhelaghorRepository(
             }
             else -> throw IllegalStateException("খেলোয়াড়ের পাসপোর্টের উত্তর বোঝা যায়নি")
         }
+    }
+
+    suspend fun claimPlayerPassport(
+        khelaghorId: String,
+        payload: JSONObject,
+        tokens: StoredMobileTokens,
+        onTokensRotated: (MobileSessionTokens) -> Unit,
+    ): ApiResult<PlayerClaimResult> = request {
+        val path = "api/mobile/players/${encodePathSegment(khelaghorId)}/claim"
+        val root = try {
+            postAuthenticated(path, payload, tokens.accessToken)
+        } catch (error: ApiHttpException) {
+            if (error.statusCode != 401) throw error
+            val rotated = post("api/mobile/auth/refresh", JSONObject().put("refreshToken", tokens.refreshToken))
+                .toMobileTokens()
+            onTokensRotated(rotated)
+            postAuthenticated(path, payload, rotated.accessToken)
+        }
+        val player = root.getJSONObject("player")
+        PlayerClaimResult(
+            khelaghorId = player.getString("khelaghorId"),
+            playerName = player.getString("name"),
+        )
     }
 
     suspend fun liveMatches(): ApiResult<List<LiveMatch>> = request {
