@@ -425,6 +425,44 @@ data class QuickResultSave(
     val status: String,
 )
 
+data class ScoringPlayer(
+    val id: String,
+    val teamId: String,
+    val name: String,
+)
+
+data class ScoringTeam(
+    val id: String,
+    val name: String,
+)
+
+data class ScoringInnings(
+    val inningsNo: Int,
+    val battingTeamId: String,
+    val runs: Int,
+    val wickets: Int,
+    val oversFormatted: String,
+    val currentOverNo: Int,
+    val currentBallInOver: Int,
+    val strikerId: String?,
+    val nonStrikerId: String?,
+    val bowlerId: String?,
+    val needsBatterIn: Boolean,
+    val needsBowlerChange: Boolean,
+    val isCompleted: Boolean,
+)
+
+data class ScoringContext(
+    val matchId: String,
+    val status: String,
+    val scorerEpoch: Int,
+    val lastSequenceNo: Int,
+    val teamA: ScoringTeam,
+    val teamB: ScoringTeam,
+    val lineup: List<ScoringPlayer>,
+    val innings: ScoringInnings?,
+)
+
 data class MergePlayerTeam(
     val teamName: String,
     val tournamentName: String,

@@ -52,6 +52,7 @@ internal fun TournamentManagementScreen(
     var message by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     var selectedQuickResultMatchId by remember { mutableStateOf<String?>(null) }
+    var selectedScoringMatchId by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var showPlayerMerge by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     BackHandler(onBack = onBack)
@@ -142,6 +143,18 @@ internal fun TournamentManagementScreen(
                 message = "ম্যাচের ফলাফল সংরক্ষণ হয়েছে।"
                 reload++
             },
+        )
+        return
+    }
+
+    if (selectedScoringMatchId != null) {
+        NativeScoringScreen(
+            matchId = selectedScoringMatchId?.first.orEmpty(),
+            matchNo = selectedScoringMatchId?.second ?: 0,
+            tokens = tokens,
+            api = api,
+            onTokensRotated = onTokensRotated,
+            onBack = { selectedScoringMatchId = null; reload++ },
         )
         return
     }
@@ -366,6 +379,14 @@ internal fun TournamentManagementScreen(
         } else {
             fixtures?.matches.orEmpty().forEach { match ->
                 FixtureManagementRow(match)
+                if (!match.isBye && match.teamA != null && match.teamB != null && match.status in setOf("SCHEDULED", "IN_PROGRESS")) {
+                    OutlinedButton(
+                        onClick = { selectedScoringMatchId = match.id to match.matchNo },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(if (match.status == "IN_PROGRESS") "লাইভ স্কোর আপডেট করুন" else "লাইভ স্কোর শুরু করুন")
+                    }
+                }
                 if (!match.isBye && match.teamA != null && match.teamB != null && match.status == "SCHEDULED") {
                     OutlinedButton(
                         onClick = { selectedQuickResultMatchId = match.id },

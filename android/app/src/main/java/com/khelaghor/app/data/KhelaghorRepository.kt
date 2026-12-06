@@ -271,6 +271,64 @@ class KhelaghorRepository(
         QuickResultSave(response.getJSONObject("match").optString("status"))
     }
 
+    suspend fun scoringContext(accessToken: String, matchId: String): ApiResult<ScoringContext> = request {
+        val root = getAuthenticated("api/mobile/matches/${encodePathSegment(matchId)}/scoring", accessToken)
+        val match = root.getJSONObject("match")
+        val teamA = match.getJSONObject("teamA")
+        val teamB = match.getJSONObject("teamB")
+        val lineupRows = root.optJSONArray("lineup") ?: JSONArray()
+        val eventRows = root.optJSONArray("events") ?: JSONArray()
+        val state = root.getJSONObject("state")
+        val innings = state.optJSONObject("currentInnings")?.let { row ->
+            ScoringInnings(
+                inningsNo = row.optInt("inningsNo"),
+                battingTeamId = row.optString("battingTeamId"),
+                runs = row.optInt("runs"),
+                wickets = row.optInt("wickets"),
+                oversFormatted = row.optString("oversFormatted"),
+                currentOverNo = row.optInt("currentOverNo"),
+                currentBallInOver = row.optInt("currentBallInOver"),
+                strikerId = row.nullableString("currentStrikerId"),
+                nonStrikerId = row.nullableString("currentNonStrikerId"),
+                bowlerId = row.nullableString("currentBowlerId"),
+                needsBatterIn = row.optBoolean("needsBatterIn"),
+                needsBowlerChange = row.optBoolean("needsBowlerChange"),
+                isCompleted = row.optBoolean("isCompleted"),
+            )
+        }
+        ScoringContext(
+            matchId = match.getString("id"),
+            status = state.optString("status", match.optString("status")),
+            scorerEpoch = match.optInt("scorerEpoch"),
+            lastSequenceNo = buildList {
+                for (index in 0 until eventRows.length()) add(eventRows.getJSONObject(index).optInt("sequenceNo"))
+            }.maxOrNull() ?: 0,
+            teamA = ScoringTeam(teamA.getString("id"), teamA.optString("name")),
+            teamB = ScoringTeam(teamB.getString("id"), teamB.optString("name")),
+            lineup = buildList {
+                for (index in 0 until lineupRows.length()) {
+                    val row = lineupRows.getJSONObject(index)
+                    add(ScoringPlayer(row.getString("playerId"), row.getString("teamId"), row.optString("playerName")))
+                }
+            },
+            innings = innings,
+        )
+    }
+
+    suspend fun syncScoringEvents(
+        accessToken: String,
+        matchId: String,
+        scorerEpoch: Int,
+        events: JSONArray,
+    ): ApiResult<Unit> = request {
+        postAuthenticated(
+            "api/mobile/matches/${encodePathSegment(matchId)}/scoring",
+            JSONObject().put("scorerEpoch", scorerEpoch).put("events", events),
+            accessToken,
+        )
+        Unit
+    }
+
     suspend fun generateOrganizerFixtures(
         accessToken: String,
         tournamentId: String,
