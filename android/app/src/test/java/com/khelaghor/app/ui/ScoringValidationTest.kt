@@ -1,6 +1,7 @@
 package com.khelaghor.app.ui
 
 import com.khelaghor.app.data.ScoringPlayer
+import com.khelaghor.app.data.ScoringEventRef
 import com.khelaghor.app.data.ScoringRules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -9,6 +10,8 @@ import org.junit.Test
 
 class ScoringValidationTest {
     private val rules = ScoringRules(
+        ballsPerOver = 6,
+        oversPerInnings = 8,
         wideRuns = 1,
         wideRebowl = true,
         noBallRuns = 1,
@@ -89,5 +92,59 @@ class ScoringValidationTest {
         assertEquals(listOf("RUN_OUT", "OTHER"), allowedWicketTypes("NO_BALL"))
         assertTrue(isStrikerOnlyWicket("CAUGHT"))
         assertFalse(isStrikerOnlyWicket("RUN_OUT"))
+    }
+
+    @Test
+    fun `next regular innings reverses batting and bowling teams`() {
+        assertEquals(
+            NextInningsTeams("team-b", "team-a"),
+            nextInningsTeams("team-a", "team-a", "team-b", isSuperOverBreak = false),
+        )
+    }
+
+    @Test
+    fun `next regular innings alternates back when the second team ends batting`() {
+        assertEquals(
+            NextInningsTeams("team-a", "team-b"),
+            nextInningsTeams("team-b", "team-a", "team-b", isSuperOverBreak = false),
+        )
+    }
+
+    @Test
+    fun `first super over innings keeps the team that batted second in the main match batting`() {
+        assertEquals(
+            NextInningsTeams("team-b", "team-a"),
+            nextInningsTeams("team-b", "team-a", "team-b", isSuperOverBreak = true),
+        )
+    }
+
+    @Test
+    fun `undo selects latest active event in current innings only`() {
+        val events = listOf(
+            ScoringEventRef("start", "MATCH_START", 1, null),
+            ScoringEventRef("first-ball", "BALL", 2, 1),
+            ScoringEventRef("second-ball", "BALL", 3, 1),
+            ScoringEventRef("undo-second", "UNDO", 4, 1),
+            ScoringEventRef("third-ball", "BALL", 5, 1),
+            ScoringEventRef("other-innings", "BALL", 6, 2),
+        )
+
+        assertEquals(
+            "third-ball",
+            lastUndoableScoringEvent(events, setOf("second-ball"), currentInningsNo = 1)?.clientUuid,
+        )
+    }
+
+    @Test
+    fun `undo is unavailable when current innings has no active undoable events`() {
+        val events = listOf(
+            ScoringEventRef("start", "MATCH_START", 1, null),
+            ScoringEventRef("innings-start", "INNINGS_START", 2, 1),
+        )
+
+        assertEquals(
+            null,
+            lastUndoableScoringEvent(events, setOf("innings-start"), currentInningsNo = 1),
+        )
     }
 }

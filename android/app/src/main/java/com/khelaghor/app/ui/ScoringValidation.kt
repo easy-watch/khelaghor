@@ -1,6 +1,7 @@
 package com.khelaghor.app.ui
 
 import com.khelaghor.app.data.ScoringPlayer
+import com.khelaghor.app.data.ScoringEventRef
 import com.khelaghor.app.data.ScoringRules
 
 internal data class ScoringBallDetails(
@@ -66,6 +67,17 @@ internal data class NextInningsTeams(
     val battingTeamId: String,
     val bowlingTeamId: String,
 )
+
+internal fun lastUndoableScoringEvent(
+    events: List<ScoringEventRef>,
+    undoneClientUuids: Set<String>,
+    currentInningsNo: Int,
+): ScoringEventRef? = events
+    .asSequence()
+    .filter { it.eventKind != "MATCH_START" && it.eventKind != "UNDO" }
+    .filter { it.inningsNo == currentInningsNo }
+    .filterNot { it.clientUuid in undoneClientUuids }
+    .maxByOrNull { it.sequenceNo }
 
 internal fun nextInningsTeams(
     currentBattingTeamId: String,

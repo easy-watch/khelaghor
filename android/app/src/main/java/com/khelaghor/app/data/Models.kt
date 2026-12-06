@@ -463,6 +463,13 @@ data class ScoringRules(
     val noBallRebowl: Boolean,
 )
 
+data class ScoringEventRef(
+    val clientUuid: String,
+    val eventKind: String,
+    val sequenceNo: Int,
+    val inningsNo: Int?,
+)
+
 data class ScoringContext(
     val matchId: String,
     val status: String,
@@ -473,6 +480,8 @@ data class ScoringContext(
     val teamB: ScoringTeam,
     val rules: ScoringRules,
     val lineup: List<ScoringPlayer>,
+    val events: List<ScoringEventRef>,
+    val undoneClientUuids: Set<String>,
     val innings: ScoringInnings?,
 )
 

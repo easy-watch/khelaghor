@@ -145,6 +145,10 @@ internal fun NativeScoringScreen(
                                     .put("inningsNo", 1)
                                     .put("battingTeamId", battingId)
                                     .put("bowlingTeamId", bowlingId)
+                                    .put(
+                                        "allottedBalls",
+                                        current.rules.oversPerInnings * current.rules.ballsPerOver,
+                                    )
                                     .put("strikerId", strikerId)
                                     .put("nonStrikerId", nonStrikerId)
                                     .put("bowlerId", bowlerId),
@@ -152,11 +156,53 @@ internal fun NativeScoringScreen(
                         submitEvents(events)
                     },
                 )
+            } else if (current.status == "INNINGS_BREAK" || current.status == "SUPER_OVER_BREAK") {
+                val innings = requireNotNull(current.innings)
+                val nextInningsNo = current.currentInningsNo + 1
+                val isSuperOverBreak = current.status == "SUPER_OVER_BREAK"
+                val isSuperOver = isSuperOverBreak || nextInningsNo >= 3
+                val teams = nextInningsTeams(
+                    currentBattingTeamId = innings.battingTeamId,
+                    teamAId = current.teamA.id,
+                    teamBId = current.teamB.id,
+                    isSuperOverBreak = isSuperOverBreak,
+                )
+                NextInningsSetup(
+                    context = current,
+                    inningsNo = nextInningsNo,
+                    isSuperOver = isSuperOver,
+                    battingTeamId = teams.battingTeamId,
+                    bowlingTeamId = teams.bowlingTeamId,
+                    enabled = !saving && !loading,
+                    onStart = { nextStrikerId, nextNonStrikerId, nextBowlerId ->
+                        val event = JSONObject()
+                            .put("clientUuid", UUID.randomUUID().toString())
+                            .put("eventKind", "INNINGS_START")
+                            .put("sequenceNo", current.lastSequenceNo + 1)
+                            .put("scorerEpoch", current.scorerEpoch)
+                            .put("inningsNo", nextInningsNo)
+                            .put("isSuperOver", isSuperOver)
+                            .put("battingTeamId", teams.battingTeamId)
+                            .put("bowlingTeamId", teams.bowlingTeamId)
+                            .put(
+                                "allottedBalls",
+                                if (isSuperOver) current.rules.ballsPerOver
+                                else current.rules.oversPerInnings * current.rules.ballsPerOver,
+                            )
+                            .put("strikerId", nextStrikerId)
+                            .put("nonStrikerId", nextNonStrikerId)
+                            .put("bowlerId", nextBowlerId)
+                        submitEvents(JSONArray().put(event))
+                    },
+                )
+            } else if (current.status == "COMPLETED") {
+                ScoringBoard(current)
+                Text("ম্যাচ সম্পন্ন হয়েছে।", style = MaterialTheme.typography.titleMedium, color = green)
             } else {
                 ScoringBoard(current)
                 val innings = current.innings
                 if (innings.isCompleted) {
-                    Text("এই ইনিংস শেষ হয়েছে। পরের ইনিংস শুরু করার ধাপ পরবর্তী আপডেটে আসবে।", color = muted)
+                    Text("ইনিংস শেষ হয়েছে। ম্যাচের অবস্থা আপডেট করতে রিফ্রেশ করুন।", color = muted)
                 } else if (innings.needsBatterIn) {
                     BatterEntry(
                         context = current,
@@ -190,6 +236,11 @@ internal fun NativeScoringScreen(
                         },
                     )
                 } else {
+                    val undoTarget = lastUndoableScoringEvent(
+                        current.events,
+                        current.undoneClientUuids,
+                        innings.inningsNo,
+                    )
                     ScoringControls(
                         context = current,
                         innings = innings,
@@ -268,6 +319,27 @@ internal fun NativeScoringScreen(
                             submitEvents(JSONArray().put(event))
                             extraMode = null
                         },
+                        onEndInnings = {
+                            val event = JSONObject()
+                                .put("clientUuid", UUID.randomUUID().toString())
+                                .put("eventKind", "INNINGS_END")
+                                .put("sequenceNo", current.lastSequenceNo + 1)
+                                .put("scorerEpoch", current.scorerEpoch)
+                                .put("inningsNo", innings.inningsNo)
+                            submitEvents(JSONArray().put(event))
+                        },
+                        onUndo = {
+                            val target = undoTarget ?: return@ScoringControls
+                            val event = JSONObject()
+                                .put("clientUuid", UUID.randomUUID().toString())
+                                .put("eventKind", "UNDO")
+                                .put("sequenceNo", current.lastSequenceNo + 1)
+                                .put("scorerEpoch", current.scorerEpoch)
+                                .put("inningsNo", innings.inningsNo)
+                                .put("targetClientUuid", target.clientUuid)
+                            submitEvents(JSONArray().put(event))
+                        },
+                        canUndo = undoTarget != null,
                     )
                 }
             }
@@ -305,6 +377,9 @@ private fun ScoringControls(
     onCrossedOnWicket: (Boolean) -> Unit,
     onSubmit: (ScoringBallDetails, String?, String?, Boolean) -> Unit,
     onSubmitPenalty: () -> Unit,
+    onEndInnings: () -> Unit,
+    onUndo: () -> Unit,
+    canUndo: Boolean,
 ) {
     val allPlayers = context.lineup
     val bowlingPlayers = allPlayers.filter { it.teamId == innings.bowlingTeamId }
@@ -345,6 +420,16 @@ private fun ScoringControls(
             OutlinedButton(enabled = enabled, onClick = { onExtraMode("PENALTY") }) { Text("পেনাল্টি") }
             OutlinedButton(enabled = enabled, onClick = { onWicketMode(true) }) { Text("উইকেট") }
         }
+        OutlinedButton(
+            enabled = enabled,
+            onClick = onEndInnings,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("ইনিংস শেষ করুন") }
+        OutlinedButton(
+            enabled = enabled && canUndo,
+            onClick = onUndo,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("শেষ কাজটি Undo করুন") }
     }
 
     if (extraMode != null) {
@@ -501,6 +586,44 @@ private fun ChoiceChipRow(
             }
         }
     }
+}
+
+@Composable
+private fun NextInningsSetup(
+    context: ScoringContext,
+    inningsNo: Int,
+    isSuperOver: Boolean,
+    battingTeamId: String,
+    bowlingTeamId: String,
+    enabled: Boolean,
+    onStart: (String, String, String) -> Unit,
+) {
+    var strikerId by remember(inningsNo) { mutableStateOf<String?>(null) }
+    var nonStrikerId by remember(inningsNo) { mutableStateOf<String?>(null) }
+    var bowlerId by remember(inningsNo) { mutableStateOf<String?>(null) }
+    val valid = isScoringLineupValid(context.lineup, battingTeamId, strikerId, nonStrikerId, bowlerId)
+    val battingTeam = if (battingTeamId == context.teamA.id) context.teamA else context.teamB
+    val bowlingTeam = if (bowlingTeamId == context.teamA.id) context.teamA else context.teamB
+    val batters = context.lineup.filter { it.teamId == battingTeamId }
+    val bowlers = context.lineup.filter { it.teamId == bowlingTeamId }
+
+    SectionTitle(if (isSuperOver) "সুপার ওভার $inningsNo শুরু" else "দ্বিতীয় ইনিংস শুরু")
+    Text("${battingTeam.name} ব্যাট করবে • ${bowlingTeam.name} বোলিং করবে", color = muted)
+    PlayerPicker("স্ট্রাইকার", batters, strikerId) { strikerId = it }
+    PlayerPicker("নন-স্ট্রাইকার", batters.filterNot { it.id == strikerId }, nonStrikerId) { nonStrikerId = it }
+    PlayerPicker("বোলার", bowlers, bowlerId) { bowlerId = it }
+    Button(
+        enabled = enabled && valid,
+        onClick = {
+            val striker = strikerId
+            val nonStriker = nonStrikerId
+            val bowler = bowlerId
+            if (striker != null && nonStriker != null && bowler != null) {
+                onStart(striker, nonStriker, bowler)
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text("ইনিংস শুরু করুন") }
 }
 
 @Composable

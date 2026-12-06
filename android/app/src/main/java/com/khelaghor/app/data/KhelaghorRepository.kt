@@ -279,11 +279,25 @@ class KhelaghorRepository(
         val lineupRows = root.optJSONArray("lineup") ?: JSONArray()
         val eventRows = root.optJSONArray("events") ?: JSONArray()
         val state = root.getJSONObject("state")
+        val undoneRows = state.optJSONArray("undoneClientUuids") ?: JSONArray()
         val rules = root.optJSONObject("rules") ?: JSONObject()
         val lineup = buildList {
             for (index in 0 until lineupRows.length()) {
                 val row = lineupRows.getJSONObject(index)
                 add(ScoringPlayer(row.getString("playerId"), row.getString("teamId"), row.optString("playerName")))
+            }
+        }
+        val events = buildList {
+            for (index in 0 until eventRows.length()) {
+                val row = eventRows.getJSONObject(index)
+                add(
+                    ScoringEventRef(
+                        clientUuid = row.getString("clientUuid"),
+                        eventKind = row.optString("eventKind"),
+                        sequenceNo = row.optInt("sequenceNo"),
+                        inningsNo = if (row.isNull("inningsNo")) null else row.optInt("inningsNo"),
+                    ),
+                )
             }
         }
         val innings = state.optJSONObject("currentInnings")?.let { row ->
@@ -323,9 +337,7 @@ class KhelaghorRepository(
             status = state.optString("status", match.optString("status")),
             scorerEpoch = match.optInt("scorerEpoch"),
             currentInningsNo = state.optInt("currentInningsNo", innings?.inningsNo ?: 0),
-            lastSequenceNo = buildList {
-                for (index in 0 until eventRows.length()) add(eventRows.getJSONObject(index).optInt("sequenceNo"))
-            }.maxOrNull() ?: 0,
+            lastSequenceNo = events.maxOfOrNull { it.sequenceNo } ?: 0,
             teamA = ScoringTeam(teamA.getString("id"), teamA.optString("name")),
             teamB = ScoringTeam(teamB.getString("id"), teamB.optString("name")),
             rules = ScoringRules(
@@ -337,6 +349,10 @@ class KhelaghorRepository(
                 noBallRebowl = rules.optBoolean("noBallRebowl", true),
             ),
             lineup = lineup,
+            events = events,
+            undoneClientUuids = buildSet {
+                for (index in 0 until undoneRows.length()) add(undoneRows.getString(index))
+            },
             innings = innings,
         )
     }
