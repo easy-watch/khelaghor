@@ -31,6 +31,7 @@ import com.khelaghor.app.data.MobileAccount
 import com.khelaghor.app.data.OrganizerTournament
 import com.khelaghor.app.data.Tournament
 import com.khelaghor.app.data.TournamentDetail
+import com.khelaghor.app.data.TournamentTeam
 
 @Composable
 internal fun TopBar(title: String, back: Boolean, onBack: () -> Unit, onRefresh: () -> Unit) {
@@ -493,19 +494,81 @@ private fun TournamentHeader(tournament: Tournament) {
 }
 
 @Composable
-private fun TeamsCard(teams: List<String>) {
+private fun TeamsCard(teams: List<TournamentTeam>) {
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = MaterialTheme.shapes.large) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            teams.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    pair.forEach { name ->
-                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Groups, null, tint = green, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(name, style = MaterialTheme.typography.bodyMedium, color = ink, maxLines = 1)
+            teams.forEach { team ->
+                var expanded by remember(team.id) { mutableStateOf(false) }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Card(
+                        onClick = { expanded = !expanded },
+                        colors = CardDefaults.cardColors(containerColor = canvas),
+                        shape = MaterialTheme.shapes.medium,
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Default.Groups, null, tint = green, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(team.name, style = MaterialTheme.typography.bodyMedium, color = ink, maxLines = 1)
+                                Text(
+                                    "${team.squad.size} জন স্কোয়াডে",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = muted,
+                                )
+                            }
+                            Icon(
+                                if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription = if (expanded) "স্কোয়াড বন্ধ করুন" else "স্কোয়াড দেখুন",
+                                tint = muted,
+                            )
                         }
                     }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    if (expanded) {
+                        if (team.squad.isEmpty()) {
+                            Text(
+                                "এই দলের খেলোয়াড় তালিকা প্রকাশ করা হয়নি।",
+                                Modifier.padding(start = 8.dp),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = muted,
+                            )
+                        } else {
+                            team.squad.forEach { player ->
+                                Row(
+                                    Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        player.jerseyNo?.toString() ?: "—",
+                                        Modifier.width(32.dp),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = green,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            buildString {
+                                                append(player.name)
+                                                if (player.isCaptain) append(" • অধিনায়ক")
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = ink,
+                                        )
+                                        Text(
+                                            buildString {
+                                                append(formatPlayerRole(player.role))
+                                                player.khelaghorId?.let { append(" • $it") }
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = muted,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

@@ -31,6 +31,14 @@ internal fun formatName(format: String): String = when (format.uppercase()) {
     else -> format.takeIf { it.isNotBlank() } ?: "—"
 }
 
+internal fun formatPlayerRole(role: String): String = when (role.uppercase()) {
+    "BATTER", "BATSMAN" -> "ব্যাটার"
+    "BOWLER" -> "বোলার"
+    "WICKET_KEEPER" -> "উইকেটকিপার"
+    "ALL_ROUNDER" -> "অলরাউন্ডার"
+    else -> role.takeIf { it.isNotBlank() } ?: "খেলোয়াড়"
+}
+
 /** Bangla label for the Prisma `MatchStatus` enum values. */
 internal fun formatStatus(status: String): String = when (status.uppercase()) {
     "SCHEDULED" -> "নির্ধারিত"

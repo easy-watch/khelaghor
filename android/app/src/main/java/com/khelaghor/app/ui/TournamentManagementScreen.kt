@@ -51,6 +51,7 @@ internal fun TournamentManagementScreen(
     var message by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     var selectedQuickResultMatchId by remember { mutableStateOf<String?>(null) }
+    var showPlayerMerge by remember { mutableStateOf(false) }
     BackHandler(onBack = onBack)
 
     suspend fun <T> authorized(action: suspend (String) -> ApiResult<T>): ApiResult<T> {
@@ -102,6 +103,18 @@ internal fun TournamentManagementScreen(
         loading = false
     }
 
+    if (showPlayerMerge) {
+        PlayerMergeScreen(
+            tournamentId = tournament.id,
+            tournamentName = tournament.name,
+            tokens = tokens,
+            api = api,
+            onTokensRotated = onTokensRotated,
+            onBack = { showPlayerMerge = false; reload++ },
+        )
+        return
+    }
+
     if (selectedQuickResultMatchId != null) {
         QuickResultEntryScreen(
             tournamentId = tournament.id,
@@ -126,6 +139,12 @@ internal fun TournamentManagementScreen(
         OutlinedButton(onClick = onBack) { Text("←  টুর্নামেন্টে ফিরুন") }
         Text(tournament.name, style = MaterialTheme.typography.headlineSmall, color = forest)
         Text("দল অনুমোদন, লক এবং ফিক্সচার তৈরি", style = MaterialTheme.typography.bodyMedium, color = muted)
+        OutlinedButton(
+            onClick = { showPlayerMerge = true },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("ডুপ্লিকেট খেলোয়াড় মার্জ (OWNER)")
+        }
 
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = green)
         if (error != null) {

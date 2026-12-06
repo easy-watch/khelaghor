@@ -29,10 +29,26 @@ data class LiveMatch(
 
 data class TournamentDetail(
     val tournament: Tournament,
-    val teams: List<String>,
+    val teams: List<TournamentTeam>,
     val fixtures: List<Fixture>,
     val hubStats: TournamentHubStats? = null,
     val hubStatsError: String? = null,
+)
+
+data class TournamentTeam(
+    val id: String,
+    val name: String,
+    val shortName: String,
+    val squad: List<TournamentSquadMember>,
+)
+
+data class TournamentSquadMember(
+    val id: String,
+    val name: String,
+    val khelaghorId: String?,
+    val role: String,
+    val jerseyNo: Int?,
+    val isCaptain: Boolean,
 )
 
 data class TournamentHubStats(
@@ -407,6 +423,42 @@ data class MatchRules(
 
 data class QuickResultSave(
     val status: String,
+)
+
+data class MergePlayerTeam(
+    val teamName: String,
+    val tournamentName: String,
+    val isCaptain: Boolean,
+)
+
+data class MergePlayerCandidate(
+    val id: String,
+    val name: String,
+    val khelaghorId: String,
+    val area: String?,
+    val playingRole: String,
+    val teams: List<MergePlayerTeam>,
+    val matchesCount: Int,
+    val totalRuns: Int,
+    val totalWickets: Int,
+    val momCount: Int,
+)
+
+data class PlayerMergeStats(
+    val reassignedSquads: Int,
+    val droppedSquadConflicts: Int,
+    val reassignedLineups: Int,
+    val droppedLineupConflicts: Int,
+    val reassignedStats: Int,
+    val droppedStatConflicts: Int,
+    val updatedMomMatches: Int,
+)
+
+data class PlayerMergeResult(
+    val message: String,
+    val primaryName: String,
+    val mergedName: String,
+    val stats: PlayerMergeStats,
 )
 
 data class FixtureTeamOption(

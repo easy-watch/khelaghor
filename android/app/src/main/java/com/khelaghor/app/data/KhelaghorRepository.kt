@@ -186,6 +186,49 @@ class KhelaghorRepository(
             .optString("message")
     }
 
+    suspend fun searchPlayersForMerge(
+        accessToken: String,
+        tournamentId: String,
+        query: String,
+    ): ApiResult<List<MergePlayerCandidate>> = request {
+        val path = "api/mobile/organizer/tournaments/${encodePathSegment(tournamentId)}/players/merge?q=" +
+            java.net.URLEncoder.encode(query.trim(), "UTF-8")
+        val rows = getAuthenticated(path, accessToken).getJSONArray("players")
+        buildList {
+            for (index in 0 until rows.length()) add(rows.getJSONObject(index).toMergePlayerCandidate())
+        }
+    }
+
+    suspend fun mergePlayers(
+        accessToken: String,
+        tournamentId: String,
+        primaryPlayerId: String,
+        duplicatePlayerId: String,
+    ): ApiResult<PlayerMergeResult> = request {
+        val root = postAuthenticated(
+            "api/mobile/organizer/tournaments/${encodePathSegment(tournamentId)}/players/merge",
+            JSONObject()
+                .put("primaryPlayerId", primaryPlayerId)
+                .put("duplicatePlayerId", duplicatePlayerId),
+            accessToken,
+        )
+        val stats = root.getJSONObject("statsPreserved")
+        PlayerMergeResult(
+            message = root.optString("message"),
+            primaryName = root.getJSONObject("primaryPlayer").optString("name"),
+            mergedName = root.getJSONObject("mergedPlayer").optString("name"),
+            stats = PlayerMergeStats(
+                reassignedSquads = stats.optInt("reassignedSquads"),
+                droppedSquadConflicts = stats.optInt("droppedSquadConflicts"),
+                reassignedLineups = stats.optInt("reassignedLineups"),
+                droppedLineupConflicts = stats.optInt("droppedLineupConflicts"),
+                reassignedStats = stats.optInt("reassignedStats"),
+                droppedStatConflicts = stats.optInt("droppedStatConflicts"),
+                updatedMomMatches = stats.optInt("updatedMomMatches"),
+            ),
+        )
+    }
+
     suspend fun quickResultContext(accessToken: String, tournamentId: String, matchId: String): ApiResult<QuickResultContext> = request {
         val root = getAuthenticated(
             "api/mobile/organizer/tournaments/${encodePathSegment(tournamentId)}/matches/${encodePathSegment(matchId)}/result",
@@ -255,7 +298,35 @@ class KhelaghorRepository(
         val tournament = root.toTournament()
         val teamsJson = root.optJSONArray("teams") ?: JSONArray()
         val fixturesJson = root.optJSONArray("matches") ?: JSONArray()
-        val teams = buildList { for (index in 0 until teamsJson.length()) add(teamsJson.getJSONObject(index).optString("name")) }
+        val teams = buildList {
+            for (index in 0 until teamsJson.length()) {
+                val team = teamsJson.getJSONObject(index)
+                val squadJson = team.optJSONArray("squad") ?: JSONArray()
+                val squad = buildList {
+                    for (squadIndex in 0 until squadJson.length()) {
+                        val player = squadJson.getJSONObject(squadIndex)
+                        add(
+                            TournamentSquadMember(
+                                id = player.optString("id"),
+                                name = player.optString("name"),
+                                khelaghorId = player.nullableString("khelaghorId"),
+                                role = player.optString("role", "ALL_ROUNDER"),
+                                jerseyNo = if (player.isNull("jerseyNo")) null else player.optInt("jerseyNo"),
+                                isCaptain = player.optBoolean("isCaptain"),
+                            ),
+                        )
+                    }
+                }
+                add(
+                    TournamentTeam(
+                        id = team.optString("id"),
+                        name = team.optString("name"),
+                        shortName = team.optString("shortName"),
+                        squad = squad,
+                    ),
+                )
+            }
+        }
         val fixtures = buildList {
             for (index in 0 until fixturesJson.length()) {
                 val row = fixturesJson.getJSONObject(index)
@@ -639,6 +710,34 @@ class KhelaghorRepository(
     private fun JSONObject.toMobileUser() = MobileUser(
         id = getString("id"), name = optString("name"), email = nullableString("email"), avatarUrl = nullableString("avatarUrl"),
     )
+
+    private fun JSONObject.toMergePlayerCandidate(): MergePlayerCandidate {
+        val teamRows = optJSONArray("teams") ?: JSONArray()
+        val teams = buildList {
+            for (index in 0 until teamRows.length()) {
+                val team = teamRows.getJSONObject(index)
+                add(
+                    MergePlayerTeam(
+                        teamName = team.optString("teamName"),
+                        tournamentName = team.optString("tournamentName"),
+                        isCaptain = team.optBoolean("isCaptain"),
+                    ),
+                )
+            }
+        }
+        return MergePlayerCandidate(
+            id = optString("id"),
+            name = optString("name"),
+            khelaghorId = optString("khelaghorId"),
+            area = nullableString("area"),
+            playingRole = optString("playingRole"),
+            teams = teams,
+            matchesCount = optInt("matchesCount"),
+            totalRuns = optInt("totalRuns"),
+            totalWickets = optInt("totalWickets"),
+            momCount = optInt("momCount"),
+        )
+    }
 
     private fun JSONObject.toOrganizerTournament(): OrganizerTournament {
         val count = optJSONObject("_count")
