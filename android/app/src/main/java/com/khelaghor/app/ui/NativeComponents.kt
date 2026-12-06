@@ -43,7 +43,20 @@ internal fun TopBar(title: String, back: Boolean, onBack: () -> Unit, onRefresh:
 }
 
 @Composable
-internal fun HomeScreen(tournaments: List<Tournament>, matches: List<LiveMatch>, loading: Boolean, error: String?, retry: () -> Unit, allTournaments: () -> Unit, allLive: () -> Unit, onTournament: (String) -> Unit, onMatch: (String) -> Unit) {
+internal fun HomeScreen(
+    tournaments: List<Tournament>,
+    matches: List<LiveMatch>,
+    loading: Boolean,
+    error: String?,
+    retry: () -> Unit,
+    allTournaments: () -> Unit,
+    allLive: () -> Unit,
+    onTournament: (String) -> Unit,
+    onMatch: (String) -> Unit,
+    onCaptainSquad: () -> Unit,
+    onPlayerJoin: () -> Unit,
+    onPlayerPassport: () -> Unit,
+) {
     LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Surface(color = forest, shape = MaterialTheme.shapes.extraLarge) { Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("মাঠের খেলা, হাতের মুঠোয়", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White)
@@ -53,6 +66,66 @@ internal fun HomeScreen(tournaments: List<Tournament>, matches: List<LiveMatch>,
                 OutlinedButton(onClick = allLive, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Icon(Icons.Default.SportsCricket, null); Spacer(Modifier.width(5.dp)); Text("লাইভ") }
             }
         } } }
+        item {
+            Card(
+                onClick = onCaptainSquad,
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = MaterialTheme.shapes.large,
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Default.Groups, null, tint = green)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("ক্যাপ্টেন স্কোয়াড", color = ink, fontWeight = FontWeight.Bold)
+                        Text("জয়েন কোড দিয়ে খেলোয়াড় তালিকা যোগ বা সম্পাদনা করুন", color = muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Icon(Icons.Default.ChevronRight, null, tint = muted)
+                }
+            }
+        }
+        item {
+            Card(
+                onClick = onPlayerJoin,
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = MaterialTheme.shapes.large,
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Default.PersonAddAlt1, null, tint = green)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("খেলোয়াড় হিসেবে যোগ দিন", color = ink, fontWeight = FontWeight.Bold)
+                        Text("দলের জয়েন কোড দিয়ে খেলোয়াড় তালিকায় যুক্ত হন", color = muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Icon(Icons.Default.ChevronRight, null, tint = muted)
+                }
+            }
+        }
+        item {
+            Card(
+                onClick = onPlayerPassport,
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = MaterialTheme.shapes.large,
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Default.Badge, null, tint = green)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("প্লেয়ার পাসপোর্ট", color = ink, fontWeight = FontWeight.Bold)
+                        Text("Khelaghor ID দিয়ে খেলোয়াড়ের পরিসংখ্যান দেখুন", color = muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Icon(Icons.Default.ChevronRight, null, tint = muted)
+                }
+            }
+        }
         item { SectionTitle("লাইভ ম্যাচ", "সব দেখুন", allLive) }
         if (matches.isEmpty()) item { InfoPanel(if (loading) "লাইভ স্কোর খোঁজা হচ্ছে…" else "এখন কোনো লাইভ ম্যাচ নেই", "চলমান ম্যাচ শুরু হলে এখানে দেখা যাবে।", loading, error, retry) }
         else items(matches, key = { "live-${it.id}" }) { LiveMatchCard(it, { onMatch(it.id) }, { onTournament(it.tournamentSlug) }) }

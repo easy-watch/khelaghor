@@ -242,6 +242,166 @@ class KhelaghorRepository(
         )
     }
 
+    suspend fun captainSquad(joinCode: String): ApiResult<CaptainSquadContext> = request {
+        val root = get("api/squad/${encodePathSegment(joinCode.trim())}")
+        val team = root.getJSONObject("team")
+        val tournament = root.getJSONObject("tournament")
+        val rows = root.optJSONArray("squad") ?: JSONArray()
+        val players = buildList {
+            for (index in 0 until rows.length()) {
+                val member = rows.getJSONObject(index)
+                val player = member.getJSONObject("player")
+                add(
+                    CaptainSquadPlayer(
+                        playerId = player.nullableString("id"),
+                        khelaghorId = player.nullableString("khelaghorId"),
+                        name = player.optString("name"),
+                        area = player.nullableString("area").orEmpty(),
+                        playingRole = player.optString("playingRole", "ALL_ROUNDER"),
+                        jerseyNo = if (member.isNull("jerseyNo")) null else member.optInt("jerseyNo"),
+                        isCaptain = member.optBoolean("isCaptain"),
+                        isMinor = player.optBoolean("isMinor"),
+                    ),
+                )
+            }
+        }
+        CaptainSquadContext(
+            joinCode = team.getString("joinCode"),
+            teamName = team.getString("name"),
+            tournamentName = tournament.getString("name"),
+            approvalStatus = team.optString("approvalStatus"),
+            isLocked = root.optBoolean("isLocked"),
+            maxPlayers = root.optInt("maxPlayers", 9),
+            players = players,
+        )
+    }
+
+    suspend fun submitCaptainSquad(joinCode: String, payload: JSONObject): ApiResult<CaptainSquadSave> = request {
+        val root = post("api/squad/${encodePathSegment(joinCode.trim())}", payload)
+        CaptainSquadSave(
+            message = root.optString("message").ifBlank { "স্কোয়াড সংরক্ষণ হয়েছে।" },
+            count = root.optInt("count"),
+        )
+    }
+
+    suspend fun playerJoinContext(joinCode: String): ApiResult<PlayerJoinContext> = request {
+        val root = get("api/join/${encodePathSegment(joinCode.trim().lowercase())}")
+        val team = root.getJSONObject("team")
+        val tournament = root.getJSONObject("tournament")
+        PlayerJoinContext(
+            teamName = team.getString("name"),
+            tournamentName = tournament.getString("name"),
+            approvalStatus = team.optString("approvalStatus"),
+            registrationOpen = team.optBoolean("registrationOpen"),
+            squadCount = root.optInt("squadCount"),
+            maxPlayers = root.optInt("maxPlayers", 9),
+            isLocked = root.optBoolean("isLocked"),
+        )
+    }
+
+    suspend fun joinTeam(joinCode: String, payload: JSONObject): ApiResult<PlayerJoinResult> = request {
+        val root = post("api/join/${encodePathSegment(joinCode.trim().lowercase())}", payload)
+        val player = root.getJSONObject("player")
+        val team = root.getJSONObject("team")
+        val tournament = root.getJSONObject("tournament")
+        PlayerJoinResult(
+            playerName = player.getString("name"),
+            khelaghorId = player.getString("khelaghorId"),
+            teamName = team.getString("name"),
+            tournamentName = tournament.getString("name"),
+        )
+    }
+
+    suspend fun playerPassport(khelaghorId: String): ApiResult<PlayerPassportResult> = request {
+        val root = get("api/public/players/${encodePathSegment(khelaghorId.trim())}")
+        when (root.getString("status")) {
+            "MERGED" -> PlayerPassportResult.Merged(root.getString("canonicalKhelaghorId"))
+            "FOUND" -> {
+                val data = root.getJSONObject("passport")
+                val stats = data.getJSONObject("careerStats")
+                val matchRows = data.optJSONArray("recentMatches") ?: JSONArray()
+                val teamRows = data.optJSONArray("teams") ?: JSONArray()
+                val recentMatches = buildList {
+                    for (index in 0 until matchRows.length()) {
+                        val row = matchRows.getJSONObject(index)
+                        add(
+                            PlayerPassportMatch(
+                                matchId = row.getString("matchId"),
+                                matchNo = row.optInt("matchNo"),
+                                roundName = row.optString("roundName"),
+                                tournamentName = row.optString("tournamentName"),
+                                tournamentSlug = row.optString("tournamentSlug"),
+                                teamName = row.optString("teamName"),
+                                opponentName = row.nullableString("opponentName"),
+                                runs = row.optInt("runs"),
+                                ballsFaced = row.optInt("ballsFaced"),
+                                fours = row.optInt("fours"),
+                                sixes = row.optInt("sixes"),
+                                isOut = row.optBoolean("isOut"),
+                                wickets = row.optInt("wickets"),
+                                runsConceded = row.optInt("runsConceded"),
+                                ballsBowled = row.optInt("ballsBowled"),
+                                isMom = row.optBoolean("isMom"),
+                                dateIso = row.nullableString("dateIso"),
+                            ),
+                        )
+                    }
+                }
+                val teams = buildList {
+                    for (index in 0 until teamRows.length()) {
+                        val row = teamRows.getJSONObject(index)
+                        add(
+                            PlayerPassportTeam(
+                                teamName = row.optString("teamName"),
+                                tournamentName = row.optString("tournamentName"),
+                                tournamentSlug = row.optString("tournamentSlug"),
+                                jerseyNo = if (row.isNull("jerseyNo")) null else row.optInt("jerseyNo"),
+                                isCaptain = row.optBoolean("isCaptain"),
+                            ),
+                        )
+                    }
+                }
+                PlayerPassportResult.Found(
+                    PlayerPassport(
+                        id = data.getString("id"),
+                        khelaghorId = data.optString("khelaghorId"),
+                        name = data.optString("name"),
+                        username = data.nullableString("username"),
+                        photoUrl = data.nullableString("photoUrl"),
+                        district = data.nullableString("district"),
+                        upazila = data.nullableString("upazila"),
+                        area = data.nullableString("area"),
+                        playingRole = data.optString("playingRole"),
+                        battingStyle = data.nullableString("battingStyle"),
+                        bowlingStyle = data.nullableString("bowlingStyle"),
+                        isClaimed = data.optBoolean("isClaimed"),
+                        isAvailableForHire = data.optBoolean("isAvailableForHire"),
+                        requiresPhoneVerification = data.optBoolean("requiresPhoneVerification"),
+                        careerStats = PlayerCareerStats(
+                            matchesPlayed = stats.optInt("matchesPlayed"),
+                            runs = stats.optInt("runs"),
+                            ballsFaced = stats.optInt("ballsFaced"),
+                            fours = stats.optInt("fours"),
+                            sixes = stats.optInt("sixes"),
+                            highScore = stats.optInt("highScore"),
+                            highScoreNotOut = stats.optBoolean("highScoreNotOut"),
+                            wickets = stats.optInt("wickets"),
+                            bestBowlingWickets = if (stats.isNull("bestBowlingWickets")) null else stats.optInt("bestBowlingWickets"),
+                            bestBowlingRuns = if (stats.isNull("bestBowlingRuns")) null else stats.optInt("bestBowlingRuns"),
+                            catches = stats.optInt("catches"),
+                            runOuts = stats.optInt("runOuts"),
+                            stumpings = stats.optInt("stumpings"),
+                            momCount = stats.optInt("momCount"),
+                        ),
+                        recentMatches = recentMatches,
+                        teams = teams,
+                    ),
+                )
+            }
+            else -> throw IllegalStateException("খেলোয়াড়ের পাসপোর্টের উত্তর বোঝা যায়নি")
+        }
+    }
+
     suspend fun liveMatches(): ApiResult<List<LiveMatch>> = request {
         val rows = get("api/public/live-matches?limit=40").getJSONArray("matches")
         buildList { for (index in 0 until rows.length()) add(rows.getJSONObject(index).toLiveMatch()) }

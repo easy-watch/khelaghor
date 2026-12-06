@@ -34,6 +34,9 @@ fun KhelaghorApp(baseUrl: String) {
     var accountRetry by remember { mutableIntStateOf(0) }
     var tab by remember { mutableStateOf(Tab.HOME) }; var slug by remember { mutableStateOf<String?>(null) }; var matchId by remember { mutableStateOf<String?>(null) }
     var showRegistration by remember { mutableStateOf(false) }
+    var showCaptainSquad by remember { mutableStateOf(false) }
+    var showPlayerJoin by remember { mutableStateOf(false) }
+    var showPlayerPassport by remember { mutableStateOf(false) }
     var tournaments by remember { mutableStateOf(emptyList<Tournament>()) }; var matches by remember { mutableStateOf(emptyList<LiveMatch>()) }
     var detail by remember { mutableStateOf<TournamentDetail?>(null) }; var score by remember { mutableStateOf<LiveScore?>(null) }
     var loading by remember { mutableStateOf(false) }; var error by remember { mutableStateOf<String?>(null) }
@@ -98,9 +101,12 @@ fun KhelaghorApp(baseUrl: String) {
         tokenStore.clear(); mobileTokens = null; mobileAccount = null; accountError = null
     } }
     LaunchedEffect(matchId) { if (matchId != null) while (true) { delay(12_000); api.liveScore(matchId!!).data?.let { score = it } } }
-    BackHandler(slug != null || matchId != null || showRegistration) {
+    BackHandler(slug != null || matchId != null || showRegistration || showCaptainSquad || showPlayerJoin || showPlayerPassport) {
         when {
             showRegistration -> showRegistration = false
+            showCaptainSquad -> showCaptainSquad = false
+            showPlayerJoin -> showPlayerJoin = false
+            showPlayerPassport -> showPlayerPassport = false
             matchId != null -> matchId = null
             else -> slug = null
         }
@@ -111,14 +117,20 @@ fun KhelaghorApp(baseUrl: String) {
                     TopBar(
                         when {
                             showRegistration -> "দল নিবন্ধন"
+                            showCaptainSquad -> "ক্যাপ্টেন স্কোয়াড"
+                            showPlayerJoin -> "খেলোয়াড় যোগ দিন"
+                            showPlayerPassport -> "প্লেয়ার পাসপোর্ট"
                             slug != null -> detail?.tournament?.name ?: "টুর্নামেন্ট"
                             matchId != null -> "লাইভ স্কোর"
                             else -> "খেলাঘর"
                         },
-                        slug != null || matchId != null || showRegistration,
+                        slug != null || matchId != null || showRegistration || showCaptainSquad || showPlayerJoin || showPlayerPassport,
                         {
                             when {
                                 showRegistration -> showRegistration = false
+                                showCaptainSquad -> showCaptainSquad = false
+                                showPlayerJoin -> showPlayerJoin = false
+                                showPlayerPassport -> showPlayerPassport = false
                                 matchId != null -> matchId = null
                                 else -> slug = null
                             }
@@ -126,10 +138,16 @@ fun KhelaghorApp(baseUrl: String) {
                         ::refresh,
                     )
                 },
-                bottomBar = { if (slug == null && matchId == null) NavigationBar(containerColor = Color.White) { Tab.entries.forEach { item -> NavigationBarItem(tab == item, { tab = item }, icon = { Icon(item.icon, item.label) }, label = { Text(item.label) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = green, selectedTextColor = green, indicatorColor = Color(0xFFE5F3EA))) } } }
+                bottomBar = { if (slug == null && matchId == null && !showRegistration && !showCaptainSquad && !showPlayerJoin && !showPlayerPassport) NavigationBar(containerColor = Color.White) { Tab.entries.forEach { item -> NavigationBarItem(tab == item, { tab = item }, icon = { Icon(item.icon, item.label) }, label = { Text(item.label) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = green, selectedTextColor = green, indicatorColor = Color(0xFFE5F3EA))) } } }
             ) { padding ->
                 Box(Modifier.fillMaxSize().padding(padding)) {
                     when {
+                        showPlayerPassport -> PlayerPassportScreen(api = api, onBack = { showPlayerPassport = false })
+                        showPlayerJoin -> PlayerJoinScreen(api = api, onBack = { showPlayerJoin = false })
+                        showCaptainSquad -> CaptainSquadScreen(
+                            api = api,
+                            onBack = { showCaptainSquad = false },
+                        )
                         showRegistration && slug != null -> PublicTeamRegistrationScreen(
                             tournamentSlug = slug.orEmpty(),
                             tournamentName = detail?.tournament?.name.orEmpty(),
@@ -144,7 +162,11 @@ fun KhelaghorApp(baseUrl: String) {
                             showRegistration = true
                         }
                         matchId != null -> ScoreScreen(score, loading, error, ::refresh)
-                        tab == Tab.HOME -> HomeScreen(tournaments.take(4), matches.take(3), loading, error, ::refresh, { tab = Tab.TOURNAMENTS }, { tab = Tab.LIVE }, { slug = it }, { matchId = it })
+                        tab == Tab.HOME -> HomeScreen(
+                            tournaments.take(4), matches.take(3), loading, error, ::refresh,
+                            { tab = Tab.TOURNAMENTS }, { tab = Tab.LIVE }, { slug = it }, { matchId = it },
+                            { showCaptainSquad = true }, { showPlayerJoin = true }, { showPlayerPassport = true },
+                        )
                         tab == Tab.TOURNAMENTS -> DirectoryScreen(tournaments, loading, error, query, completed, { query = it }, { completed = it }, ::refresh) { slug = it }
                         tab == Tab.LIVE -> LiveScreen(matches, loading, error, ::refresh, { matchId = it }, { slug = it })
                         tab == Tab.ORGANIZER -> OrganizerScreen(

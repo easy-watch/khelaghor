@@ -38,6 +38,116 @@ data class PublicTeamRegistrationResult(
     val approvalStatus: String,
 )
 
+data class CaptainSquadPlayer(
+    val playerId: String?,
+    val khelaghorId: String?,
+    val name: String,
+    val area: String,
+    val playingRole: String,
+    val jerseyNo: Int?,
+    val isCaptain: Boolean,
+    val isMinor: Boolean,
+)
+
+data class CaptainSquadContext(
+    val joinCode: String,
+    val teamName: String,
+    val tournamentName: String,
+    val approvalStatus: String,
+    val isLocked: Boolean,
+    val maxPlayers: Int,
+    val players: List<CaptainSquadPlayer>,
+)
+
+data class CaptainSquadSave(val message: String, val count: Int)
+
+data class PlayerJoinContext(
+    val teamName: String,
+    val tournamentName: String,
+    val approvalStatus: String,
+    val registrationOpen: Boolean,
+    val squadCount: Int,
+    val maxPlayers: Int,
+    val isLocked: Boolean,
+)
+
+data class PlayerJoinResult(
+    val playerName: String,
+    val khelaghorId: String,
+    val teamName: String,
+    val tournamentName: String,
+)
+
+data class PlayerCareerStats(
+    val matchesPlayed: Int,
+    val runs: Int,
+    val ballsFaced: Int,
+    val fours: Int,
+    val sixes: Int,
+    val highScore: Int,
+    val highScoreNotOut: Boolean,
+    val wickets: Int,
+    val bestBowlingWickets: Int?,
+    val bestBowlingRuns: Int?,
+    val catches: Int,
+    val runOuts: Int,
+    val stumpings: Int,
+    val momCount: Int,
+)
+
+data class PlayerPassportMatch(
+    val matchId: String,
+    val matchNo: Int,
+    val roundName: String,
+    val tournamentName: String,
+    val tournamentSlug: String,
+    val teamName: String,
+    val opponentName: String?,
+    val runs: Int,
+    val ballsFaced: Int,
+    val fours: Int,
+    val sixes: Int,
+    val isOut: Boolean,
+    val wickets: Int,
+    val runsConceded: Int,
+    val ballsBowled: Int,
+    val isMom: Boolean,
+    val dateIso: String?,
+)
+
+data class PlayerPassportTeam(
+    val teamName: String,
+    val tournamentName: String,
+    val tournamentSlug: String,
+    val jerseyNo: Int?,
+    val isCaptain: Boolean,
+)
+
+data class PlayerPassport(
+    val id: String,
+    val khelaghorId: String,
+    val name: String,
+    val username: String?,
+    val photoUrl: String?,
+    val district: String?,
+    val upazila: String?,
+    val area: String?,
+    val playingRole: String,
+    val battingStyle: String?,
+    val bowlingStyle: String?,
+    val isClaimed: Boolean,
+    val isAvailableForHire: Boolean,
+    val requiresPhoneVerification: Boolean,
+    val careerStats: PlayerCareerStats,
+    val recentMatches: List<PlayerPassportMatch>,
+    val teams: List<PlayerPassportTeam>,
+)
+
+sealed interface PlayerPassportResult {
+    data class Found(val passport: PlayerPassport) : PlayerPassportResult
+    data class Merged(val canonicalKhelaghorId: String) : PlayerPassportResult
+}
+
 data class Fixture(
     val id: String,
     val matchNo: Int,
