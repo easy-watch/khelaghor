@@ -8,7 +8,9 @@ import {
   ChevronDown,
   LogOut,
   PlusCircle,
+  ShieldCheck,
   Trophy,
+  User,
 } from "lucide-react";
 
 export interface OrganizerProfileUser {
@@ -19,6 +21,7 @@ export interface OrganizerProfileUser {
 
 interface OrganizerProfileMenuProps {
   user: OrganizerProfileUser;
+  isFounder?: boolean;
 }
 
 function getInitials(name?: string | null, fallback = "আ"): string {
@@ -37,7 +40,7 @@ function getFirstName(name: string | null | undefined, fallback: string): string
  * Accessible organizer profile dropdown menu with Escape & outside-click dismissal,
  * quick organizer navigation links, and server-action sign-out.
  */
-export function OrganizerProfileMenu({ user }: OrganizerProfileMenuProps) {
+export function OrganizerProfileMenu({ user, isFounder = false }: OrganizerProfileMenuProps) {
   const dict = useDict();
   const locale = useLocale();
   const [isOpen, setIsOpen] = useState(false);
@@ -132,6 +135,26 @@ export function OrganizerProfileMenu({ user }: OrganizerProfileMenuProps) {
 
           {/* Navigation Links */}
           <div className="p-1.5 space-y-0.5">
+            <Link
+              href="/profile"
+              role="menuitem"
+              onClick={() => setIsOpen(false)}
+              className="min-h-[44px] flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            >
+              <User className="size-4 text-emerald-600 shrink-0" />
+              <span className="truncate">{dict.organizerHeader.profile}</span>
+            </Link>
+            {isFounder && (
+              <Link
+                href="/profile?tab=provider"
+                role="menuitem"
+                onClick={() => setIsOpen(false)}
+                className="min-h-[44px] flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              >
+                <ShieldCheck className="size-4 text-emerald-600 shrink-0" />
+                <span className="truncate">{dict.organizerHeader.provider}</span>
+              </Link>
+            )}
             <Link
               href="/organizer"
               role="menuitem"

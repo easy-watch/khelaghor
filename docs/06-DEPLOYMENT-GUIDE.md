@@ -222,15 +222,19 @@ application; native packaging does not make the server-rendered app offline.
 
 ### Native Android organizer login
 
-The native Compose app uses Credential Manager Google sign-in and a separate mobile session (the browser Auth.js cookie is not shared). Before deploying/releasing:
+The Android WebView shell uses Credential Manager Google sign-in on `/organizer/login`. After native Google verification, the app exchanges its mobile access token for an Auth.js-compatible, `HttpOnly` WebView cookie. The cookie is bound to the active mobile session and becomes unauthorized when that session is revoked; it is not shared with Chrome or another browser. Before deploying/releasing:
 
-1. Apply the additive Prisma migration with `npm run db:migrate:deploy` after reviewing the target database. It creates `MobileSession`; do not seed or reset production data.
+1. Apply the additive Prisma migration with `npm run db:migrate:deploy` after reviewing the target database. It creates the mobile session and one-time nonce tables; do not seed or reset production data.
 2. Confirm Vercel has `AUTH_SECRET` (32+ random characters), `AUTH_GOOGLE_ID`, and `MOBILE_GOOGLE_SERVER_CLIENT_ID` set (the latter must be the same Web OAuth client ID). Mobile Google ID tokens are verified server-side against this audience; email-only account linking is rejected.
 3. Configure a Google OAuth **Web application** client ID and Android OAuth clients for package `com.khelaghor`. Register the debug SHA-1 from `cd android && ./gradlew signingReport`, the release upload-key SHA-1, and the Play App Signing SHA-1. The Android sign-in property must use the Web/server client ID, never its client secret.
 4. Build with `ANDROID_HOME="$HOME/Android/Sdk" ANDROID_SDK_ROOT="$HOME/Android/Sdk" android/gradlew -p android :app:assembleDebug -PKHELAGHOR_GOOGLE_SERVER_CLIENT_ID=<web-client-id>.apps.googleusercontent.com`.
-5. Test sign-in on a physical device, confirm only active OWNER tournaments are listed, verify access-token refresh, and logout. Mobile logout revokes that device's session only; it does not log out the website browser.
+5. Test sign-in from the WebView organizer login page on a physical device, confirm the organizer dashboard opens without leaving the app, verify protected-page access and session expiry/revocation, then sign out. Chrome/browser sessions remain independent.
 
 Mobile refresh tokens are random, stored only as hashes on the server, rotated on refresh, and revocable on replay/logout. Android encrypts tokens using an AES-GCM key in Android Keystore.
+
+The Android app handles `/join/{code}`, `/squad/{code}`, and `/register/{slug}` as verified HTTPS App Links. Set the optional Vercel variable `ANDROID_APP_LINK_SHA256_CERTS` to a comma-separated list of SHA-256 certificate fingerprints for the debug, release/upload, and Play App Signing certificates. Obtain local fingerprints with `cd android && ./gradlew signingReport`; the association is served at `/.well-known/assetlinks.json`. Without matching fingerprints, links continue to open in a browser and Android domain verification will not succeed.
+
+The native WebView bridge routes `window.print()` to Android Print Manager, opens the system file picker for web uploads, sends HTTP(S) downloads to Android Downloads, saves WebP cards and offline JSON backups under `Downloads/Khelaghor` on Android 10+ (older releases use app-specific Downloads storage), and provides Android's text/image share sheet. File bridge payloads are limited to supported image/JSON/text data URLs up to 12 MiB. The scorer uses the website's IndexedDB and service worker; open scorer pages online once before relying on offline cache, then verify event persistence and reconnect sync in airplane mode on a physical device.
 
 Before each Android sync or release build:
 

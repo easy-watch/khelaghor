@@ -186,7 +186,10 @@ export async function softDeleteTournament(
 /**
  * Retrieves all tournaments managed by the authenticated organizer.
  */
-export async function getOrganizerTournaments(userId: string) {
+export async function getOrganizerTournaments(
+  userId: string,
+  options: { ownerOnly?: boolean } = {},
+) {
   return db.tournament.findMany({
     where: {
       deletedAt: null,
@@ -194,6 +197,7 @@ export async function getOrganizerTournaments(userId: string) {
         some: {
           userId,
           isActive: true,
+          role: options.ownerOnly ? "OWNER" : undefined,
         },
       },
     },

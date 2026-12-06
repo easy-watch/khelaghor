@@ -87,18 +87,22 @@ export async function signInMobileWithGoogle(idToken: string, nonce: string) {
   return { user, ...await createMobileSession(user.id) };
 }
 
-export async function authenticateMobileAccessToken(token: string) {
+export async function authenticateMobileAccessSession(token: string) {
   try {
     const { payload } = await jwtVerify(token, accessSecret(), { issuer: JWT_ISSUER, audience: JWT_AUDIENCE, algorithms: ["HS256"] });
     if (typeof payload.sub !== "string" || typeof payload.sid !== "string") return null;
     const session = await db.mobileSession.findFirst({
       where: { id: payload.sid, userId: payload.sub, revokedAt: null, expiresAt: { gt: new Date() } },
-      select: { userId: true },
+      select: { id: true, userId: true },
     });
-    return session?.userId ?? null;
+    return session ? { userId: session.userId, sessionId: session.id } : null;
   } catch {
     return null;
   }
+}
+
+export async function authenticateMobileAccessToken(token: string) {
+  return (await authenticateMobileAccessSession(token))?.userId ?? null;
 }
 
 export async function rotateMobileRefreshToken(refreshToken: string) {

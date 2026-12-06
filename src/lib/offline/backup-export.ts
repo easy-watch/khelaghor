@@ -1,5 +1,6 @@
 import { createOfflineMatchStore, OfflineMatchStore } from "./indexeddb-store";
 import type { MatchEventsBackupPayload } from "./types";
+import { saveBlobToAndroid } from "@/lib/android-bridge";
 
 export interface ExportMatchEventsResult {
   json: string;
@@ -99,15 +100,25 @@ export async function downloadMatchEventsBackup(
 
   if (typeof document !== "undefined" && typeof URL !== "undefined") {
     const blob = new Blob([result.json], { type: "application/json;charset=utf-8" });
-    const objectUrl = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = objectUrl;
-    link.download = result.filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    if (window.KhelaghorAndroid) {
+      void saveBlobToAndroid(blob, result.filename).then((saved) => {
+        if (!saved) downloadBackupInBrowser(blob, result.filename);
+      }).catch(() => downloadBackupInBrowser(blob, result.filename));
+    } else {
+      downloadBackupInBrowser(blob, result.filename);
+    }
   }
 
   return result;
+}
+
+function downloadBackupInBrowser(blob: Blob, filename: string): void {
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }

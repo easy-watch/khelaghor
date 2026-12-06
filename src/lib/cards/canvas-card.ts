@@ -1,5 +1,6 @@
 import { formatDigits } from "@/lib/i18n/config";
 import { type Locale } from "@/lib/i18n/config";
+import { saveBlobToAndroid } from "@/lib/android-bridge";
 
 export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 630;
@@ -1911,10 +1912,21 @@ export function exportCanvasToDataUrl(
  */
 export function downloadWebpBlob(blob: Blob, filename: string): void {
   if (typeof window === "undefined") return;
+  const safeFilename = filename.endsWith(".webp") ? filename : `${filename}.webp`;
+  if (window.KhelaghorAndroid) {
+    void saveBlobToAndroid(blob, safeFilename).then((saved) => {
+      if (!saved) downloadWebpInBrowser(blob, safeFilename);
+    }).catch(() => downloadWebpInBrowser(blob, safeFilename));
+    return;
+  }
+  downloadWebpInBrowser(blob, safeFilename);
+}
+
+function downloadWebpInBrowser(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = filename.endsWith(".webp") ? filename : `${filename}.webp`;
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

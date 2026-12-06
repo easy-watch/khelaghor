@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useDict, useLocale } from "@/components/i18n/locale-provider";
+import { RequestAccessButton } from "@/components/organizer/request-access-button";
 import { formatDigits, formatLocalizedDate } from "@/lib/i18n/config";
 import {
   Trophy,
@@ -296,7 +297,7 @@ export function OrganizerDashboardClient({ tournaments, canCreateTournament }: O
                 : dict.organizerDashboard.createPermissionHint}
             </p>
           </div>
-          {canCreateTournament && (
+          {canCreateTournament ? (
             <Link
               href="/organizer/tournaments/new"
               className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold px-5 shadow-xs transition-colors"
@@ -304,6 +305,8 @@ export function OrganizerDashboardClient({ tournaments, canCreateTournament }: O
               <Plus className="size-4" />
               <span>{dict.tournament.createTournament}</span>
             </Link>
+          ) : (
+            <RequestAccessButton />
           )}
         </div>
       ) : filteredTournaments.length === 0 ? (

@@ -32,6 +32,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { trackPublicEvent } from "@/lib/analytics/analytics-client";
+import { blobToDataUrl } from "@/lib/android-bridge";
 
 export type CardType = "FIXTURE" | "DAY_FIXTURES" | "RESULT" | "CHAMPION" | "POINTS_TABLE" | "PLAYER";
 
@@ -221,6 +222,17 @@ export function ShareCardModal({
       const file = new File([blob], "khelaghor-card.webp", {
         type: "image/webp",
       });
+
+      if (window.KhelaghorAndroid) {
+        if (forceWhatsApp) {
+          if (window.KhelaghorAndroid.shareText("WhatsApp", shareText, shareUrl)) return;
+        } else {
+          const dataUrl = await blobToDataUrl(blob);
+          if (window.KhelaghorAndroid.shareImageDataUrl("খেলাঘর কার্ড", `${shareText} ${shareUrl}`, file.name, dataUrl)) {
+            return;
+          }
+        }
+      }
 
       // Try native file sharing first if supported
       if (!forceWhatsApp && navigator.canShare && navigator.canShare({ files: [file] })) {

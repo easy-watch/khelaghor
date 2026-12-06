@@ -6,7 +6,7 @@ import { canCreateTournament } from "@/lib/auth/tournament-permission";
 import { getServerLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/config";
 import CreateTournamentWizardPage from "./wizard";
-import { RequestAccessButton } from "./request-access-button";
+import { RequestAccessButton } from "@/components/organizer/request-access-button";
 
 async function CreateTournamentContent() {
   const session = await auth();
@@ -26,7 +26,7 @@ async function CreateTournamentContent() {
           <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
             {dict.founder.permissionRequiredDescription}
           </p>
-          <RequestAccessButton locale={locale} />
+          <RequestAccessButton />
           <Link
             href="/organizer"
             className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white hover:bg-emerald-500"

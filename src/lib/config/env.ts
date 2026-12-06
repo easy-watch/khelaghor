@@ -63,6 +63,10 @@ const environmentSchema = z
     NEXTAUTH_SECRET: secretMin32.optional(),
     AUTH_GOOGLE_ID: nonEmpty.optional(),
     MOBILE_GOOGLE_SERVER_CLIENT_ID: nonEmpty.optional(),
+    ANDROID_APP_LINK_SHA256_CERTS: z.string().trim().refine(
+      (value) => value.split(",").every((fingerprint) => /^(?:[A-Fa-f0-9]{2}:){31}[A-Fa-f0-9]{2}$/.test(fingerprint.trim())),
+      "must be a comma-separated list of SHA-256 certificate fingerprints",
+    ).optional(),
     GOOGLE_CLIENT_ID: nonEmpty.optional(),
     AUTH_GOOGLE_SECRET: nonEmpty.optional(),
     GOOGLE_CLIENT_SECRET: nonEmpty.optional(),

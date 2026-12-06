@@ -70,6 +70,37 @@ data class OrganizerTournament(
     val teamCount: Int,
     val matchCount: Int,
     val liveMatchCount: Int,
+    val publicRegistrationOpen: Boolean = false,
+)
+
+data class ManagedTeam(
+    val id: String,
+    val name: String,
+    val approvalStatus: String,
+    val squadLocked: Boolean,
+    val squadCount: Int,
+    val registrationOrder: Int?,
+)
+
+data class ManagedFixture(
+    val matchNo: Int,
+    val roundNumber: Int,
+    val roundName: String,
+    val teamA: String?,
+    val teamB: String?,
+    val status: String,
+    val isBye: Boolean,
+)
+
+data class FixtureTeamOption(
+    val id: String,
+    val name: String,
+)
+
+data class TournamentFixtures(
+    val maxRoundNumber: Int,
+    val matches: List<ManagedFixture>,
+    val eligibleTeams: List<FixtureTeamOption> = emptyList(),
 )
 
 data class MobileAccount(val user: MobileUser, val tournaments: List<OrganizerTournament>)

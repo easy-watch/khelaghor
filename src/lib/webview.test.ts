@@ -44,6 +44,13 @@ describe("detectEmbeddedWebView", () => {
     expect(res.isWebView).toBe(true);
   });
 
+  it("does not classify the first-party Khelaghor Android WebView as a third-party embedded browser", () => {
+    const result = detectEmbeddedWebView(
+      "Mozilla/5.0 (Linux; Android 14; Pixel) wv Version/4.0 Chrome/122.0.0.0 KhelaghorAndroid/3.0"
+    );
+    expect(result.isWebView).toBe(false);
+  });
+
   it("returns false for standard mobile Chrome browser (clean Android Chrome)", () => {
     const chromeAndroidUa =
       "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.6261.90 Mobile Safari/537.36";

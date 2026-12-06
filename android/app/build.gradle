@@ -4,6 +4,8 @@ plugins {
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
+def configuredAppUrl = project.findProperty('KHELAGHOR_API_BASE_URL') ?: 'https://khelaghor-zeta.vercel.app'
+
 android {
     namespace = 'com.khelaghor.app'
     compileSdk 36
@@ -15,7 +17,7 @@ android {
         versionCode 2
         versionName '2.0.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        buildConfigField 'String', 'API_BASE_URL', '"' + (project.findProperty('KHELAGHOR_API_BASE_URL') ?: 'https://khelaghor-zeta.vercel.app') + '/"'
+        buildConfigField 'String', 'API_BASE_URL', '"' + configuredAppUrl + '/"'
         buildConfigField 'String', 'GOOGLE_SERVER_CLIENT_ID', '"' + (project.findProperty('KHELAGHOR_GOOGLE_SERVER_CLIENT_ID') ?: '') + '"'
     }
 

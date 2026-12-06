@@ -55,6 +55,104 @@ class KhelaghorRepository(
         MobileAccount(root.getJSONObject("user").toMobileUser(), tournaments)
     }
 
+    suspend fun organizerTournaments(accessToken: String): ApiResult<List<OrganizerTournament>> = request {
+        val rows = getAuthenticated("api/mobile/organizer/tournaments", accessToken).getJSONArray("tournaments")
+        buildList { for (index in 0 until rows.length()) add(rows.getJSONObject(index).toOrganizerTournament()) }
+    }
+
+    suspend fun createOrganizerTournament(accessToken: String, payload: JSONObject): ApiResult<OrganizerTournament> = request {
+        postAuthenticated("api/mobile/organizer/tournaments", payload, accessToken)
+            .getJSONObject("tournament").toOrganizerTournament()
+    }
+
+    suspend fun updateOrganizerTournament(accessToken: String, tournamentId: String, payload: JSONObject): ApiResult<OrganizerTournament> = request {
+        postPatchAuthenticated("api/mobile/organizer/tournaments/${encodePathSegment(tournamentId)}", payload, accessToken)
+            .getJSONObject("tournament").toOrganizerTournament()
+    }
+
+    suspend fun organizerTeams(accessToken: String, tournamentId: String): ApiResult<List<ManagedTeam>> = request {
+        val rows = getAuthenticated("api/mobile/organizer/tournaments/${encodePathSegment(tournamentId)}/teams", accessToken)
+            .getJSONArray("teams")
+        buildList {
+            for (index in 0 until rows.length()) {
+                val row = rows.getJSONObject(index)
+                add(ManagedTeam(
+                    id = row.getString("id"),
+                    name = row.getString("name"),
+                    approvalStatus = row.optString("approvalStatus"),
+                    squadLocked = row.optBoolean("squadLocked"),
+                    squadCount = row.optJSONObject("_count")?.optInt("squad") ?: 0,
+                    registrationOrder = if (row.isNull("registrationOrder")) null else row.optInt("registrationOrder"),
+                ))
+            }
+        }
+    }
+
+    suspend fun bulkAddOrganizerTeams(accessToken: String, tournamentId: String, teamNamesText: String): ApiResult<Int> = request {
+        postAuthenticated(
+            "api/mobile/organizer/tournaments/${encodePathSegment(tournamentId)}/teams",
+            JSONObject().put("teamNamesText", teamNamesText),
+            accessToken,
+        ).optInt("count")
+    }
+
+    suspend fun updateOrganizerTeam(
+        accessToken: String,
+        tournamentId: String,
+        teamId: String,
+        payload: JSONObject,
+    ): ApiResult<Unit> = request {
+        patchAuthenticated(
+            "api/mobile/organizer/tournaments/${encodePathSegment(tournamentId)}/teams/${encodePathSegment(teamId)}",
+            payload,
+            accessToken,
+        )
+        Unit
+    }
+
+    suspend fun organizerFixtures(accessToken: String, tournamentId: String): ApiResult<TournamentFixtures> = request {
+        val root = getAuthenticated("api/mobile/organizer/tournaments/${encodePathSegment(tournamentId)}/fixtures", accessToken)
+        val rounds = root.optJSONArray("rounds") ?: JSONArray()
+        val eligibleRows = root.optJSONArray("eligibleTeams") ?: JSONArray()
+        val eligibleTeams = buildList {
+            for (index in 0 until eligibleRows.length()) {
+                val team = eligibleRows.getJSONObject(index)
+                add(FixtureTeamOption(team.getString("id"), team.getString("name")))
+            }
+        }
+        val matches = buildList {
+            for (roundIndex in 0 until rounds.length()) {
+                val round = rounds.getJSONObject(roundIndex)
+                val rows = round.optJSONArray("matches") ?: JSONArray()
+                for (matchIndex in 0 until rows.length()) {
+                    val row = rows.getJSONObject(matchIndex)
+                    add(ManagedFixture(
+                        matchNo = row.optInt("matchNo"),
+                        roundNumber = row.optInt("roundNumber", round.optInt("roundNumber")),
+                        roundName = row.optString("roundName", round.optString("roundName")),
+                        teamA = row.optJSONObject("teamA")?.optString("name")?.takeIf(String::isNotBlank),
+                        teamB = row.optJSONObject("teamB")?.optString("name")?.takeIf(String::isNotBlank),
+                        status = row.optString("status"),
+                        isBye = row.optBoolean("isBye"),
+                    ))
+                }
+            }
+        }
+        TournamentFixtures(root.optInt("maxRoundNumber"), matches, eligibleTeams)
+    }
+
+    suspend fun generateOrganizerFixtures(
+        accessToken: String,
+        tournamentId: String,
+        payload: JSONObject,
+    ): ApiResult<Int> = request {
+        postAuthenticated(
+            "api/mobile/organizer/tournaments/${encodePathSegment(tournamentId)}/fixtures",
+            payload,
+            accessToken,
+        ).optInt("matchCount")
+    }
+
     suspend fun tournaments(query: String = "", status: String = "ONGOING"): ApiResult<List<Tournament>> = request {
         val path = buildString {
             append("api/public/tournaments?limit=60&status=$status")
@@ -113,6 +211,33 @@ class KhelaghorRepository(
     private fun getAuthenticated(path: String, accessToken: String): JSONObject = requestJson(path, "GET", null, accessToken)
 
     private fun postAuthenticated(path: String, payload: JSONObject, accessToken: String): JSONObject = requestJson(path, "POST", payload, accessToken)
+    private fun postPatchAuthenticated(path: String, payload: JSONObject, accessToken: String): JSONObject = requestJson(path, "PATCH", payload, accessToken)
+    private fun patchAuthenticated(path: String, payload: JSONObject, accessToken: String): JSONObject = requestJson(path, "PATCH", payload, accessToken)
+
+    private fun requestSetCookie(path: String, method: String, accessToken: String): String {
+        val connection = URL(baseUrl.trimEnd('/') + "/" + path).openConnection() as HttpURLConnection
+        connection.requestMethod = method
+        connection.connectTimeout = 12_000
+        connection.readTimeout = 15_000
+        connection.setRequestProperty("Accept", "application/json")
+        connection.setRequestProperty("Authorization", "Bearer $accessToken")
+        connection.setRequestProperty("User-Agent", "Khelaghor-Android/3.0")
+        try {
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) {
+                val json = runCatching { JSONObject(body) }.getOrNull()
+                val message = json?.optString("error")
+                throw ApiHttpException(code, "[$code] ${message?.takeIf(String::isNotBlank) ?: "ওয়েব লগইন সম্পন্ন করা যায়নি"}")
+            }
+            return connection.getHeaderField("Set-Cookie")
+                ?.takeIf(String::isNotBlank)
+                ?: throw IllegalStateException("সার্ভার ওয়েব লগইন সেশন পাঠায়নি")
+        } finally {
+            connection.disconnect()
+        }
+    }
 
     private fun requestJson(path: String, method: String, payload: JSONObject?, accessToken: String?): JSONObject {
         val connection = URL(baseUrl.trimEnd('/') + "/" + path).openConnection() as HttpURLConnection
@@ -147,6 +272,25 @@ class KhelaghorRepository(
     private fun JSONObject.toMobileUser() = MobileUser(
         id = getString("id"), name = optString("name"), email = nullableString("email"), avatarUrl = nullableString("avatarUrl"),
     )
+
+    private fun JSONObject.toOrganizerTournament(): OrganizerTournament {
+        val count = optJSONObject("_count")
+        return OrganizerTournament(
+            id = getString("id"),
+            slug = getString("slug"),
+            name = getString("name"),
+            format = optString("format"),
+            status = optString("status"),
+            district = nullableString("district"),
+            upazila = nullableString("upazila"),
+            groundName = nullableString("groundName") ?: nullableString("venue"),
+            startDate = nullableString("startDate"),
+            teamCount = optInt("teamCount", count?.optInt("teams") ?: 0),
+            matchCount = optInt("matchCount", count?.optInt("matches") ?: 0),
+            liveMatchCount = optInt("liveMatchCount"),
+            publicRegistrationOpen = optBoolean("publicRegistrationOpen"),
+        )
+    }
 
     private fun JSONObject.toMobileTokens() = MobileSessionTokens(
         accessToken = getString("accessToken"), refreshToken = getString("refreshToken"), expiresIn = optLong("expiresIn", 900),

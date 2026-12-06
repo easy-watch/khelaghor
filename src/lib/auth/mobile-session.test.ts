@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { verifyIdToken, nonceUpdateMany, userFindUnique, userUpdate, userCreate, sessionCreate } = vi.hoisted(() => ({
-  verifyIdToken: vi.fn(), nonceUpdateMany: vi.fn(), userFindUnique: vi.fn(), userUpdate: vi.fn(), userCreate: vi.fn(), sessionCreate: vi.fn(),
+const { verifyIdToken, nonceUpdateMany, userFindUnique, userUpdate, userCreate, sessionCreate, sessionFindFirst } = vi.hoisted(() => ({
+  verifyIdToken: vi.fn(), nonceUpdateMany: vi.fn(), userFindUnique: vi.fn(), userUpdate: vi.fn(), userCreate: vi.fn(), sessionCreate: vi.fn(), sessionFindFirst: vi.fn(),
 }));
 vi.mock("google-auth-library", () => ({ OAuth2Client: class { verifyIdToken = verifyIdToken; } }));
 vi.mock("@/lib/db", () => ({ db: {
   user: { findUnique: userFindUnique, update: userUpdate, create: userCreate },
-  mobileSession: { create: sessionCreate },
+  mobileSession: { create: sessionCreate, findFirst: sessionFindFirst },
   mobileAuthNonce: { updateMany: nonceUpdateMany },
 } }));
 
-import { signInMobileWithGoogle, verifyMobileGoogleIdToken } from "./mobile-session";
+import { authenticateMobileAccessSession, createMobileSession, signInMobileWithGoogle, verifyMobileGoogleIdToken } from "./mobile-session";
 
 describe("native Google authentication", () => {
   beforeEach(() => {
@@ -40,5 +40,26 @@ describe("native Google authentication", () => {
     await expect(signInMobileWithGoogle("token", "once")).resolves.toEqual({ error: "GOOGLE_IDENTITY_INVALID" });
     expect(userFindUnique).not.toHaveBeenCalled();
     expect(sessionCreate).not.toHaveBeenCalled();
+  });
+
+  it("binds a web-session credential to an active mobile session so revocation invalidates it", async () => {
+    sessionCreate.mockResolvedValueOnce({ id: "mobile-session-1" });
+    const issued = await createMobileSession("user-1");
+    sessionFindFirst.mockResolvedValueOnce({ id: "mobile-session-1", userId: "user-1" });
+
+    await expect(authenticateMobileAccessSession(issued.accessToken)).resolves.toEqual({
+      userId: "user-1",
+      sessionId: "mobile-session-1",
+    });
+    expect(sessionFindFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        id: "mobile-session-1",
+        userId: "user-1",
+        revokedAt: null,
+      }),
+    }));
+
+    sessionFindFirst.mockResolvedValueOnce(null);
+    await expect(authenticateMobileAccessSession(issued.accessToken)).resolves.toBeNull();
   });
 });

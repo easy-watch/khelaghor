@@ -68,6 +68,22 @@ describe("production environment validation", () => {
     ).not.toThrow();
   });
 
+  it("accepts configured Android App Links fingerprints and rejects malformed values", () => {
+    const fingerprint = "AA:".repeat(31) + "AA";
+    expect(() =>
+      validateProductionEnv({
+        ...validProductionEnv,
+        ANDROID_APP_LINK_SHA256_CERTS: `${fingerprint},${fingerprint}`,
+      })
+    ).not.toThrow();
+    expect(() =>
+      validateProductionEnv({
+        ...validProductionEnv,
+        ANDROID_APP_LINK_SHA256_CERTS: "not-a-certificate-fingerprint",
+      })
+    ).toThrow(/ANDROID_APP_LINK_SHA256_CERTS/);
+  });
+
   it("validates only production runtime, not builds, dev, or explicit skips", () => {
     expect(shouldValidateProductionEnv({ NODE_ENV: "production" })).toBe(true);
     expect(

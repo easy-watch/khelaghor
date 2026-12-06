@@ -33,6 +33,11 @@ export function detectEmbeddedWebView(
 
   const ua = userAgent;
 
+  // The first-party Android app owns this WebView and does not need the browser fallback banner.
+  if (/\bKhelaghorAndroid\/\d+(?:\.\d+)*\b/i.test(ua)) {
+    return { isWebView: false };
+  }
+
   // Facebook App
   if (/\bFBAN\b|\bFBAV\b/i.test(ua)) {
     return { isWebView: true, appName: "Facebook" };

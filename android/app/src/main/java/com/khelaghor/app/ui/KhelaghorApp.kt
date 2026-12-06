@@ -18,11 +18,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private enum class Tab(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    HOME("হোম", Icons.Default.Home), TOURNAMENTS("টুর্নামেন্ট", Icons.Default.EmojiEvents), LIVE("লাইভ স্কোর", Icons.Default.SportsCricket), PROFILE("প্রোফাইল", Icons.Default.Person)
+    HOME("হোম", Icons.Default.Home), TOURNAMENTS("টুর্নামেন্ট", Icons.Default.EmojiEvents), LIVE("লাইভ স্কোর", Icons.Default.SportsCricket), ORGANIZER("আয়োজক", Icons.Default.ManageAccounts), PROFILE("প্রোফাইল", Icons.Default.Person)
 }
 
 @Composable
-fun KhelaghorApp() {
+fun KhelaghorApp(baseUrl: String) {
     val api = remember { KhelaghorRepository() }
     val context = LocalContext.current
     val tokenStore = remember { SecureTokenStore(context) }
@@ -100,18 +100,41 @@ fun KhelaghorApp() {
     BackHandler(slug != null || matchId != null) { if (matchId != null) matchId = null else slug = null }
     MaterialTheme(colorScheme = lightColorScheme(primary = green, background = canvas, surface = Color.White)) {
         Scaffold(containerColor = canvas,
-            topBar = { TopBar(when { slug != null -> detail?.tournament?.name ?: "টুর্নামেন্ট"; matchId != null -> "লাইভ স্কোর"; else -> "খেলাঘর" }, slug != null || matchId != null, { if (matchId != null) matchId = null else slug = null }, ::refresh) },
-            bottomBar = { if (slug == null && matchId == null) NavigationBar(containerColor = Color.White) { Tab.entries.forEach { item -> NavigationBarItem(tab == item, { tab = item }, icon = { Icon(item.icon, item.label) }, label = { Text(item.label) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = green, selectedTextColor = green, indicatorColor = Color(0xFFE5F3EA))) } } }
-        ) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding)) {
-                when {
-                    slug != null -> TournamentScreen(detail, loading, error, ::refresh) { matchId = it }
-                    matchId != null -> ScoreScreen(score, loading, error, ::refresh)
-                    tab == Tab.HOME -> HomeScreen(tournaments.take(4), matches.take(3), loading, error, ::refresh, { tab = Tab.TOURNAMENTS }, { tab = Tab.LIVE }, { slug = it }, { matchId = it })
-                    tab == Tab.TOURNAMENTS -> DirectoryScreen(tournaments, loading, error, query, completed, { query = it }, { completed = it }, ::refresh) { slug = it }
-                    tab == Tab.LIVE -> LiveScreen(matches, loading, error, ::refresh, { matchId = it }, { slug = it })
-                    else -> ProfileScreen(mobileAccount, accountLoading, accountError, ::signInOrganizer, ::signOutOrganizer, { accountRetry++ }) { slug = it }
-                }
+                topBar = {
+                    TopBar(
+                        when {
+                            slug != null -> detail?.tournament?.name ?: "টুর্নামেন্ট"
+                            matchId != null -> "লাইভ স্কোর"
+                            else -> "খেলাঘর"
+                        },
+                        slug != null || matchId != null,
+                        { if (matchId != null) matchId = null else slug = null },
+                        ::refresh,
+                    )
+                },
+                bottomBar = { if (slug == null && matchId == null) NavigationBar(containerColor = Color.White) { Tab.entries.forEach { item -> NavigationBarItem(tab == item, { tab = item }, icon = { Icon(item.icon, item.label) }, label = { Text(item.label) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = green, selectedTextColor = green, indicatorColor = Color(0xFFE5F3EA))) } } }
+            ) { padding ->
+                Box(Modifier.fillMaxSize().padding(padding)) {
+                    when {
+                        slug != null -> TournamentScreen(detail, loading, error, ::refresh) { matchId = it }
+                        matchId != null -> ScoreScreen(score, loading, error, ::refresh)
+                        tab == Tab.HOME -> HomeScreen(tournaments.take(4), matches.take(3), loading, error, ::refresh, { tab = Tab.TOURNAMENTS }, { tab = Tab.LIVE }, { slug = it }, { matchId = it })
+                        tab == Tab.TOURNAMENTS -> DirectoryScreen(tournaments, loading, error, query, completed, { query = it }, { completed = it }, ::refresh) { slug = it }
+                        tab == Tab.LIVE -> LiveScreen(matches, loading, error, ::refresh, { matchId = it }, { slug = it })
+                        tab == Tab.ORGANIZER -> OrganizerScreen(
+                            mobileTokens,
+                            onTokensRotated = { rotated ->
+                                tokenStore.save(rotated)
+                                mobileTokens = com.khelaghor.app.data.StoredMobileTokens(
+                                    rotated.accessToken,
+                                    rotated.refreshToken,
+                                    System.currentTimeMillis() + rotated.expiresIn * 1000,
+                                )
+                            },
+                            onSignIn = { tab = Tab.PROFILE },
+                        )
+                        else -> ProfileScreen(mobileAccount, accountLoading, accountError, ::signInOrganizer, ::signOutOrganizer, { accountRetry++ }) { slug = it }
+                    }
             }
         }
     }

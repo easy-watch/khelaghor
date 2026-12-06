@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Plus, Trophy } from "lucide-react";
 import { auth } from "@/auth";
+import { isFounderEmail } from "@/lib/auth/founder";
 import { getDictionary, DEFAULT_LOCALE } from "@/lib/i18n/config";
 import { getServerLocale } from "@/lib/i18n/server";
 import { buttonVariants } from "@/components/ui/button";
@@ -59,6 +60,7 @@ async function HeaderInner() {
                 email: session.user.email,
                 image: session.user.image,
               }}
+              isFounder={isFounderEmail(session.user.email)}
             />
           </>
         ) : (

@@ -20,6 +20,7 @@ declare module "@auth/core/jwt" {
   interface JWT {
     id?: string;
     userId?: string;
+    mobileSessionId?: string;
   }
 }
 
@@ -89,6 +90,21 @@ export const { handlers, signIn, signOut, auth } = NextAuth(() => {
       },
 
       async jwt({ token, user }) {
+        if (typeof token.mobileSessionId === "string") {
+          const userId = (token.userId || token.id) as string | undefined;
+          if (!userId) return {};
+          const activeMobileSession = await db.mobileSession.findFirst({
+            where: {
+              id: token.mobileSessionId,
+              userId,
+              revokedAt: null,
+              expiresAt: { gt: new Date() },
+            },
+            select: { id: true },
+          });
+          if (!activeMobileSession) return {};
+        }
+
         // Cache token.userId / token.id: avoid DB hits on every request once hydrated
         if (!token.id || !token.userId || user) {
           const rawEmail = user?.email || (token.email as string | undefined);
