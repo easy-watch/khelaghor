@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const now = new Date();
-    const [rateLimitBuckets, analyticsEvents, expiredScorerLinks] = await Promise.all([
+    const [rateLimitBuckets, analyticsEvents, expiredScorerLinks, expiredNonces, staleMobileSessions] = await Promise.all([
       db.rateLimitBucket.deleteMany({
         where: { expiresAt: { lt: new Date(now.getTime() - 60 * 60 * 1000) } },
       }),
@@ -41,6 +41,17 @@ export async function GET(request: NextRequest) {
           pinTokenHash: null,
         },
       }),
+      db.mobileAuthNonce.deleteMany({
+        where: { expiresAt: { lt: now } },
+      }),
+      db.mobileSession.deleteMany({
+        where: {
+          OR: [
+            { expiresAt: { lt: now } },
+            { revokedAt: { lt: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000) } },
+          ],
+        },
+      }),
     ]);
 
     return NextResponse.json({
@@ -49,6 +60,8 @@ export async function GET(request: NextRequest) {
         rateLimitBuckets: rateLimitBuckets.count,
         analyticsEvents: analyticsEvents.count,
         expiredScorerLinks: expiredScorerLinks.count,
+        expiredNonces: expiredNonces.count,
+        staleMobileSessions: staleMobileSessions.count,
       },
     });
   } catch (error) {

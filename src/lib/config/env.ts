@@ -62,6 +62,7 @@ const environmentSchema = z
     AUTH_SECRET: secretMin32.optional(),
     NEXTAUTH_SECRET: secretMin32.optional(),
     AUTH_GOOGLE_ID: nonEmpty.optional(),
+    MOBILE_GOOGLE_SERVER_CLIENT_ID: nonEmpty.optional(),
     GOOGLE_CLIENT_ID: nonEmpty.optional(),
     AUTH_GOOGLE_SECRET: nonEmpty.optional(),
     GOOGLE_CLIENT_SECRET: nonEmpty.optional(),

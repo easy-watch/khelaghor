@@ -10,6 +10,8 @@ vi.mock("@/lib/db", () => ({
     rateLimitBucket: { deleteMany },
     analyticsEvent: { deleteMany },
     tournamentStaff: { updateMany },
+    mobileAuthNonce: { deleteMany },
+    mobileSession: { deleteMany },
   },
 }));
 vi.mock("@prisma/client", () => ({ StaffRole: { SCORER: "SCORER" } }));
@@ -51,7 +53,7 @@ describe("/api/cron/cleanup", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(deleteMany).toHaveBeenCalledTimes(2);
+    expect(deleteMany).toHaveBeenCalledTimes(4);
     expect(updateMany).toHaveBeenCalledWith({
       where: {
         role: "SCORER",
@@ -70,5 +72,7 @@ describe("/api/cron/cleanup", () => {
     const payload = await response.json();
     expect(payload.success).toBe(true);
     expect(payload.deleted.expiredScorerLinks).toBe(0);
+    expect(payload.deleted.expiredNonces).toBe(0);
+    expect(payload.deleted.staleMobileSessions).toBe(0);
   });
 });

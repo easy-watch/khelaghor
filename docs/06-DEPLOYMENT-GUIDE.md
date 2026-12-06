@@ -58,6 +58,15 @@ NEXTAUTH_URL="https://khelaghor-zeta.vercel.app"
 AUTH_GOOGLE_ID="your-google-oauth-client-id.apps.googleusercontent.com"
 AUTH_GOOGLE_SECRET="GOCSPX-your-google-client-secret"
 
+# Mobile Google sign-in verifies the native Google ID token against this Web/server client ID.
+# Set this Vercel variable to the same OAuth Web client ID (AUTH_GOOGLE_ID is the fallback).
+# The native client ID is public configuration; never put the Google client secret in Android.
+# Android build: -PKHELAGHOR_GOOGLE_SERVER_CLIENT_ID=<web-client-id>.apps.googleusercontent.com
+# Register Android OAuth clients for applicationId com.khelaghor.app with each signing SHA-1:
+# debug: cd android && ./gradlew signingReport; release/Play: add upload-key AND Play App Signing fingerprints.
+# Add the Web client ID to Android's authorized JavaScript origins / audiences as required by Google Auth Platform.
+
+
 # ---------------------------------------------------------------------------
 # Cloudflare R2 Object Storage (Zero Egress Bandwidth)
 # ---------------------------------------------------------------------------
@@ -209,6 +218,19 @@ not a compiled Next.js application. This means Android availability depends on
 the selected HTTPS origin, its DNS/TLS, Vercel, and the application's database.
 If the origin is unavailable, the Android app cannot provide the web
 application; native packaging does not make the server-rendered app offline.
+
+
+### Native Android organizer login
+
+The native Compose app uses Credential Manager Google sign-in and a separate mobile session (the browser Auth.js cookie is not shared). Before deploying/releasing:
+
+1. Apply the additive Prisma migration with `npm run db:migrate:deploy` after reviewing the target database. It creates `MobileSession`; do not seed or reset production data.
+2. Confirm Vercel has `AUTH_SECRET` (32+ random characters), `AUTH_GOOGLE_ID`, and `MOBILE_GOOGLE_SERVER_CLIENT_ID` set (the latter must be the same Web OAuth client ID). Mobile Google ID tokens are verified server-side against this audience; email-only account linking is rejected.
+3. Configure a Google OAuth **Web application** client ID and Android OAuth clients for package `com.khelaghor`. Register the debug SHA-1 from `cd android && ./gradlew signingReport`, the release upload-key SHA-1, and the Play App Signing SHA-1. The Android sign-in property must use the Web/server client ID, never its client secret.
+4. Build with `ANDROID_HOME="$HOME/Android/Sdk" ANDROID_SDK_ROOT="$HOME/Android/Sdk" android/gradlew -p android :app:assembleDebug -PKHELAGHOR_GOOGLE_SERVER_CLIENT_ID=<web-client-id>.apps.googleusercontent.com`.
+5. Test sign-in on a physical device, confirm only active OWNER tournaments are listed, verify access-token refresh, and logout. Mobile logout revokes that device's session only; it does not log out the website browser.
+
+Mobile refresh tokens are random, stored only as hashes on the server, rotated on refresh, and revocable on replay/logout. Android encrypts tokens using an AES-GCM key in Android Keystore.
 
 Before each Android sync or release build:
 

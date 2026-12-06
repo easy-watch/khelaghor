@@ -119,6 +119,7 @@ model User {
   playerProfile   Player?
   tournaments     Tournament[]      @relation("CreatedTournaments")
   staffRoles      TournamentStaff[]
+  mobileSessions  MobileSession[]
   analyticsEvents AnalyticsEvent[]
 }
 
@@ -238,6 +239,32 @@ model TournamentStaff {
   @@unique([tournamentId, userId])
   @@index([tournamentId])
   @@index([scopedMatchId])
+}
+
+model MobileAuthNonce {
+  id        String   @id @default(cuid())
+  nonceHash String   @unique
+  expiresAt DateTime
+  consumedAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+}
+
+model MobileSession {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id])
+  familyId         String
+  refreshTokenHash String   @unique
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime @default(now())
+  lastUsedAt       DateTime @default(now())
+
+  @@index([userId, familyId, revokedAt, expiresAt])
+  @@index([familyId, revokedAt, expiresAt])
+  @@index([expiresAt])
 }
 
 model TournamentTeam {
