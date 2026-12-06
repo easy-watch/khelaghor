@@ -439,6 +439,7 @@ data class ScoringTeam(
 data class ScoringInnings(
     val inningsNo: Int,
     val battingTeamId: String,
+    val bowlingTeamId: String,
     val runs: Int,
     val wickets: Int,
     val oversFormatted: String,
@@ -450,6 +451,16 @@ data class ScoringInnings(
     val needsBatterIn: Boolean,
     val needsBowlerChange: Boolean,
     val isCompleted: Boolean,
+    val availableBatterIds: List<String>,
+)
+
+data class ScoringRules(
+    val ballsPerOver: Int,
+    val oversPerInnings: Int,
+    val wideRuns: Int,
+    val wideRebowl: Boolean,
+    val noBallRuns: Int,
+    val noBallRebowl: Boolean,
 )
 
 data class ScoringContext(
@@ -457,8 +468,10 @@ data class ScoringContext(
     val status: String,
     val scorerEpoch: Int,
     val lastSequenceNo: Int,
+    val currentInningsNo: Int,
     val teamA: ScoringTeam,
     val teamB: ScoringTeam,
+    val rules: ScoringRules,
     val lineup: List<ScoringPlayer>,
     val innings: ScoringInnings?,
 )

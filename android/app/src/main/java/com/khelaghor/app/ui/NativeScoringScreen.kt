@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import com.khelaghor.app.data.KhelaghorRepository
 import com.khelaghor.app.data.MobileSessionTokens
 import com.khelaghor.app.data.ScoringContext
+import com.khelaghor.app.data.ScoringInnings
 import com.khelaghor.app.data.ScoringPlayer
 import com.khelaghor.app.data.StoredMobileTokens
 import kotlinx.coroutines.launch
@@ -38,6 +39,17 @@ internal fun NativeScoringScreen(
     var strikerId by remember(matchId) { mutableStateOf<String?>(null) }
     var nonStrikerId by remember(matchId) { mutableStateOf<String?>(null) }
     var bowlerId by remember(matchId) { mutableStateOf<String?>(null) }
+    var extraMode by remember(matchId) { mutableStateOf<String?>(null) }
+    var extraRunsRan by remember(matchId) { mutableIntStateOf(0) }
+    var extraRunsOffBat by remember(matchId) { mutableIntStateOf(0) }
+    var penaltyRuns by remember(matchId) { mutableIntStateOf(1) }
+    var wicketMode by remember(matchId) { mutableStateOf(false) }
+    var wicketExtraType by remember(matchId) { mutableStateOf("NONE") }
+    var wicketType by remember(matchId) { mutableStateOf("BOWLED") }
+    var dismissedPlayerId by remember(matchId) { mutableStateOf<String?>(null) }
+    var fielderId by remember(matchId) { mutableStateOf<String?>(null) }
+    var wicketRunsRan by remember(matchId) { mutableIntStateOf(0) }
+    var crossedOnWicket by remember(matchId) { mutableStateOf(false) }
     BackHandler(onBack = onBack)
 
     suspend fun loadScoringContext() {
@@ -145,47 +157,420 @@ internal fun NativeScoringScreen(
                 val innings = current.innings
                 if (innings.isCompleted) {
                     Text("এই ইনিংস শেষ হয়েছে। পরের ইনিংস শুরু করার ধাপ পরবর্তী আপডেটে আসবে।", color = muted)
-                } else if (innings.needsBatterIn || innings.needsBowlerChange) {
-                    Text("নতুন ব্যাটার বা বোলার নির্বাচন প্রয়োজন। এই নির্বাচন native scorer-এ পরবর্তী ধাপে যোগ হবে।", color = muted)
+                } else if (innings.needsBatterIn) {
+                    BatterEntry(
+                        context = current,
+                        innings = innings,
+                        enabled = !saving && !loading,
+                        onSelect = { playerId ->
+                            val event = JSONObject()
+                                .put("clientUuid", UUID.randomUUID().toString())
+                                .put("eventKind", "BATTER_IN")
+                                .put("sequenceNo", current.lastSequenceNo + 1)
+                                .put("scorerEpoch", current.scorerEpoch)
+                                .put("inningsNo", innings.inningsNo)
+                                .put("incomingPlayerId", playerId)
+                            submitEvents(JSONArray().put(event))
+                        },
+                    )
+                } else if (innings.needsBowlerChange) {
+                    BowlerEntry(
+                        context = current,
+                        innings = innings,
+                        enabled = !saving && !loading,
+                        onSelect = { playerId ->
+                            val event = JSONObject()
+                                .put("clientUuid", UUID.randomUUID().toString())
+                                .put("eventKind", "BOWLER_CHANGE")
+                                .put("sequenceNo", current.lastSequenceNo + 1)
+                                .put("scorerEpoch", current.scorerEpoch)
+                                .put("inningsNo", innings.inningsNo)
+                                .put("bowlerId", playerId)
+                            submitEvents(JSONArray().put(event))
+                        },
+                    )
                 } else {
-                    SectionTitle("বল যোগ করুন")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(0, 1, 2, 3, 4, 6).forEach { runs ->
-                            Button(
-                                enabled = !saving && !loading,
-                                onClick = {
-                                    val sequenceNo = current.lastSequenceNo + 1
-                                    val isBoundary = runs == 4 || runs == 6
-                                    val event = JSONObject()
-                                        .put("clientUuid", UUID.randomUUID().toString())
-                                        .put("eventKind", "BALL")
-                                        .put("sequenceNo", sequenceNo)
-                                        .put("scorerEpoch", current.scorerEpoch)
-                                        .put("inningsNo", innings.inningsNo)
-                                        .put("overNo", innings.currentOverNo)
-                                        .put("ballInOver", innings.currentBallInOver + 1)
-                                        .put("strikerId", innings.strikerId)
-                                        .put("nonStrikerId", innings.nonStrikerId)
-                                        .put("bowlerId", innings.bowlerId)
-                                        .put("runsOffBat", runs)
-                                        .put("runsRan", if (isBoundary) 0 else runs)
-                                        .put("extraType", "NONE")
-                                        .put("extraRuns", 0)
-                                        .put("isLegalDelivery", true)
-                                        .put("isWicket", false)
-                                        .put("isBoundary", isBoundary)
-                                    submitEvents(JSONArray().put(event))
-                                },
-                            ) { Text(runs.toString()) }
-                        }
-                    }
-                    Text("এখানে এখন সাধারণ ০–৬ রানের বল অনলাইনে সংরক্ষণ হয়।", color = muted, style = MaterialTheme.typography.bodySmall)
+                    ScoringControls(
+                        context = current,
+                        innings = innings,
+                        enabled = !saving && !loading,
+                        extraMode = extraMode,
+                        onExtraMode = {
+                            extraMode = it
+                            extraRunsRan = if (it == "BYE" || it == "LEG_BYE") 1 else 0
+                            extraRunsOffBat = 0
+                        },
+                        extraRunsRan = extraRunsRan,
+                        onExtraRunsRan = { extraRunsRan = it },
+                        extraRunsOffBat = extraRunsOffBat,
+                        onExtraRunsOffBat = {
+                            extraRunsOffBat = it
+                            extraRunsRan = if (it == 4 || it == 6) 0 else it
+                        },
+                        penaltyRuns = penaltyRuns,
+                        onPenaltyRuns = { penaltyRuns = it },
+                        wicketMode = wicketMode,
+                        onWicketMode = {
+                            wicketMode = it
+                            if (it) {
+                                dismissedPlayerId = innings.strikerId
+                                fielderId = null
+                                wicketRunsRan = 0
+                                crossedOnWicket = false
+                            }
+                        },
+                        wicketExtraType = wicketExtraType,
+                        onWicketExtraType = {
+                            wicketExtraType = it
+                            val allowed = allowedWicketTypes(it)
+                            if (wicketType !in allowed) wicketType = allowed.first()
+                            dismissedPlayerId = null
+                            wicketRunsRan = 0
+                        },
+                        wicketType = wicketType,
+                        onWicketType = { wicketType = it; dismissedPlayerId = null },
+                        dismissedPlayerId = dismissedPlayerId ?: innings.strikerId,
+                        onDismissedPlayer = { dismissedPlayerId = it },
+                        fielderId = fielderId,
+                        onFielder = { fielderId = it },
+                        wicketRunsRan = wicketRunsRan,
+                        onWicketRunsRan = { wicketRunsRan = it },
+                        crossedOnWicket = crossedOnWicket,
+                        onCrossedOnWicket = { crossedOnWicket = it },
+                        onSubmit = { details, outPlayerId, selectedFielderId, crossed ->
+                            submitEvents(
+                                JSONArray().put(
+                                    current.ballEvent(
+                                        innings,
+                                        details,
+                                        outPlayerId,
+                                        selectedFielderId,
+                                        crossed,
+                                    ),
+                                ),
+                            )
+                            extraMode = null
+                            wicketMode = false
+                            dismissedPlayerId = null
+                            fielderId = null
+                            wicketRunsRan = 0
+                            crossedOnWicket = false
+                        },
+                        onSubmitPenalty = {
+                            val event = JSONObject()
+                                .put("clientUuid", UUID.randomUUID().toString())
+                                .put("eventKind", "BALL")
+                                .put("sequenceNo", current.lastSequenceNo + 1)
+                                .put("scorerEpoch", current.scorerEpoch)
+                                .put("inningsNo", innings.inningsNo)
+                                .put("extraType", "PENALTY")
+                                .put("extraRuns", penaltyRuns)
+                            submitEvents(JSONArray().put(event))
+                            extraMode = null
+                        },
+                    )
                 }
             }
         }
         if (saving) LinearProgressIndicator(Modifier.fillMaxWidth(), color = green)
     }
 }
+
+@Composable
+private fun ScoringControls(
+    context: ScoringContext,
+    innings: ScoringInnings,
+    enabled: Boolean,
+    extraMode: String?,
+    onExtraMode: (String?) -> Unit,
+    extraRunsRan: Int,
+    onExtraRunsRan: (Int) -> Unit,
+    extraRunsOffBat: Int,
+    onExtraRunsOffBat: (Int) -> Unit,
+    penaltyRuns: Int,
+    onPenaltyRuns: (Int) -> Unit,
+    wicketMode: Boolean,
+    onWicketMode: (Boolean) -> Unit,
+    wicketExtraType: String,
+    onWicketExtraType: (String) -> Unit,
+    wicketType: String,
+    onWicketType: (String) -> Unit,
+    dismissedPlayerId: String?,
+    onDismissedPlayer: (String) -> Unit,
+    fielderId: String?,
+    onFielder: (String) -> Unit,
+    wicketRunsRan: Int,
+    onWicketRunsRan: (Int) -> Unit,
+    crossedOnWicket: Boolean,
+    onCrossedOnWicket: (Boolean) -> Unit,
+    onSubmit: (ScoringBallDetails, String?, String?, Boolean) -> Unit,
+    onSubmitPenalty: () -> Unit,
+) {
+    val allPlayers = context.lineup
+    val bowlingPlayers = allPlayers.filter { it.teamId == innings.bowlingTeamId }
+    val battersAtCrease = listOfNotNull(innings.strikerId, innings.nonStrikerId).distinct()
+    val effectiveDismissedPlayerId = dismissedPlayerId
+        ?.takeIf { it in battersAtCrease }
+        ?: innings.strikerId
+    val allowedWickets = allowedWicketTypes(wicketExtraType)
+    if (!wicketMode && extraMode == null) {
+        SectionTitle("বল যোগ করুন")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(0, 1, 2, 3, 4, 6).forEach { runs ->
+                Button(
+                    enabled = enabled,
+                    onClick = {
+                        val boundary = runs == 4 || runs == 6
+                        onSubmit(
+                            buildScoringBallDetails("NONE", runsOffBat = runs, runsRan = if (boundary) 0 else runs, rules = context.rules),
+                            null,
+                            null,
+                            false,
+                        )
+                    },
+                ) { Text(runs.toString()) }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("WIDE", "NO_BALL", "BYE", "LEG_BYE").forEach { kind ->
+                FilterChip(
+                    selected = false,
+                    onClick = { onExtraMode(kind) },
+                    enabled = enabled,
+                    label = { Text(kind.replace('_', ' ')) },
+                )
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(enabled = enabled, onClick = { onExtraMode("PENALTY") }) { Text("পেনাল্টি") }
+            OutlinedButton(enabled = enabled, onClick = { onWicketMode(true) }) { Text("উইকেট") }
+        }
+    }
+
+    if (extraMode != null) {
+        SectionTitle(if (extraMode == "PENALTY") "পেনাল্টি রান" else "অতিরিক্ত বল")
+        if (extraMode == "NO_BALL") {
+            Text("ব্যাট থেকে রান", color = ink)
+            ChoiceRow(listOf(0, 1, 2, 3, 4, 6), extraRunsOffBat, enabled, onExtraRunsOffBat)
+        }
+        if (extraMode != "PENALTY") {
+            Text("দৌড়ে নেওয়া রান", color = ink)
+            ChoiceRow((0..4).toList(), extraRunsRan, enabled, onExtraRunsRan)
+        } else {
+            Text("পেনাল্টি রান", color = ink)
+            ChoiceRow((1..5).toList(), penaltyRuns, enabled, onPenaltyRuns)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(enabled = enabled, onClick = {
+                if (extraMode == "PENALTY") {
+                    onSubmitPenalty()
+                } else {
+                    val details = buildScoringBallDetails(
+                        extraType = extraMode,
+                        runsOffBat = extraRunsOffBat,
+                        runsRan = extraRunsRan,
+                        rules = context.rules,
+                    )
+                    onSubmit(
+                        details,
+                        null,
+                        null,
+                        false,
+                    )
+                }
+            }) { Text(if (extraMode == "PENALTY") "পেনাল্টি যোগ" else "বল সংরক্ষণ") }
+            TextButton(onClick = { onExtraMode(null) }) { Text("বাতিল") }
+        }
+    }
+
+    if (wicketMode) {
+        SectionTitle("উইকেটের তথ্য")
+        Text("ডেলিভারির ধরন", color = ink)
+        ChoiceChipRow(
+            listOf("NONE", "WIDE", "NO_BALL", "BYE", "LEG_BYE"),
+            wicketExtraType,
+            enabled,
+            onWicketExtraType,
+        )
+        Text("উইকেটের ধরন", color = ink)
+        ChoiceChipRow(
+            allowedWickets,
+            wicketType,
+            enabled,
+            onWicketType,
+            mapOf(
+                "BOWLED" to "বোল্ড",
+                "CAUGHT" to "ক্যাচ",
+                "RUN_OUT" to "রান আউট",
+                "STUMPED" to "স্টাম্পড",
+                "LBW" to "এলবিডব্লিউ",
+                "HIT_WICKET" to "হিট উইকেট",
+                "OTHER" to "অন্যান্য",
+            ),
+        )
+        if (!isStrikerOnlyWicket(wicketType)) {
+            Text("আউট ব্যাটার", color = ink)
+            ChoiceChipRow(
+                battersAtCrease,
+                effectiveDismissedPlayerId.orEmpty(),
+                enabled,
+                onDismissedPlayer,
+                context.lineup.filter { it.id in battersAtCrease }.associate { it.id to it.name },
+            )
+        }
+        if (wicketType in setOf("CAUGHT", "RUN_OUT", "STUMPED")) {
+            Text("ফিল্ডার (ঐচ্ছিক)", color = ink)
+            ChoiceChipRow(
+                listOf("") + bowlingPlayers.map { it.id },
+                fielderId.orEmpty(),
+                enabled,
+                { onFielder(it.takeIf(String::isNotBlank).orEmpty()) },
+                bowlingPlayers.associate { it.id to it.name } + ("" to "নির্বাচন নেই"),
+            )
+        }
+        if (wicketType == "RUN_OUT") {
+            Text("দৌড়ে নেওয়া রান", color = ink)
+            ChoiceRow((0..3).toList(), wicketRunsRan, enabled, onWicketRunsRan)
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Checkbox(checked = crossedOnWicket, onCheckedChange = onCrossedOnWicket, enabled = enabled)
+                Text("উইকেটের আগে ব্যাটাররা ক্রস করেছে", color = ink)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                enabled = enabled && effectiveDismissedPlayerId != null,
+                onClick = {
+                    val details = buildScoringBallDetails(
+                        extraType = wicketExtraType,
+                        wicketType = wicketType,
+                        runsRan = wicketRunsRan,
+                        rules = context.rules,
+                    )
+                    val outId = if (isStrikerOnlyWicket(wicketType)) innings.strikerId else effectiveDismissedPlayerId
+                    onSubmit(
+                        details,
+                        outId,
+                        fielderId,
+                        wicketType == "RUN_OUT" && crossedOnWicket,
+                    )
+                },
+            ) { Text("উইকেট সংরক্ষণ") }
+            TextButton(onClick = { onWicketMode(false) }) { Text("বাতিল") }
+        }
+    }
+}
+
+@Composable
+private fun ChoiceRow(
+    values: List<Int>,
+    selected: Int,
+    enabled: Boolean,
+    onSelected: (Int) -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        values.forEach { value ->
+            FilterChip(
+                selected = value == selected,
+                onClick = { onSelected(value) },
+                enabled = enabled,
+                label = { Text(value.toString()) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChoiceChipRow(
+    values: List<String>,
+    selected: String,
+    enabled: Boolean,
+    onSelected: (String) -> Unit,
+    labels: Map<String, String> = emptyMap(),
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        values.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { value ->
+                    FilterChip(
+                        selected = value == selected,
+                        onClick = { onSelected(value) },
+                        enabled = enabled,
+                        label = { Text(labels[value] ?: value.replace('_', ' ').ifBlank { "নির্বাচন নেই" }) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BatterEntry(
+    context: ScoringContext,
+    innings: ScoringInnings,
+    enabled: Boolean,
+    onSelect: (String) -> Unit,
+) {
+    var selected by remember(innings.inningsNo, innings.wickets) { mutableStateOf<String?>(null) }
+    val available = context.lineup.filter { it.id in innings.availableBatterIds }
+    SectionTitle("পরের ব্যাটার")
+    if (available.isEmpty()) {
+        Text("আর কোনো ব্যাটার নির্বাচনযোগ্য নেই।", color = muted)
+    } else {
+        PlayerPicker("ব্যাটার", available, selected) { selected = it }
+        Button(
+            enabled = enabled && selected != null,
+            onClick = { selected?.let(onSelect) },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("ব্যাটার crease-এ আনুন") }
+    }
+}
+
+@Composable
+private fun BowlerEntry(
+    context: ScoringContext,
+    innings: ScoringInnings,
+    enabled: Boolean,
+    onSelect: (String) -> Unit,
+) {
+    var selected by remember(innings.inningsNo, innings.currentOverNo) { mutableStateOf<String?>(null) }
+    val bowlers = context.lineup.filter { it.teamId == innings.bowlingTeamId }
+    SectionTitle("নতুন বোলার")
+    PlayerPicker("বোলার", bowlers, selected) { selected = it }
+    Button(
+        enabled = enabled && selected != null,
+        onClick = { selected?.let(onSelect) },
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text("বোলার নিশ্চিত করুন") }
+}
+
+private fun ScoringContext.ballEvent(
+    innings: ScoringInnings,
+    details: ScoringBallDetails,
+    outPlayerId: String?,
+    fielderId: String?,
+    crossedOnWicket: Boolean,
+): JSONObject = JSONObject()
+    .put("clientUuid", UUID.randomUUID().toString())
+    .put("eventKind", "BALL")
+    .put("sequenceNo", lastSequenceNo + 1)
+    .put("scorerEpoch", scorerEpoch)
+    .put("inningsNo", innings.inningsNo)
+    .put("overNo", innings.currentOverNo)
+    .put("ballInOver", innings.currentBallInOver + 1)
+    .put("strikerId", innings.strikerId)
+    .put("nonStrikerId", innings.nonStrikerId)
+    .put("bowlerId", innings.bowlerId)
+    .put("runsOffBat", details.runsOffBat)
+    .put("runsRan", details.runsRan)
+    .put("extraType", details.extraType)
+    .put("extraRuns", details.extraRuns)
+    .put("isLegalDelivery", details.isLegalDelivery)
+    .put("isWicket", details.isWicket)
+    .put("wicketType", details.wicketType)
+    .put("outPlayerId", outPlayerId)
+    .put("fielderId", fielderId)
+    .put("crossedOnWicket", crossedOnWicket)
+    .put("isBoundary", details.isBoundary)
 
 @Composable
 private fun InningsSetup(

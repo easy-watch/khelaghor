@@ -279,10 +279,27 @@ class KhelaghorRepository(
         val lineupRows = root.optJSONArray("lineup") ?: JSONArray()
         val eventRows = root.optJSONArray("events") ?: JSONArray()
         val state = root.getJSONObject("state")
+        val rules = root.optJSONObject("rules") ?: JSONObject()
+        val lineup = buildList {
+            for (index in 0 until lineupRows.length()) {
+                val row = lineupRows.getJSONObject(index)
+                add(ScoringPlayer(row.getString("playerId"), row.getString("teamId"), row.optString("playerName")))
+            }
+        }
         val innings = state.optJSONObject("currentInnings")?.let { row ->
+            val battingCard = row.optJSONArray("battingCard") ?: JSONArray()
+            val unavailableBatterIds = buildSet {
+                for (index in 0 until battingCard.length()) {
+                    val batter = battingCard.getJSONObject(index)
+                    if (batter.optBoolean("isOut") || batter.optBoolean("isAtCrease")) {
+                        add(batter.optString("playerId"))
+                    }
+                }
+            }
             ScoringInnings(
                 inningsNo = row.optInt("inningsNo"),
                 battingTeamId = row.optString("battingTeamId"),
+                bowlingTeamId = row.optString("bowlingTeamId"),
                 runs = row.optInt("runs"),
                 wickets = row.optInt("wickets"),
                 oversFormatted = row.optString("oversFormatted"),
@@ -294,23 +311,32 @@ class KhelaghorRepository(
                 needsBatterIn = row.optBoolean("needsBatterIn"),
                 needsBowlerChange = row.optBoolean("needsBowlerChange"),
                 isCompleted = row.optBoolean("isCompleted"),
+                availableBatterIds = lineup
+                    .asSequence()
+                    .filter { it.teamId == row.optString("battingTeamId") && it.id !in unavailableBatterIds }
+                    .map { it.id }
+                    .toList(),
             )
         }
         ScoringContext(
             matchId = match.getString("id"),
             status = state.optString("status", match.optString("status")),
             scorerEpoch = match.optInt("scorerEpoch"),
+            currentInningsNo = state.optInt("currentInningsNo", innings?.inningsNo ?: 0),
             lastSequenceNo = buildList {
                 for (index in 0 until eventRows.length()) add(eventRows.getJSONObject(index).optInt("sequenceNo"))
             }.maxOrNull() ?: 0,
             teamA = ScoringTeam(teamA.getString("id"), teamA.optString("name")),
             teamB = ScoringTeam(teamB.getString("id"), teamB.optString("name")),
-            lineup = buildList {
-                for (index in 0 until lineupRows.length()) {
-                    val row = lineupRows.getJSONObject(index)
-                    add(ScoringPlayer(row.getString("playerId"), row.getString("teamId"), row.optString("playerName")))
-                }
-            },
+            rules = ScoringRules(
+                ballsPerOver = rules.optInt("ballsPerOver", 6),
+                oversPerInnings = rules.optInt("oversPerInnings", 8),
+                wideRuns = rules.optInt("wideRuns", 1),
+                wideRebowl = rules.optBoolean("wideRebowl", true),
+                noBallRuns = rules.optInt("noBallRuns", 1),
+                noBallRebowl = rules.optBoolean("noBallRebowl", true),
+            ),
+            lineup = lineup,
             innings = innings,
         )
     }
