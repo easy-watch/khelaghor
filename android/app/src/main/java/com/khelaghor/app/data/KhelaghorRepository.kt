@@ -83,6 +83,7 @@ class KhelaghorRepository(
                     squadLocked = row.optBoolean("squadLocked"),
                     squadCount = row.optJSONObject("_count")?.optInt("squad") ?: 0,
                     registrationOrder = if (row.isNull("registrationOrder")) null else row.optInt("registrationOrder"),
+                    groupName = row.nullableString("groupName"),
                 ))
             }
         }
@@ -140,6 +141,49 @@ class KhelaghorRepository(
             }
         }
         TournamentFixtures(root.optInt("maxRoundNumber"), matches, eligibleTeams)
+    }
+
+    suspend fun organizerGroups(accessToken: String, tournamentId: String): ApiResult<OrganizerGroupContext> = request {
+        val root = getAuthenticated("api/mobile/organizer/tournaments/${encodePathSegment(tournamentId)}/groups", accessToken)
+        val groupRows = root.optJSONArray("groups") ?: JSONArray()
+        val groups = buildList {
+            for (index in 0 until groupRows.length()) {
+                val row = groupRows.getJSONObject(index)
+                val standingRows = row.optJSONArray("standings") ?: JSONArray()
+                val standings = buildList {
+                    for (standingIndex in 0 until standingRows.length()) {
+                        val standing = standingRows.getJSONObject(standingIndex)
+                        add(OrganizerGroupStanding(
+                            teamId = standing.optString("teamId"),
+                            teamName = standing.optString("teamName"),
+                            shortName = standing.optString("shortName"),
+                            played = standing.optInt("played"),
+                            won = standing.optInt("won"),
+                            lost = standing.optInt("lost"),
+                            tied = standing.optInt("tied"),
+                            noResult = standing.optInt("noResult"),
+                            points = standing.optInt("points"),
+                            formattedNrr = standing.optString("formattedNrr"),
+                            rank = standing.optInt("rank"),
+                        ))
+                    }
+                }
+                add(OrganizerGroup(row.optString("groupName"), row.optString("formattedGroupName"), standings))
+            }
+        }
+        OrganizerGroupContext(
+            groups = groups,
+            totalApprovedTeams = root.optInt("totalApprovedTeams"),
+            totalGroupMatches = root.optInt("totalGroupMatches"),
+            completedGroupMatches = root.optInt("completedGroupMatches"),
+            hasKnockoutStarted = root.optBoolean("hasKnockoutStarted"),
+            canAdvanceKnockout = root.optBoolean("canAdvanceKnockout"),
+        )
+    }
+
+    suspend fun organizerGroupAction(accessToken: String, tournamentId: String, payload: JSONObject): ApiResult<String> = request {
+        postAuthenticated("api/mobile/organizer/tournaments/${encodePathSegment(tournamentId)}/groups", payload, accessToken)
+            .optString("message")
     }
 
     suspend fun quickResultContext(accessToken: String, tournamentId: String, matchId: String): ApiResult<QuickResultContext> = request {

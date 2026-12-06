@@ -15,11 +15,13 @@ import com.khelaghor.app.data.FixtureTeamOption
 import com.khelaghor.app.data.KhelaghorRepository
 import com.khelaghor.app.data.ManagedFixture
 import com.khelaghor.app.data.ManagedTeam
+import com.khelaghor.app.data.OrganizerGroupContext
 import com.khelaghor.app.data.MobileSessionTokens
 import com.khelaghor.app.data.OrganizerTournament
 import com.khelaghor.app.data.StoredMobileTokens
 import com.khelaghor.app.data.TournamentFixtures
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 import org.json.JSONObject
 
 private val fixtureModes = listOf("REGISTRATION_ORDER", "DIGITAL_LOTTERY", "MANUAL")
@@ -35,6 +37,8 @@ internal fun TournamentManagementScreen(
     val scope = rememberCoroutineScope()
     var teams by remember { mutableStateOf(emptyList<ManagedTeam>()) }
     var fixtures by remember { mutableStateOf<TournamentFixtures?>(null) }
+    var groupContext by remember { mutableStateOf<OrganizerGroupContext?>(null) }
+    var manualGroups by remember { mutableStateOf(emptyMap<String, String>()) }
     var teamNames by remember { mutableStateOf("") }
     var mode by remember { mutableStateOf(fixtureModes.first()) }
     var manualPairs by remember { mutableStateOf(emptyList<ManualFixturePair>()) }
@@ -87,9 +91,14 @@ internal fun TournamentManagementScreen(
         error = null
         val teamResult = authorized { api.organizerTeams(it, tournament.id) }
         val fixtureResult = authorized { api.organizerFixtures(it, tournament.id) }
+        val groupResult = authorized { api.organizerGroups(it, tournament.id) }
         teams = teamResult.data.orEmpty()
         fixtures = fixtureResult.data
-        error = teamResult.error ?: fixtureResult.error
+        groupContext = groupResult.data
+        manualGroups = teamResult.data.orEmpty().associate { team ->
+            team.id to (team.groupName ?: "A")
+        }
+        error = teamResult.error ?: fixtureResult.error ?: groupResult.error
         loading = false
     }
 
@@ -165,6 +174,122 @@ internal fun TournamentManagementScreen(
                             onCheckedChange = { locked -> updateTeam(team, JSONObject().put("squadLocked", locked)) },
                         )
                     }
+                }
+            }
+        }
+
+        SectionTitle("গ্রুপ ম্যানেজমেন্ট")
+        val groupData = groupContext
+        if (groupData != null) {
+            Text(
+                "অনুমোদিত ${groupData.totalApprovedTeams} দল • গ্রুপ ম্যাচ ${groupData.completedGroupMatches}/${groupData.totalGroupMatches} সম্পন্ন",
+                color = muted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            groupData.groups.forEach { group ->
+                Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(group.formattedGroupName, color = forest, style = MaterialTheme.typography.titleMedium)
+                        if (group.standings.isEmpty()) {
+                            Text("এখনো পয়েন্ট টেবিলের তথ্য নেই", color = muted, style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            group.standings.forEach { standing ->
+                                Row(Modifier.fillMaxWidth()) {
+                                    Text("${standing.rank}.", Modifier.width(24.dp), color = green, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                                    Text(standing.teamName, Modifier.weight(1f), color = ink)
+                                    Text("${standing.played} ম্যাচ • ${standing.points} পয়েন্ট", color = muted, style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        val approvedTeams = teams.filter { it.approvalStatus == "APPROVED" }
+        if (approvedTeams.isNotEmpty()) {
+            Text("ম্যানুয়াল গ্রুপ অ্যাসাইনমেন্ট", color = ink, style = MaterialTheme.typography.titleSmall)
+            approvedTeams.forEach { team ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(team.name, Modifier.weight(1f), color = ink)
+                    listOf("A", "B", "C", "D").forEach { groupName ->
+                        FilterChip(
+                            selected = (manualGroups[team.id] ?: "A") == groupName,
+                            onClick = { manualGroups = manualGroups + (team.id to groupName) },
+                            label = { Text(groupName) },
+                        )
+                        Spacer(Modifier.width(4.dp))
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    enabled = !saving,
+                    onClick = {
+                        scope.launch {
+                            saving = true
+                            val assignments = JSONArray()
+                            manualGroups.forEach { (teamId, groupName) ->
+                                assignments.put(JSONObject().put("teamId", teamId).put("groupName", groupName))
+                            }
+                            val result = authorized { api.organizerGroupAction(it, tournament.id, JSONObject().put("action", "ASSIGN").put("assignments", assignments)) }
+                            if (result.data == null) error = result.error else message = result.data
+                            saving = false
+                            reload++
+                        }
+                    },
+                ) { Text("গ্রুপ সংরক্ষণ") }
+                OutlinedButton(
+                    enabled = !saving,
+                    onClick = {
+                        scope.launch {
+                            saving = true
+                            val result = authorized { api.organizerGroupAction(it, tournament.id, JSONObject().put("action", "AUTO_DRAW").put("groupCount", 2).put("mode", "BALANCED")) }
+                            if (result.data == null) error = result.error else message = result.data
+                            saving = false
+                            reload++
+                        }
+                    },
+                ) { Text("2 গ্রুপ ড্র") }
+                OutlinedButton(
+                    enabled = !saving,
+                    onClick = {
+                        scope.launch {
+                            saving = true
+                            val result = authorized { api.organizerGroupAction(it, tournament.id, JSONObject().put("action", "AUTO_DRAW").put("groupCount", 4).put("mode", "BALANCED")) }
+                            if (result.data == null) error = result.error else message = result.data
+                            saving = false
+                            reload++
+                        }
+                    },
+                ) { Text("4 গ্রুপ ড্র") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    enabled = !saving,
+                    onClick = {
+                        scope.launch {
+                            saving = true
+                            val result = authorized { api.organizerGroupAction(it, tournament.id, JSONObject().put("action", "GENERATE_FIXTURES")) }
+                            if (result.data == null) error = result.error else message = result.data
+                            saving = false
+                            reload++
+                        }
+                    },
+                ) { Text("গ্রুপ ফিক্সচার") }
+                if (groupData?.canAdvanceKnockout == true) {
+                    Button(
+                        enabled = !saving,
+                        onClick = {
+                            scope.launch {
+                                saving = true
+                                val result = authorized { api.organizerGroupAction(it, tournament.id, JSONObject().put("action", "SEED_KNOCKOUT")) }
+                                if (result.data == null) error = result.error else message = result.data
+                                saving = false
+                                reload++
+                            }
+                        },
+                    ) { Text("নকআউট সিড") }
                 }
             }
         }

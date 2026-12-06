@@ -28,6 +28,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
       approvalStatus: team.approvalStatus,
       squadLocked: team.squadLocked,
       registrationOrder: team.registrationOrder,
+      groupName: team.groupName,
       _count: { squad: team._count.squad },
     }));
     return NextResponse.json({ success: true, teams: safeTeams }, { headers: noStore });

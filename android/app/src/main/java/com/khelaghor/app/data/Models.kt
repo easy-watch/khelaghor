@@ -340,6 +340,36 @@ data class ManagedTeam(
     val squadLocked: Boolean,
     val squadCount: Int,
     val registrationOrder: Int?,
+    val groupName: String? = null,
+)
+
+data class OrganizerGroupStanding(
+    val teamId: String,
+    val teamName: String,
+    val shortName: String,
+    val played: Int,
+    val won: Int,
+    val lost: Int,
+    val tied: Int,
+    val noResult: Int,
+    val points: Int,
+    val formattedNrr: String,
+    val rank: Int,
+)
+
+data class OrganizerGroup(
+    val groupName: String,
+    val formattedGroupName: String,
+    val standings: List<OrganizerGroupStanding>,
+)
+
+data class OrganizerGroupContext(
+    val groups: List<OrganizerGroup>,
+    val totalApprovedTeams: Int,
+    val totalGroupMatches: Int,
+    val completedGroupMatches: Int,
+    val hasKnockoutStarted: Boolean,
+    val canAdvanceKnockout: Boolean,
 )
 
 data class ManagedFixture(
