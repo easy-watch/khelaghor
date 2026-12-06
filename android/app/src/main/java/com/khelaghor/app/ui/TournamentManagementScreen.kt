@@ -35,6 +35,7 @@ internal fun TournamentManagementScreen(
     onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    var currentTournament by remember(tournament.id) { mutableStateOf(tournament) }
     var teams by remember { mutableStateOf(emptyList<ManagedTeam>()) }
     var fixtures by remember { mutableStateOf<TournamentFixtures?>(null) }
     var groupContext by remember { mutableStateOf<OrganizerGroupContext?>(null) }
@@ -52,6 +53,7 @@ internal fun TournamentManagementScreen(
     var reload by remember { mutableIntStateOf(0) }
     var selectedQuickResultMatchId by remember { mutableStateOf<String?>(null) }
     var showPlayerMerge by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
     BackHandler(onBack = onBack)
 
     suspend fun <T> authorized(action: suspend (String) -> ApiResult<T>): ApiResult<T> {
@@ -70,12 +72,12 @@ internal fun TournamentManagementScreen(
         scope.launch {
             saving = true
             error = null
-            var result = api.updateOrganizerTeam(tokens.accessToken, tournament.id, team.id, payload)
+            var result = api.updateOrganizerTeam(tokens.accessToken, currentTournament.id, team.id, payload)
             if (result.data == null && result.error?.startsWith("[401]") == true) {
                 val rotated = api.mobileRefresh(tokens.refreshToken).data
                 if (rotated != null) {
                     onTokensRotated(rotated)
-                    result = api.updateOrganizerTeam(rotated.accessToken, tournament.id, team.id, payload)
+                    result = api.updateOrganizerTeam(rotated.accessToken, currentTournament.id, team.id, payload)
                 }
             }
             if (result.data == null) error = result.error
@@ -87,12 +89,12 @@ internal fun TournamentManagementScreen(
         }
     }
 
-    LaunchedEffect(tournament.id, tokens.accessToken, reload) {
+    LaunchedEffect(currentTournament.id, tokens.accessToken, reload) {
         loading = true
         error = null
-        val teamResult = authorized { api.organizerTeams(it, tournament.id) }
-        val fixtureResult = authorized { api.organizerFixtures(it, tournament.id) }
-        val groupResult = authorized { api.organizerGroups(it, tournament.id) }
+        val teamResult = authorized { api.organizerTeams(it, currentTournament.id) }
+        val fixtureResult = authorized { api.organizerFixtures(it, currentTournament.id) }
+        val groupResult = authorized { api.organizerGroups(it, currentTournament.id) }
         teams = teamResult.data.orEmpty()
         fixtures = fixtureResult.data
         groupContext = groupResult.data
@@ -103,10 +105,22 @@ internal fun TournamentManagementScreen(
         loading = false
     }
 
+    if (showSettings) {
+        TournamentSettingsScreen(
+            tournament = currentTournament,
+            tokens = tokens,
+            api = api,
+            onTokensRotated = onTokensRotated,
+            onUpdated = { currentTournament = it },
+            onBack = { showSettings = false; reload++ },
+        )
+        return
+    }
+
     if (showPlayerMerge) {
         PlayerMergeScreen(
-            tournamentId = tournament.id,
-            tournamentName = tournament.name,
+            tournamentId = currentTournament.id,
+            tournamentName = currentTournament.name,
             tokens = tokens,
             api = api,
             onTokensRotated = onTokensRotated,
@@ -117,7 +131,7 @@ internal fun TournamentManagementScreen(
 
     if (selectedQuickResultMatchId != null) {
         QuickResultEntryScreen(
-            tournamentId = tournament.id,
+            tournamentId = currentTournament.id,
             matchId = selectedQuickResultMatchId.orEmpty(),
             tokens = tokens,
             api = api,
@@ -137,8 +151,12 @@ internal fun TournamentManagementScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         OutlinedButton(onClick = onBack) { Text("←  টুর্নামেন্টে ফিরুন") }
-        Text(tournament.name, style = MaterialTheme.typography.headlineSmall, color = forest)
+        Text(currentTournament.name, style = MaterialTheme.typography.headlineSmall, color = forest)
         Text("দল অনুমোদন, লক এবং ফিক্সচার তৈরি", style = MaterialTheme.typography.bodyMedium, color = muted)
+        OutlinedButton(
+            onClick = { showSettings = true },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("টুর্নামেন্ট সেটিংস") }
         OutlinedButton(
             onClick = { showPlayerMerge = true },
             modifier = Modifier.fillMaxWidth(),
@@ -251,7 +269,7 @@ internal fun TournamentManagementScreen(
                             manualGroups.forEach { (teamId, groupName) ->
                                 assignments.put(JSONObject().put("teamId", teamId).put("groupName", groupName))
                             }
-                            val result = authorized { api.organizerGroupAction(it, tournament.id, JSONObject().put("action", "ASSIGN").put("assignments", assignments)) }
+                            val result = authorized { api.organizerGroupAction(it, currentTournament.id, JSONObject().put("action", "ASSIGN").put("assignments", assignments)) }
                             if (result.data == null) error = result.error else message = result.data
                             saving = false
                             reload++
@@ -263,7 +281,7 @@ internal fun TournamentManagementScreen(
                     onClick = {
                         scope.launch {
                             saving = true
-                            val result = authorized { api.organizerGroupAction(it, tournament.id, JSONObject().put("action", "AUTO_DRAW").put("groupCount", 2).put("mode", "BALANCED")) }
+                            val result = authorized { api.organizerGroupAction(it, currentTournament.id, JSONObject().put("action", "AUTO_DRAW").put("groupCount", 2).put("mode", "BALANCED")) }
                             if (result.data == null) error = result.error else message = result.data
                             saving = false
                             reload++
@@ -275,7 +293,7 @@ internal fun TournamentManagementScreen(
                     onClick = {
                         scope.launch {
                             saving = true
-                            val result = authorized { api.organizerGroupAction(it, tournament.id, JSONObject().put("action", "AUTO_DRAW").put("groupCount", 4).put("mode", "BALANCED")) }
+                            val result = authorized { api.organizerGroupAction(it, currentTournament.id, JSONObject().put("action", "AUTO_DRAW").put("groupCount", 4).put("mode", "BALANCED")) }
                             if (result.data == null) error = result.error else message = result.data
                             saving = false
                             reload++
@@ -289,7 +307,7 @@ internal fun TournamentManagementScreen(
                     onClick = {
                         scope.launch {
                             saving = true
-                            val result = authorized { api.organizerGroupAction(it, tournament.id, JSONObject().put("action", "GENERATE_FIXTURES")) }
+                            val result = authorized { api.organizerGroupAction(it, currentTournament.id, JSONObject().put("action", "GENERATE_FIXTURES")) }
                             if (result.data == null) error = result.error else message = result.data
                             saving = false
                             reload++
@@ -302,7 +320,7 @@ internal fun TournamentManagementScreen(
                         onClick = {
                             scope.launch {
                                 saving = true
-                                val result = authorized { api.organizerGroupAction(it, tournament.id, JSONObject().put("action", "SEED_KNOCKOUT")) }
+                                val result = authorized { api.organizerGroupAction(it, currentTournament.id, JSONObject().put("action", "SEED_KNOCKOUT")) }
                                 if (result.data == null) error = result.error else message = result.data
                                 saving = false
                                 reload++
@@ -328,7 +346,7 @@ internal fun TournamentManagementScreen(
                     saving = true
                     error = null
                     message = null
-                    val result = authorized { api.bulkAddOrganizerTeams(it, tournament.id, teamNames) }
+                    val result = authorized { api.bulkAddOrganizerTeams(it, currentTournament.id, teamNames) }
                     if (result.data == null) error = result.error
                     else {
                         message = "${result.data}টি দল যোগ হয়েছে।"
@@ -436,7 +454,7 @@ internal fun TournamentManagementScreen(
                             }
                         })
                     }
-                    val result = authorized { api.generateOrganizerFixtures(it, tournament.id, payload) }
+                    val result = authorized { api.generateOrganizerFixtures(it, currentTournament.id, payload) }
                     if (result.data == null) error = result.error
                     else {
                         message = "ফিক্সচার তৈরি হয়েছে (${result.data}টি ম্যাচ)।"
