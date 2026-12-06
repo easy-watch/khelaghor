@@ -70,6 +70,8 @@ export async function GET(
           select: {
             id: true,
             matchNo: true,
+            teamAId: true,
+            teamBId: true,
             roundNumber: true,
             roundName: true,
             groundName: true,
@@ -101,9 +103,18 @@ export async function GET(
 
     // Explicit public serialization mapper: guarantees zero leakage of joinCode, credentials, or deletedAt
     const publicData = toPublicTournamentApi(tournament);
+    const teamNames = new Map(publicData.teams.map((team) => [team.id, team.name]));
+    const matchesWithTeams = publicData.matches.map((match) => {
+      const source = tournament.matches.find((row) => row.id === match.id);
+      return {
+        ...match,
+        teamAName: source?.teamAId ? teamNames.get(source.teamAId) ?? null : null,
+        teamBName: source?.teamBId ? teamNames.get(source.teamBId) ?? null : null,
+      };
+    });
 
     // CDN caching helper: s-maxage=5, stale-while-revalidate=30, ETag + 304 Not Modified
-    return createCachedResponse(publicData, req, {
+    return createCachedResponse({ ...publicData, matches: matchesWithTeams }, req, {
       sMaxAge: 5,
       maxAge: 0,
       staleWhileRevalidate: 30,
