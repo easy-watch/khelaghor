@@ -207,6 +207,7 @@ class KhelaghorRepository(
 
     suspend fun tournament(slug: String): ApiResult<TournamentDetail> = request {
         val root = get("api/public/tournaments/${encodePathSegment(slug)}")
+        val hubStatsResult = tournamentHub(slug)
         val tournament = root.toTournament()
         val teamsJson = root.optJSONArray("teams") ?: JSONArray()
         val fixturesJson = root.optJSONArray("matches") ?: JSONArray()
@@ -231,7 +232,94 @@ class KhelaghorRepository(
             ),
             teams = teams,
             fixtures = fixtures,
+            hubStats = hubStatsResult.data,
+            hubStatsError = hubStatsResult.error,
         )
+    }
+
+    suspend fun tournamentHub(slug: String): ApiResult<TournamentHubStats> = request {
+        val root = get("api/public/tournaments/${encodePathSegment(slug)}/hub")
+        val groupRows = root.optJSONArray("pointsTable") ?: JSONArray()
+        val pointsTable = buildList {
+            for (groupIndex in 0 until groupRows.length()) {
+                val group = groupRows.getJSONObject(groupIndex)
+                val standingRows = group.optJSONArray("standings") ?: JSONArray()
+                val standings = buildList {
+                    for (standingIndex in 0 until standingRows.length()) {
+                        val row = standingRows.getJSONObject(standingIndex)
+                        add(
+                            TeamStanding(
+                                rank = row.optInt("rank"),
+                                teamName = row.optString("teamName"),
+                                shortName = row.optString("shortName"),
+                                played = row.optInt("played"),
+                                won = row.optInt("won"),
+                                lost = row.optInt("lost"),
+                                tied = row.optInt("tied"),
+                                noResult = row.optInt("noResult"),
+                                points = row.optInt("points"),
+                                formattedNrr = row.optString("formattedNrr"),
+                            ),
+                        )
+                    }
+                }
+                add(
+                    PointsGroup(
+                        groupName = group.optString("groupName"),
+                        formattedGroupName = group.optString("formattedGroupName"),
+                        standings = standings,
+                    ),
+                )
+            }
+        }
+
+        val leaderboards = root.optJSONObject("leaderboards") ?: JSONObject()
+        val categories = listOf(
+            "topRuns" to "সর্বোচ্চ রান",
+            "topWickets" to "সর্বোচ্চ উইকেট",
+            "mostSixes" to "সর্বোচ্চ ছক্কা",
+            "mostMom" to "ম্যান অব দ্য ম্যাচ",
+        ).map { (key, title) ->
+            val rows = leaderboards.optJSONArray(key) ?: JSONArray()
+            val entries = buildList {
+                for (index in 0 until rows.length()) {
+                    val row = rows.getJSONObject(index)
+                    val value: String
+                    val detail: String
+                    when (key) {
+                        "topRuns" -> {
+                            value = row.optString("runs", "0")
+                            detail = "ইনিংস ${row.optString("innings")} • সর্বোচ্চ ${row.optString("highScore")} • SR ${row.optString("strikeRate")}"
+                        }
+                        "topWickets" -> {
+                            value = row.optString("wickets", "0")
+                            detail = "${row.optString("overs")} ওভার • ${row.optString("runsConceded")} রান • সেরা ${row.optString("bestBowling")}"
+                        }
+                        "mostSixes" -> {
+                            value = row.optString("sixes", "0")
+                            detail = "মোট রান ${row.optString("runs")}"
+                        }
+                        else -> {
+                            value = row.optString("momCount", "0")
+                            detail = "${row.optString("matchesPlayed")} ম্যাচ • ইমপ্যাক্ট ${row.optString("impactPoints")}"
+                        }
+                    }
+                    add(
+                        PlayerLeaderboardEntry(
+                            rank = row.optInt("rank"),
+                            playerName = row.optString("playerName"),
+                            teamName = row.optString("teamName"),
+                            value = value,
+                            detail = detail,
+                            hasPartialStats = row.optBoolean("hasPartialStats"),
+                        ),
+                    )
+                }
+            }
+            LeaderboardCategory(title, entries)
+        }
+
+        TournamentHubStats(pointsTable, categories)
     }
 
     suspend fun registerPublicTeam(slug: String, payload: JSONObject): ApiResult<PublicTeamRegistrationResult> = request {
@@ -575,18 +663,153 @@ class KhelaghorRepository(
         val scorecard = getJSONObject("scorecard")
         val tournament = scorecard.getJSONObject("tournament")
         val match = scorecard.getJSONObject("match")
-        val teamA = match.optJSONObject("teamA")?.optString("name")?.takeIf(String::isNotBlank) ?: "দল ১"
-        val teamB = match.optJSONObject("teamB")?.optString("name")?.takeIf(String::isNotBlank) ?: "দল ২"
-        val innings1 = scorecard.optJSONObject("innings1")?.optJSONObject("summary")
-        val innings2 = scorecard.optJSONObject("innings2")?.optJSONObject("summary")
+        val innings = listOfNotNull(
+            scorecard.optJSONObject("innings1")?.toMatchInningsScorecard(),
+            scorecard.optJSONObject("innings2")?.toMatchInningsScorecard(),
+        )
+        val innings1 = innings.firstOrNull { it.summary?.inningsNo == 1 }?.summary
+        val innings2 = innings.firstOrNull { it.summary?.inningsNo == 2 }?.summary
+        val currentBattersJson = optJSONObject("currentBatters")
+        val currentBowlerJson = optJSONObject("currentBowler")
+        val liveOverJson = optJSONObject("liveOver")
         return LiveScore(
             matchId = optString("matchId"), tournamentName = tournament.optString("name"),
-            roundName = match.optString("roundName"), teamA = teamA, teamB = teamB,
-            scoreA = innings1?.optString("formattedScore") ?: "—",
-            scoreB = innings2?.optString("formattedScore") ?: "ব্যাটিং বাকি",
-            status = optString("status"), updatedAt = optString("lastEventSeq"),
+            roundName = match.optString("roundName"),
+            teamA = match.optJSONObject("teamA")?.optString("name")?.takeIf(String::isNotBlank) ?: "দল ১",
+            teamB = match.optJSONObject("teamB")?.optString("name")?.takeIf(String::isNotBlank) ?: "দল ২",
+            scoreA = innings.firstOrNull { it.summary?.battingTeamId == match.optJSONObject("teamA")?.optString("id") }
+                ?.summary?.formattedScore ?: "—",
+            scoreB = innings.firstOrNull { it.summary?.battingTeamId == match.optJSONObject("teamB")?.optString("id") }
+                ?.summary?.formattedScore ?: if (innings1 == null) "ব্যাটিং বাকি" else "—",
+            status = optString("status"),
+            updatedAt = optString("lastEventSeq"),
+            venue = match.nullableString("groundName") ?: tournament.nullableString("venue"),
+            resultText = match.nullableString("resultText"),
+            momPlayerName = match.optJSONObject("momPlayer")?.nullableString("name"),
+            innings = innings,
+            liveOver = liveOverJson?.let { row ->
+                LiveOver(
+                    overNo = row.optInt("overNo"),
+                    balls = row.optJSONArray("balls")?.toLiveBalls().orEmpty(),
+                )
+            },
+            recentBalls = optJSONArray("recentBalls")?.toLiveBalls().orEmpty(),
+            chase = optJSONObject("chase")?.let { row ->
+                MatchChase(
+                    target = row.optInt("target"),
+                    requiredRuns = row.optInt("requiredRuns"),
+                    ballsRemaining = row.optInt("ballsRemaining"),
+                    requiredRunRate = if (row.isNull("requiredRunRate")) null else row.optDouble("requiredRunRate"),
+                )
+            },
+            currentBatters = currentBattersJson?.let { row ->
+                CurrentBatters(
+                    striker = row.optJSONObject("striker")?.toLiveBatter(),
+                    nonStriker = row.optJSONObject("nonStriker")?.toLiveBatter(),
+                )
+            },
+            currentBowler = currentBowlerJson?.let { row ->
+                CurrentBowler(
+                    name = row.optString("name"),
+                    overs = row.optString("overs"),
+                    runsConceded = row.optInt("runsConceded"),
+                    wickets = row.optInt("wickets"),
+                )
+            },
         )
     }
+
+    private fun JSONObject.toMatchInningsScorecard(): MatchInningsScorecard {
+        val summaryJson = optJSONObject("summary")
+        val battingJson = optJSONObject("battingTeam")
+        val bowlingJson = optJSONObject("bowlingTeam")
+        val batterRows = optJSONArray("batters") ?: JSONArray()
+        val bowlerRows = optJSONArray("bowlers") ?: JSONArray()
+        return MatchInningsScorecard(
+            summary = summaryJson?.let {
+                InningsSummary(
+                    inningsNo = it.optInt("inningsNo"),
+                    battingTeamId = it.optString("battingTeamId"),
+                    bowlingTeamId = it.optString("bowlingTeamId"),
+                    runs = it.optInt("runs"),
+                    wickets = it.optInt("wickets"),
+                    legalBalls = it.optInt("legalBalls"),
+                    formattedScore = it.optString("formattedScore").ifBlank {
+                        formatInningsScore(it.optInt("runs"), it.optInt("wickets"), it.optInt("legalBalls"))
+                    },
+                    isCompleted = it.optBoolean("isCompleted"),
+                )
+            },
+            battingTeam = battingJson?.toScorecardTeam(),
+            bowlingTeam = bowlingJson?.toScorecardTeam(),
+            batters = buildList {
+                for (index in 0 until batterRows.length()) {
+                    val row = batterRows.getJSONObject(index)
+                    add(
+                        BatterScore(
+                            playerId = row.optString("playerId"),
+                            playerName = row.optString("playerName"),
+                            khelaghorId = row.nullableString("khelaghorId"),
+                            runs = row.optInt("runs"),
+                            ballsFaced = row.optInt("ballsFaced"),
+                            fours = row.optInt("fours"),
+                            sixes = row.optInt("sixes"),
+                            strikeRate = row.optDouble("strikeRate"),
+                            isOut = row.optBoolean("isOut"),
+                            dismissalText = row.nullableString("dismissalText"),
+                        ),
+                    )
+                }
+            },
+            bowlers = buildList {
+                for (index in 0 until bowlerRows.length()) {
+                    val row = bowlerRows.getJSONObject(index)
+                    add(
+                        BowlerScore(
+                            playerId = row.optString("playerId"),
+                            playerName = row.optString("playerName"),
+                            khelaghorId = row.nullableString("khelaghorId"),
+                            ballsBowled = row.optInt("ballsBowled"),
+                            overs = row.optString("overs"),
+                            maidens = row.optInt("maidens"),
+                            runsConceded = row.optInt("runsConceded"),
+                            wickets = row.optInt("wickets"),
+                            economy = row.optDouble("economy"),
+                        ),
+                    )
+                }
+            },
+        )
+    }
+
+    private fun JSONObject.toScorecardTeam() = ScorecardTeam(
+        id = optString("id"),
+        name = optString("name"),
+        shortName = optString("shortName"),
+    )
+
+    private fun JSONArray.toLiveBalls(): List<LiveBall> = buildList {
+        for (index in 0 until length()) {
+            val row = getJSONObject(index)
+            add(
+                LiveBall(
+                    sequenceNo = row.optInt("sequenceNo"),
+                    overNo = row.optInt("overNo"),
+                    label = row.optString("label"),
+                    runs = row.optInt("runs"),
+                    isWicket = row.optBoolean("isWicket"),
+                    isBoundary = row.optBoolean("isBoundary"),
+                    isExtra = row.optBoolean("isExtra"),
+                ),
+            )
+        }
+    }
+
+    private fun JSONObject.toLiveBatter() = LiveBatter(
+        name = optString("name"),
+        runs = optInt("runs"),
+        balls = optInt("balls"),
+    )
     private fun JSONObject.nullableString(key: String): String? = optString(key).takeUnless { isNull(key) || it.isBlank() || it == "null" }
     private fun encodePathSegment(value: String) = java.net.URLEncoder.encode(value, "UTF-8").replace("+", "%20")
 }

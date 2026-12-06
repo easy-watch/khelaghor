@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -12,7 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,6 +24,9 @@ import androidx.compose.ui.unit.dp
 import com.khelaghor.app.data.Fixture
 import com.khelaghor.app.data.LiveMatch
 import com.khelaghor.app.data.LiveScore
+import com.khelaghor.app.data.LeaderboardCategory
+import com.khelaghor.app.data.TournamentHubStats
+import com.khelaghor.app.data.MatchInningsScorecard
 import com.khelaghor.app.data.MobileAccount
 import com.khelaghor.app.data.OrganizerTournament
 import com.khelaghor.app.data.Tournament
@@ -299,6 +303,7 @@ internal fun TournamentScreen(
         }
         return
     }
+    var activeSection by remember(detail.tournament.id) { mutableStateOf("FIXTURES") }
     LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { TournamentHeader(detail.tournament) }
         if (detail.tournament.publicRegistrationOpen) {
@@ -308,16 +313,153 @@ internal fun TournamentScreen(
                 }
             }
         }
-        item { SectionTitle("দল (${detail.teams.size})") }
         item {
-            if (detail.teams.isEmpty()) InfoPanel("কোনো দল যোগ হয়নি", "দল অনুমোদন হলে এখানে দেখা যাবে।", false, null, retry)
-            else TeamsCard(detail.teams)
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilterChip(
+                    selected = activeSection == "FIXTURES",
+                    onClick = { activeSection = "FIXTURES" },
+                    label = { Text("সূচি ও দল") },
+                )
+                if (detail.hubStats?.pointsTable?.any { it.standings.isNotEmpty() } == true) {
+                    FilterChip(
+                        selected = activeSection == "POINTS",
+                        onClick = { activeSection = "POINTS" },
+                        label = { Text("পয়েন্ট টেবিল") },
+                    )
+                }
+                if (detail.hubStats != null || detail.hubStatsError != null) {
+                    FilterChip(
+                        selected = activeSection == "LEADERBOARDS",
+                        onClick = { activeSection = "LEADERBOARDS" },
+                        label = { Text("লিডারবোর্ড") },
+                    )
+                }
+            }
         }
-        item { SectionTitle("ফিক্সচার (${detail.fixtures.size})") }
-        if (detail.fixtures.isEmpty()) {
-            item { InfoPanel("ফিক্সচার তৈরি হয়নি", "ম্যাচ সাজানো হলে এখানে দেখা যাবে।", false, null, retry) }
-        } else {
-            items(detail.fixtures, key = { "fixture-${it.id}" }) { FixtureRow(it) { onMatch(it.id) } }
+        when (activeSection) {
+            "POINTS" -> {
+                val stats = detail.hubStats
+                if (stats == null) {
+                    item {
+                        InfoPanel(
+                            "পয়েন্ট টেবিল আনা যায়নি",
+                            detail.hubStatsError ?: "আবার চেষ্টা করুন।",
+                            false,
+                            detail.hubStatsError,
+                            retry,
+                        )
+                    }
+                } else {
+                    item { TournamentPointsTable(stats) }
+                }
+            }
+            "LEADERBOARDS" -> {
+                val stats = detail.hubStats
+                if (stats == null) {
+                    item {
+                        InfoPanel(
+                            "লিডারবোর্ড আনা যায়নি",
+                            detail.hubStatsError ?: "আবার চেষ্টা করুন।",
+                            false,
+                            detail.hubStatsError,
+                            retry,
+                        )
+                    }
+                } else {
+                    item { TournamentLeaderboards(stats) }
+                }
+            }
+            else -> {
+                item { SectionTitle("দল (${detail.teams.size})") }
+                item {
+                    if (detail.teams.isEmpty()) InfoPanel("কোনো দল যোগ হয়নি", "দল অনুমোদন হলে এখানে দেখা যাবে।", false, null, retry)
+                    else TeamsCard(detail.teams)
+                }
+                item { SectionTitle("ফিক্সচার (${detail.fixtures.size})") }
+                if (detail.fixtures.isEmpty()) {
+                    item { InfoPanel("ফিক্সচার তৈরি হয়নি", "ম্যাচ সাজানো হলে এখানে দেখা যাবে।", false, null, retry) }
+                } else {
+                    items(detail.fixtures, key = { "fixture-${it.id}" }) { FixtureRow(it) { onMatch(it.id) } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TournamentPointsTable(stats: TournamentHubStats) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (stats.pointsTable.isEmpty() || stats.pointsTable.all { it.standings.isEmpty() }) {
+            InfoPanel("পয়েন্ট টেবিল নেই", "ম্যাচের ফলাফল যোগ হলে টেবিল তৈরি হবে।", false, null) {}
+            return@Column
+        }
+        stats.pointsTable.forEach { group ->
+            Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = MaterialTheme.shapes.large) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(group.formattedGroupName, color = forest, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("দল", Modifier.weight(1f), color = muted, style = MaterialTheme.typography.labelSmall)
+                        Text("ম্যাচ", Modifier.width(42.dp), textAlign = TextAlign.Center, color = muted, style = MaterialTheme.typography.labelSmall)
+                        Text("জয়/হার", Modifier.width(58.dp), textAlign = TextAlign.Center, color = muted, style = MaterialTheme.typography.labelSmall)
+                        Text("পয়েন্ট", Modifier.width(48.dp), textAlign = TextAlign.End, color = muted, style = MaterialTheme.typography.labelSmall)
+                        Text("NRR", Modifier.width(58.dp), textAlign = TextAlign.End, color = muted, style = MaterialTheme.typography.labelSmall)
+                    }
+                    group.standings.forEach { standing ->
+                        HorizontalDivider()
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                                Text("${standing.rank}.", color = green, fontWeight = FontWeight.Bold, modifier = Modifier.width(24.dp))
+                                Column {
+                                    Text(standing.teamName, color = ink, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                    Text(standing.shortName, color = muted, style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                            Text(standing.played.toString(), Modifier.width(42.dp), textAlign = TextAlign.Center, color = ink)
+                            Text("${standing.won}/${standing.lost}", Modifier.width(58.dp), textAlign = TextAlign.Center, color = ink)
+                            Text(standing.points.toString(), Modifier.width(48.dp), textAlign = TextAlign.End, color = forest, fontWeight = FontWeight.Bold)
+                            Text(standing.formattedNrr, Modifier.width(58.dp), textAlign = TextAlign.End, color = muted, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TournamentLeaderboards(stats: TournamentHubStats) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        stats.leaderboards.forEach { category -> LeaderboardCategoryCard(category) }
+    }
+}
+
+@Composable
+private fun LeaderboardCategoryCard(category: LeaderboardCategory) {
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = MaterialTheme.shapes.large) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(category.title, color = forest, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (category.entries.isEmpty()) {
+                Text("এখনো কোনো পরিসংখ্যান নেই।", color = muted, style = MaterialTheme.typography.bodySmall)
+            } else {
+                category.entries.forEach { player ->
+                    HorizontalDivider()
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${player.rank}.", Modifier.width(28.dp), color = green, fontWeight = FontWeight.Bold)
+                        Column(Modifier.weight(1f)) {
+                            Text(player.playerName, color = ink, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Text(player.teamName, color = muted, style = MaterialTheme.typography.labelSmall)
+                            Text(player.detail, color = muted, style = MaterialTheme.typography.labelSmall)
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(player.value, color = forest, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                            if (player.hasPartialStats) Text("*", color = gold, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -430,12 +572,80 @@ internal fun ScoreScreen(score: LiveScore?, loading: Boolean, error: String?, re
             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(score.tournamentName, color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2)
-                    Text("${score.roundName} • ${formatStatus(score.status)}", color = softGreen, style = MaterialTheme.typography.labelSmall)
+                    Text(
+                        listOfNotNull(score.roundName.takeIf(String::isNotBlank), formatStatus(score.status), score.venue).joinToString(" • "),
+                        color = softGreen,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
                 }
                 ScoreRow(score.teamA, score.scoreA)
                 ScoreRow(score.teamB, score.scoreB)
+                score.resultText?.let { Text(it, color = gold, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
+                score.momPlayerName?.let { Text("ম্যান অব দ্য ম্যাচ: $it", color = softGreen, style = MaterialTheme.typography.bodySmall) }
             }
         }
+        score.chase?.let { chase ->
+            Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = MaterialTheme.shapes.large) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("রান তাড়া", color = forest, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("লক্ষ্য ${chase.target} • দরকার ${chase.requiredRuns} রান, ${chase.ballsRemaining} বল", color = ink)
+                    chase.requiredRunRate?.let { Text("প্রয়োজনীয় রান রেট ${"%.2f".format(it)}", color = muted) }
+                }
+            }
+        }
+        score.currentBatters?.let { batters ->
+            if (batters.striker != null || batters.nonStriker != null) {
+                Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = MaterialTheme.shapes.large) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("ক্রিজে", color = forest, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        batters.striker?.let { Text("${it.name}*: ${it.runs} (${it.balls})", color = ink) }
+                        batters.nonStriker?.let { Text("${it.name}: ${it.runs} (${it.balls})", color = ink) }
+                        score.currentBowler?.let {
+                            HorizontalDivider()
+                            Text("বোলার: ${it.name} • ${it.overs} ওভার • ${it.wickets}/${it.runsConceded}", color = muted)
+                        }
+                    }
+                }
+            }
+        }
+        val ballsToShow = score.liveOver?.balls?.takeIf { it.isNotEmpty() } ?: score.recentBalls
+        if (ballsToShow.isNotEmpty()) {
+            Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = MaterialTheme.shapes.large) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text(
+                        score.liveOver?.let { "চলতি ওভার • ${it.overNo + 1}" } ?: "সাম্প্রতিক বল",
+                        color = forest,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        ballsToShow.forEach { ball ->
+                            Surface(
+                                color = when {
+                                    ball.isWicket -> liveRedSurface
+                                    ball.isBoundary -> softGreenSurface
+                                    else -> Color(0xFFF1F3F0)
+                                },
+                                shape = CircleShape,
+                            ) {
+                                Text(
+                                    ball.label,
+                                    Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                    color = when {
+                                        ball.isWicket -> liveRedInk
+                                        ball.isBoundary -> green
+                                        else -> ink
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        score.innings.forEach { MatchInningsCard(it) }
         Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = MaterialTheme.shapes.large) {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Sync, null, tint = green, modifier = Modifier.size(18.dp))
@@ -447,6 +657,69 @@ internal fun ScoreScreen(score: LiveScore?, loading: Boolean, error: String?, re
             Icon(Icons.Default.Refresh, null)
             Spacer(Modifier.width(6.dp))
             Text("এখনই হালনাগাদ করুন")
+        }
+    }
+}
+
+@Composable
+private fun MatchInningsCard(innings: MatchInningsScorecard) {
+    val summary = innings.summary ?: return
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = MaterialTheme.shapes.large) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    innings.battingTeam?.name ?: "ইনিংস ${summary.inningsNo}",
+                    color = forest,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(summary.formattedScore, color = green, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+            }
+            if (innings.batters.isNotEmpty()) {
+                HorizontalDivider()
+                Text("ব্যাটিং", color = forest, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("খেলোয়াড়", Modifier.weight(1f), color = muted, style = MaterialTheme.typography.labelSmall)
+                    Text("রান", color = muted, style = MaterialTheme.typography.labelSmall)
+                    Text("বল", Modifier.width(34.dp), textAlign = TextAlign.End, color = muted, style = MaterialTheme.typography.labelSmall)
+                    Text("৪/৬", Modifier.width(42.dp), textAlign = TextAlign.End, color = muted, style = MaterialTheme.typography.labelSmall)
+                    Text("SR", Modifier.width(48.dp), textAlign = TextAlign.End, color = muted, style = MaterialTheme.typography.labelSmall)
+                }
+                innings.batters.forEach { batter ->
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(batter.playerName, Modifier.weight(1f), color = ink, maxLines = 1, style = MaterialTheme.typography.bodySmall)
+                            Text(batter.runs.toString(), color = ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                            Text(batter.ballsFaced.toString(), Modifier.width(34.dp), textAlign = TextAlign.End, color = ink, style = MaterialTheme.typography.bodySmall)
+                            Text("${batter.fours}/${batter.sixes}", Modifier.width(42.dp), textAlign = TextAlign.End, color = ink, style = MaterialTheme.typography.bodySmall)
+                            Text("%.1f".format(batter.strikeRate), Modifier.width(48.dp), textAlign = TextAlign.End, color = ink, style = MaterialTheme.typography.bodySmall)
+                        }
+                        batter.dismissalText?.takeIf(String::isNotBlank)?.let {
+                            Text(it, color = muted, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+            if (innings.bowlers.isNotEmpty()) {
+                HorizontalDivider()
+                Text("বোলিং", color = forest, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("বোলার", Modifier.weight(1f), color = muted, style = MaterialTheme.typography.labelSmall)
+                    Text("ওভার", Modifier.width(42.dp), textAlign = TextAlign.End, color = muted, style = MaterialTheme.typography.labelSmall)
+                    Text("রান", Modifier.width(38.dp), textAlign = TextAlign.End, color = muted, style = MaterialTheme.typography.labelSmall)
+                    Text("উইকেট", Modifier.width(44.dp), textAlign = TextAlign.End, color = muted, style = MaterialTheme.typography.labelSmall)
+                    Text("Econ", Modifier.width(48.dp), textAlign = TextAlign.End, color = muted, style = MaterialTheme.typography.labelSmall)
+                }
+                innings.bowlers.forEach { bowler ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(bowler.playerName, Modifier.weight(1f), color = ink, maxLines = 1, style = MaterialTheme.typography.bodySmall)
+                        Text(bowler.overs, Modifier.width(42.dp), textAlign = TextAlign.End, color = ink, style = MaterialTheme.typography.bodySmall)
+                        Text(bowler.runsConceded.toString(), Modifier.width(38.dp), textAlign = TextAlign.End, color = ink, style = MaterialTheme.typography.bodySmall)
+                        Text("${bowler.wickets}-${bowler.maidens}", Modifier.width(44.dp), textAlign = TextAlign.End, color = ink, style = MaterialTheme.typography.bodySmall)
+                        Text("%.1f".format(bowler.economy), Modifier.width(48.dp), textAlign = TextAlign.End, color = ink, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
         }
     }
 }

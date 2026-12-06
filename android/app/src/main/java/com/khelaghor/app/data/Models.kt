@@ -31,6 +31,46 @@ data class TournamentDetail(
     val tournament: Tournament,
     val teams: List<String>,
     val fixtures: List<Fixture>,
+    val hubStats: TournamentHubStats? = null,
+    val hubStatsError: String? = null,
+)
+
+data class TournamentHubStats(
+    val pointsTable: List<PointsGroup>,
+    val leaderboards: List<LeaderboardCategory>,
+)
+
+data class PointsGroup(
+    val groupName: String,
+    val formattedGroupName: String,
+    val standings: List<TeamStanding>,
+)
+
+data class TeamStanding(
+    val rank: Int,
+    val teamName: String,
+    val shortName: String,
+    val played: Int,
+    val won: Int,
+    val lost: Int,
+    val tied: Int,
+    val noResult: Int,
+    val points: Int,
+    val formattedNrr: String,
+)
+
+data class LeaderboardCategory(
+    val title: String,
+    val entries: List<PlayerLeaderboardEntry>,
+)
+
+data class PlayerLeaderboardEntry(
+    val rank: Int,
+    val playerName: String,
+    val teamName: String,
+    val value: String,
+    val detail: String,
+    val hasPartialStats: Boolean,
 )
 
 data class PublicTeamRegistrationResult(
@@ -174,6 +214,105 @@ data class LiveScore(
     val scoreB: String,
     val status: String,
     val updatedAt: String,
+    val venue: String?,
+    val resultText: String?,
+    val momPlayerName: String?,
+    val innings: List<MatchInningsScorecard>,
+    val liveOver: LiveOver?,
+    val recentBalls: List<LiveBall>,
+    val chase: MatchChase?,
+    val currentBatters: CurrentBatters?,
+    val currentBowler: CurrentBowler?,
+)
+
+data class ScorecardTeam(
+    val id: String,
+    val name: String,
+    val shortName: String,
+)
+
+data class InningsSummary(
+    val inningsNo: Int,
+    val battingTeamId: String,
+    val bowlingTeamId: String,
+    val runs: Int,
+    val wickets: Int,
+    val legalBalls: Int,
+    val formattedScore: String,
+    val isCompleted: Boolean,
+)
+
+data class BatterScore(
+    val playerId: String,
+    val playerName: String,
+    val khelaghorId: String?,
+    val runs: Int,
+    val ballsFaced: Int,
+    val fours: Int,
+    val sixes: Int,
+    val strikeRate: Double,
+    val isOut: Boolean,
+    val dismissalText: String?,
+)
+
+data class BowlerScore(
+    val playerId: String,
+    val playerName: String,
+    val khelaghorId: String?,
+    val ballsBowled: Int,
+    val overs: String,
+    val maidens: Int,
+    val runsConceded: Int,
+    val wickets: Int,
+    val economy: Double,
+)
+
+data class MatchInningsScorecard(
+    val summary: InningsSummary?,
+    val battingTeam: ScorecardTeam?,
+    val bowlingTeam: ScorecardTeam?,
+    val batters: List<BatterScore>,
+    val bowlers: List<BowlerScore>,
+)
+
+data class LiveBall(
+    val sequenceNo: Int,
+    val overNo: Int,
+    val label: String,
+    val runs: Int,
+    val isWicket: Boolean,
+    val isBoundary: Boolean,
+    val isExtra: Boolean,
+)
+
+data class LiveOver(
+    val overNo: Int,
+    val balls: List<LiveBall>,
+)
+
+data class MatchChase(
+    val target: Int,
+    val requiredRuns: Int,
+    val ballsRemaining: Int,
+    val requiredRunRate: Double?,
+)
+
+data class LiveBatter(
+    val name: String,
+    val runs: Int,
+    val balls: Int,
+)
+
+data class CurrentBatters(
+    val striker: LiveBatter?,
+    val nonStriker: LiveBatter?,
+)
+
+data class CurrentBowler(
+    val name: String,
+    val overs: String,
+    val runsConceded: Int,
+    val wickets: Int,
 )
 
 data class MobileUser(val id: String, val name: String, val email: String?, val avatarUrl: String?)
