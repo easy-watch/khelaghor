@@ -12,6 +12,7 @@ data class Tournament(
     val startDate: String?,
     val teamCount: Int,
     val liveMatchCount: Int,
+    val publicRegistrationOpen: Boolean = false,
 )
 
 data class LiveMatch(
@@ -30,6 +31,11 @@ data class TournamentDetail(
     val tournament: Tournament,
     val teams: List<String>,
     val fixtures: List<Fixture>,
+)
+
+data class PublicTeamRegistrationResult(
+    val message: String,
+    val approvalStatus: String,
 )
 
 data class Fixture(
@@ -83,6 +89,7 @@ data class ManagedTeam(
 )
 
 data class ManagedFixture(
+    val id: String,
     val matchNo: Int,
     val roundNumber: Int,
     val roundName: String,
@@ -90,6 +97,32 @@ data class ManagedFixture(
     val teamB: String?,
     val status: String,
     val isBye: Boolean,
+)
+
+data class QuickResultTeam(val id: String, val name: String)
+
+data class QuickResultContext(
+    val tournamentFormat: String,
+    val matchId: String,
+    val matchNo: Int,
+    val roundName: String,
+    val status: String,
+    val ogVersion: Int,
+    val isDownstreamLocked: Boolean,
+    val teamA: QuickResultTeam,
+    val teamB: QuickResultTeam,
+    val rules: MatchRules,
+)
+
+data class MatchRules(
+    val ballsPerOver: Int,
+    val oversPerInnings: Int,
+    val playersPerTeam: Int,
+    val lastManStands: Boolean,
+)
+
+data class QuickResultSave(
+    val status: String,
 )
 
 data class FixtureTeamOption(

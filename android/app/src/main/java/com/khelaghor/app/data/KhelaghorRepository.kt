@@ -127,6 +127,7 @@ class KhelaghorRepository(
                 for (matchIndex in 0 until rows.length()) {
                     val row = rows.getJSONObject(matchIndex)
                     add(ManagedFixture(
+                        id = row.getString("id"),
                         matchNo = row.optInt("matchNo"),
                         roundNumber = row.optInt("roundNumber", round.optInt("roundNumber")),
                         roundName = row.optString("roundName", round.optString("roundName")),
@@ -139,6 +140,48 @@ class KhelaghorRepository(
             }
         }
         TournamentFixtures(root.optInt("maxRoundNumber"), matches, eligibleTeams)
+    }
+
+    suspend fun quickResultContext(accessToken: String, tournamentId: String, matchId: String): ApiResult<QuickResultContext> = request {
+        val root = getAuthenticated(
+            "api/mobile/organizer/tournaments/${encodePathSegment(tournamentId)}/matches/${encodePathSegment(matchId)}/result",
+            accessToken,
+        )
+        val match = root.getJSONObject("match")
+        val rules = root.optJSONObject("rules") ?: JSONObject()
+        val teamA = match.getJSONObject("teamA")
+        val teamB = match.getJSONObject("teamB")
+        QuickResultContext(
+            tournamentFormat = root.getJSONObject("tournament").optString("format"),
+            matchId = match.getString("id"),
+            matchNo = match.optInt("matchNo"),
+            roundName = match.optString("roundName"),
+            status = match.optString("status"),
+            ogVersion = match.optInt("ogVersion", 1),
+            isDownstreamLocked = root.optBoolean("isDownstreamLocked"),
+            teamA = QuickResultTeam(teamA.getString("id"), teamA.getString("name")),
+            teamB = QuickResultTeam(teamB.getString("id"), teamB.getString("name")),
+            rules = MatchRules(
+                ballsPerOver = rules.optInt("ballsPerOver", 6),
+                oversPerInnings = rules.optInt("oversPerInnings", 8),
+                playersPerTeam = rules.optInt("playersPerTeam", 9),
+                lastManStands = rules.optBoolean("lastManStands", true),
+            ),
+        )
+    }
+
+    suspend fun saveQuickResult(
+        accessToken: String,
+        tournamentId: String,
+        matchId: String,
+        payload: JSONObject,
+    ): ApiResult<QuickResultSave> = request {
+        val response = postAuthenticated(
+            "api/mobile/organizer/tournaments/${encodePathSegment(tournamentId)}/matches/${encodePathSegment(matchId)}/result",
+            payload,
+            accessToken,
+        )
+        QuickResultSave(response.getJSONObject("match").optString("status"))
     }
 
     suspend fun generateOrganizerFixtures(
@@ -188,6 +231,14 @@ class KhelaghorRepository(
             ),
             teams = teams,
             fixtures = fixtures,
+        )
+    }
+
+    suspend fun registerPublicTeam(slug: String, payload: JSONObject): ApiResult<PublicTeamRegistrationResult> = request {
+        val root = post("api/public/tournaments/${encodePathSegment(slug)}/register", payload)
+        PublicTeamRegistrationResult(
+            message = root.optString("message").ifBlank { "নিবন্ধনের অনুরোধ পাঠানো হয়েছে।" },
+            approvalStatus = root.optString("approvalStatus"),
         )
     }
 
@@ -325,6 +376,7 @@ class KhelaghorRepository(
         district = nullableString("district"), upazila = nullableString("upazila"),
         groundName = nullableString("groundName") ?: nullableString("venue"), startDate = nullableString("startDate"),
         teamCount = source.optInt("teamCount"), liveMatchCount = source.optInt("liveMatchCount"),
+        publicRegistrationOpen = optBoolean("publicRegistrationOpen"),
         )
     }
 

@@ -112,6 +112,7 @@ export interface PublicApiTournamentDto {
   pitchType: string;
   format: string;
   status: string;
+  publicRegistrationOpen: boolean;
   ogImageUrl: string | null;
   ogVersion: number;
   rulesJson: unknown;
@@ -311,6 +312,7 @@ export function toPublicTournamentApi(raw: {
   pitchType: string;
   format: string;
   status: string;
+  publicRegistrationOpen?: boolean;
   ogImageUrl?: string | null;
   ogVersion: number;
   rulesJson?: unknown;
@@ -380,6 +382,7 @@ export function toPublicTournamentApi(raw: {
     pitchType: raw.pitchType,
     format: raw.format,
     status: raw.status,
+    publicRegistrationOpen: raw.publicRegistrationOpen ?? false,
     ogImageUrl: raw.ogImageUrl ?? null,
     ogVersion: raw.ogVersion,
     rulesJson: raw.rulesJson ?? null,

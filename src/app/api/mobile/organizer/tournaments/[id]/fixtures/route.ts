@@ -30,6 +30,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
       roundName: round.roundName,
       isCompleted: round.isCompleted,
       matches: round.matches.map((match) => ({
+        id: match.id,
         matchNo: match.matchNo,
         roundNumber: match.roundNumber,
         roundName: match.roundName,

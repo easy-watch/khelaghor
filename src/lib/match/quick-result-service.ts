@@ -155,6 +155,7 @@ export async function getMatchForQuickResult({
       id: true,
       name: true,
       slug: true,
+      format: true,
       rulesJson: true,
       rulesSchemaVersion: true,
       deletedAt: true,

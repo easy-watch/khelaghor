@@ -46,6 +46,7 @@ internal fun TournamentManagementScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
+    var selectedQuickResultMatchId by remember { mutableStateOf<String?>(null) }
     BackHandler(onBack = onBack)
 
     suspend fun <T> authorized(action: suspend (String) -> ApiResult<T>): ApiResult<T> {
@@ -90,6 +91,23 @@ internal fun TournamentManagementScreen(
         fixtures = fixtureResult.data
         error = teamResult.error ?: fixtureResult.error
         loading = false
+    }
+
+    if (selectedQuickResultMatchId != null) {
+        QuickResultEntryScreen(
+            tournamentId = tournament.id,
+            matchId = selectedQuickResultMatchId.orEmpty(),
+            tokens = tokens,
+            api = api,
+            onTokensRotated = onTokensRotated,
+            onBack = { selectedQuickResultMatchId = null },
+            onSaved = {
+                selectedQuickResultMatchId = null
+                message = "ম্যাচের ফলাফল সংরক্ষণ হয়েছে।"
+                reload++
+            },
+        )
+        return
     }
 
     Column(
@@ -184,7 +202,17 @@ internal fun TournamentManagementScreen(
         if (fixtures?.matches.isNullOrEmpty()) {
             Text("এখনো ফিক্সচার নেই।", color = muted)
         } else {
-            fixtures?.matches.orEmpty().forEach { match -> FixtureManagementRow(match) }
+            fixtures?.matches.orEmpty().forEach { match ->
+                FixtureManagementRow(match)
+                if (!match.isBye && match.teamA != null && match.teamB != null && match.status == "SCHEDULED") {
+                    OutlinedButton(
+                        onClick = { selectedQuickResultMatchId = match.id },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("ম্যাচ ${match.matchNo}-এর ফলাফল দিন")
+                    }
+                }
+            }
         }
         Text(
             "পরের রাউন্ড: ${(fixtures?.maxRoundNumber ?: 0) + 1}",

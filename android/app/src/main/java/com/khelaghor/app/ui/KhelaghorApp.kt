@@ -33,6 +33,7 @@ fun KhelaghorApp(baseUrl: String) {
     var accountError by remember { mutableStateOf<String?>(null) }
     var accountRetry by remember { mutableIntStateOf(0) }
     var tab by remember { mutableStateOf(Tab.HOME) }; var slug by remember { mutableStateOf<String?>(null) }; var matchId by remember { mutableStateOf<String?>(null) }
+    var showRegistration by remember { mutableStateOf(false) }
     var tournaments by remember { mutableStateOf(emptyList<Tournament>()) }; var matches by remember { mutableStateOf(emptyList<LiveMatch>()) }
     var detail by remember { mutableStateOf<TournamentDetail?>(null) }; var score by remember { mutableStateOf<LiveScore?>(null) }
     var loading by remember { mutableStateOf(false) }; var error by remember { mutableStateOf<String?>(null) }
@@ -97,18 +98,31 @@ fun KhelaghorApp(baseUrl: String) {
         tokenStore.clear(); mobileTokens = null; mobileAccount = null; accountError = null
     } }
     LaunchedEffect(matchId) { if (matchId != null) while (true) { delay(12_000); api.liveScore(matchId!!).data?.let { score = it } } }
-    BackHandler(slug != null || matchId != null) { if (matchId != null) matchId = null else slug = null }
+    BackHandler(slug != null || matchId != null || showRegistration) {
+        when {
+            showRegistration -> showRegistration = false
+            matchId != null -> matchId = null
+            else -> slug = null
+        }
+    }
     MaterialTheme(colorScheme = lightColorScheme(primary = green, background = canvas, surface = Color.White)) {
         Scaffold(containerColor = canvas,
                 topBar = {
                     TopBar(
                         when {
+                            showRegistration -> "দল নিবন্ধন"
                             slug != null -> detail?.tournament?.name ?: "টুর্নামেন্ট"
                             matchId != null -> "লাইভ স্কোর"
                             else -> "খেলাঘর"
                         },
-                        slug != null || matchId != null,
-                        { if (matchId != null) matchId = null else slug = null },
+                        slug != null || matchId != null || showRegistration,
+                        {
+                            when {
+                                showRegistration -> showRegistration = false
+                                matchId != null -> matchId = null
+                                else -> slug = null
+                            }
+                        },
                         ::refresh,
                     )
                 },
@@ -116,7 +130,19 @@ fun KhelaghorApp(baseUrl: String) {
             ) { padding ->
                 Box(Modifier.fillMaxSize().padding(padding)) {
                     when {
-                        slug != null -> TournamentScreen(detail, loading, error, ::refresh) { matchId = it }
+                        showRegistration && slug != null -> PublicTeamRegistrationScreen(
+                            tournamentSlug = slug.orEmpty(),
+                            tournamentName = detail?.tournament?.name.orEmpty(),
+                            api = api,
+                            onBack = { showRegistration = false },
+                            onSubmitted = {
+                                showRegistration = false
+                                refresh()
+                            },
+                        )
+                        slug != null -> TournamentScreen(detail, loading, error, ::refresh, { matchId = it }) {
+                            showRegistration = true
+                        }
                         matchId != null -> ScoreScreen(score, loading, error, ::refresh)
                         tab == Tab.HOME -> HomeScreen(tournaments.take(4), matches.take(3), loading, error, ::refresh, { tab = Tab.TOURNAMENTS }, { tab = Tab.LIVE }, { slug = it }, { matchId = it })
                         tab == Tab.TOURNAMENTS -> DirectoryScreen(tournaments, loading, error, query, completed, { query = it }, { completed = it }, ::refresh) { slug = it }

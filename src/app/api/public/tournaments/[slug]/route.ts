@@ -25,6 +25,7 @@ export async function GET(
         pitchType: true,
         format: true,
         status: true,
+        publicRegistrationOpen: true,
         ogImageUrl: true,
         ogVersion: true,
         rulesJson: true,

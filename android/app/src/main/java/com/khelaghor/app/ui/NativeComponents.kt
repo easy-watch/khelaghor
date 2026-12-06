@@ -206,7 +206,14 @@ internal fun SectionTitle(title: String, action: String? = null, onAction: () ->
 }
 
 @Composable
-internal fun TournamentScreen(detail: TournamentDetail?, loading: Boolean, error: String?, retry: () -> Unit, onMatch: (String) -> Unit) {
+internal fun TournamentScreen(
+    detail: TournamentDetail?,
+    loading: Boolean,
+    error: String?,
+    retry: () -> Unit,
+    onMatch: (String) -> Unit,
+    onRegister: () -> Unit,
+) {
     if (detail == null) {
         Box(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.Center) {
             InfoPanel(
@@ -221,6 +228,13 @@ internal fun TournamentScreen(detail: TournamentDetail?, loading: Boolean, error
     }
     LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { TournamentHeader(detail.tournament) }
+        if (detail.tournament.publicRegistrationOpen) {
+            item {
+                Button(onClick = onRegister, modifier = Modifier.fillMaxWidth()) {
+                    Text("এই টুর্নামেন্টে দল নিবন্ধন")
+                }
+            }
+        }
         item { SectionTitle("দল (${detail.teams.size})") }
         item {
             if (detail.teams.isEmpty()) InfoPanel("কোনো দল যোগ হয়নি", "দল অনুমোদন হলে এখানে দেখা যাবে।", false, null, retry)
